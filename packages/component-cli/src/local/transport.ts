@@ -19,6 +19,12 @@ export async function fetchWithCa(url: string, init: RequestInit = {}, caCertifi
   const endpoint = new URL(url);
   if (!['http:', 'https:'].includes(endpoint.protocol) || endpoint.username || endpoint.password) throw new Error('REQUEST_URL_INVALID');
   const request = new Request(endpoint, { ...init, redirect: init.redirect === 'manual' ? 'manual' : 'error', credentials: 'omit', duplex: 'half' } as RequestInit);
+  const body = init.body;
+  const length = typeof body === 'string' || body instanceof URLSearchParams ? Buffer.byteLength(String(body))
+    : body instanceof ArrayBuffer || ArrayBuffer.isView(body) ? body.byteLength
+    : body instanceof Blob ? body.size : undefined;
+  // S3 requires a known length for signed binary PUTs; native http does not infer it.
+  if (length !== undefined) request.headers.set('content-length', String(length));
   request.signal.throwIfAborted();
   const ca = caCertificate ? [...new Set([...getCACertificates('default'), ...getCACertificates('system'), validateCaCertificate(caCertificate)])] : undefined;
   return new Promise<Response>((resolve, reject) => {
@@ -34,9 +40,9 @@ export async function fetchWithCa(url: string, init: RequestInit = {}, caCertifi
     });
     outgoing.on('error', reject);
     if (!request.body) { outgoing.end(); return; }
-    const body = Readable.fromWeb(request.body as import('node:stream/web').ReadableStream<Uint8Array>);
-    body.on('error', error => outgoing.destroy(error));
-    outgoing.once('close', () => body.destroy());
-    body.pipe(outgoing);
+    const stream = Readable.fromWeb(request.body as import('node:stream/web').ReadableStream<Uint8Array>);
+    stream.on('error', error => outgoing.destroy(error));
+    outgoing.once('close', () => stream.destroy());
+    stream.pipe(outgoing);
   });
 }

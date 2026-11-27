@@ -8,7 +8,7 @@ import type { ReleaseManifestV1 } from '../contracts/release-manifest.js';
 import { validateApiMessage, type ApiMessages } from '../contracts/api.js';
 import { UPLOAD_LIMITS } from '../contracts/index.js';
 import { loadReleaseBundle } from './manifest.js';
-import { platformAuthorization,resolvePlatformApiUrl,resolvePlatformToken } from './credentials.js';
+import { platformAuthorization,platformFetch,resolvePlatformApiUrl,resolvePlatformToken } from './credentials.js';
 
 export type ReleaseSession = {
   manifestDigest: string;
@@ -99,12 +99,14 @@ function uploadCheckpoints(session: ReleaseSession, plan: UploadPlan): ApiMessag
 
 export async function loadReleaseSession(bundleDir: string): Promise<ReleaseSession | null> {
   const sessionPath = path.join(bundleDir, SESSION_FILE);
-  if (!fs.existsSync(sessionPath)) return null;
   try {
     const raw = await fs.promises.readFile(sessionPath, 'utf8');
-    return JSON.parse(raw) as ReleaseSession;
-  } catch {
-    return null;
+    const session = JSON.parse(raw) as ReleaseSession;
+    if (!session || typeof session.manifestDigest !== 'string' || typeof session.idempotencyKey !== 'string' || !session.idempotencyKey) throw new Error();
+    return session;
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return null;
+    throw new Error('RELEASE_SESSION_INVALID: 无法读取原发布检查点；已保留原文件，请勿删除后重新发布');
   }
 }
 
@@ -113,8 +115,12 @@ export async function saveReleaseSession(
   session: ReleaseSession,
 ): Promise<void> {
   const sessionPath = path.join(bundleDir, SESSION_FILE);
+  const temporary = sessionPath + '.' + crypto.randomUUID() + '.tmp';
   session.updatedAt = new Date().toISOString();
-  await fs.promises.writeFile(sessionPath, JSON.stringify(session, null, 2) + '\n', 'utf8');
+  try {
+    await fs.promises.writeFile(temporary, JSON.stringify(session, null, 2) + '\n', { encoding: 'utf8', flag: 'wx', flush: true });
+    await fs.promises.rename(temporary, sessionPath);
+  } finally { await fs.promises.rm(temporary, { force: true }); }
 }
 
 async function readApiResponse<K extends keyof ApiMessages>(
@@ -186,7 +192,7 @@ export async function executeReleaseCommand(
     log(`旧格式会话缺少本地完成标记，正在核验原上传会话 ${session.uploadSessionId}...`);
     let completeRes: Response;
     try {
-      completeRes = await fetch(`${apiUrl}/v1/uploads/${session.uploadSessionId}/complete`, {
+      completeRes = await platformFetch(apiUrl, `${apiUrl}/v1/uploads/${session.uploadSessionId}/complete`, {
         method: 'POST',
         redirect: 'error', headers: {
           'content-type': 'application/json',
@@ -214,7 +220,7 @@ export async function executeReleaseCommand(
   // 1. 上传文件会话
   if (!session.uploadSessionId) {
     log('正在向平台创建上传会话 (POST /v1/uploads)...');
-    const uploadReqRes = await fetch(`${apiUrl}/v1/uploads`, {
+    const uploadReqRes = await platformFetch(apiUrl, `${apiUrl}/v1/uploads`, {
       method: 'POST',
       redirect: 'error', headers: {
         'content-type': 'application/json',
@@ -250,7 +256,7 @@ export async function executeReleaseCommand(
       log('原上传授权已过期或被存储拒绝，正在为同一会话续签上传 URL...');
       let response: Response;
       try {
-        response = await fetch(`${apiUrl}/v1/uploads/${session.uploadSessionId}/refresh`, {
+        response = await platformFetch(apiUrl, `${apiUrl}/v1/uploads/${session.uploadSessionId}/refresh`, {
           method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json', authorization: await authorization() },
           body: JSON.stringify({ manifestDigest: currentDigest }), signal: operationTimeout(30_000),
         });
@@ -273,7 +279,7 @@ export async function executeReleaseCommand(
         }
         // Renew platform access during long transfers, but never attach it to storage requests.
         await authorization();
-        const response = await fetch(target.uploadUrl, {
+        const response = await platformFetch(apiUrl, target.uploadUrl, {
           method: 'PUT', redirect: 'error', headers: { 'content-type': 'application/octet-stream' },
           body: Buffer.from(bytes), signal: operationTimeout(60_000),
         });
@@ -314,7 +320,7 @@ export async function executeReleaseCommand(
     }
 
     log('所有文件传输完成，正在通知服务端执行字节与摘要核对 (POST /v1/uploads/:id/complete)...');
-    const completeRes = await fetch(`${apiUrl}/v1/uploads/${session.uploadSessionId}/complete`, {
+    const completeRes = await platformFetch(apiUrl, `${apiUrl}/v1/uploads/${session.uploadSessionId}/complete`, {
       method: 'POST',
       redirect: 'error', headers: {
         'content-type': 'application/json',
@@ -341,7 +347,7 @@ export async function executeReleaseCommand(
   // 2. 提交发布作业
   if (!session.jobId) {
     log('正在向平台提交发布作业 (POST /v1/releases)...');
-    const releaseRes = await fetch(`${apiUrl}/v1/releases`, {
+    const releaseRes = await platformFetch(apiUrl, `${apiUrl}/v1/releases`, {
       method: 'POST',
       redirect: 'error', headers: {
         'content-type': 'application/json',
@@ -372,7 +378,7 @@ export async function executeReleaseCommand(
   // 3. 轮询作业状态直至完成
   log('开始轮询发布作业状态...');
   while (Date.now() < deadline) {
-    const statusRes = await fetch(`${apiUrl}/v1/releases/${session.jobId}`, {
+    const statusRes = await platformFetch(apiUrl, `${apiUrl}/v1/releases/${session.jobId}`, {
       method: 'GET',
       redirect: 'error', headers: {
         authorization: await authorization(),
@@ -420,7 +426,7 @@ export async function executeReleaseCommand(
 
     if (statusData.state === 'RETRY_WAIT') {
       log('作业等待重试，正在触发平台重试机制 (POST /v1/releases/:id/retry)...');
-      await fetch(`${apiUrl}/v1/releases/${session.jobId}/retry`, {
+      await platformFetch(apiUrl, `${apiUrl}/v1/releases/${session.jobId}/retry`, {
         method: 'POST',
         redirect: 'error', headers: {
           'content-type': 'application/json',
@@ -473,7 +479,7 @@ export async function executeStatusCommand(
   }
 
   const authorization = platformAuthorization(apiUrl, token);
-  const res = await fetch(`${apiUrl}/v1/releases/${jobId}`, {
+  const res = await platformFetch(apiUrl, `${apiUrl}/v1/releases/${jobId}`, {
     redirect: 'error', headers: {
       authorization: await authorization(),
     },

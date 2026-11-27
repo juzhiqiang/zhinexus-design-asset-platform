@@ -1,9 +1,9 @@
 import { execFile, execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
-import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer, type ServerOptions } from 'node:https';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { dirname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { afterAll, afterEach, beforeAll, expect, it, vi } from 'vitest';
@@ -11,6 +11,8 @@ import { companyLogin } from '../../packages/component-cli/src/commands/login.js
 import * as credentials from '../../packages/component-cli/src/local/credentials.js';
 import { publishingAccess } from '../../packages/component-cli/src/project/doctor.js';
 import { fetchComponentMatch } from '../../packages/component-cli/src/integration/registry.js';
+import { executeReleaseCommand, executeStatusCommand } from '../../packages/component-cli/src/local/release.js';
+import { createValidBundle } from '../fixtures/t05-artifacts.js';
 
 let certificates: string, caFile: string, caCertificate: string, otherCa: string, tls: ServerOptions;
 const cleanup: (() => Promise<unknown>)[] = [];
@@ -71,12 +73,12 @@ async function fixture(token = jwt(7200)) {
   const file = join(root, 'session.local');
   vi.stubEnv('ZHINEXUS_CREDENTIAL_FILE', file);
   for (const key of ['PLATFORM_API_URL', 'ZHINEXUS_API_URL', 'ZHINEXUS_API_TOKEN', 'PLATFORM_TOKEN', 'PLATFORM_API_TOKEN', 'ZHINEXUS_TOKEN']) vi.stubEnv(key, '');
-  const requests: { path: string; authorization?: string; cookie?: string; proxyAuthorization?: string; contentType?: string; body: Buffer; proof?: string }[] = [];
+  const requests: { path: string; authorization?: string; cookie?: string; proxyAuthorization?: string; contentType?: string; contentLength?: string; body: Buffer; proof?: string }[] = [];
   let intercept: ((path: string) => Promise<{ status?: number; body?: unknown; location?: string } | undefined>) | undefined;
   const renewed = jwt(7200);
   const server = createServer(tls, async (request, response) => {
     const chunks: Buffer[] = []; for await (const chunk of request) chunks.push(Buffer.from(chunk));
-    requests.push({ path: request.url!, authorization: request.headers.authorization, cookie: request.headers.cookie, proxyAuthorization: request.headers['proxy-authorization'], contentType: request.headers['content-type'], body: Buffer.concat(chunks), proof: request.headers['x-upload-proof'] as string | undefined });
+    requests.push({ path: request.url!, authorization: request.headers.authorization, cookie: request.headers.cookie, proxyAuthorization: request.headers['proxy-authorization'], contentType: request.headers['content-type'], contentLength: request.headers['content-length'], body: Buffer.concat(chunks), proof: request.headers['x-upload-proof'] as string | undefined });
     const custom = await intercept?.(request.url!);
     response.statusCode = custom?.status ?? 200; response.setHeader('content-type', 'application/json');
     if (custom?.location) response.setHeader('location', custom.location);
@@ -131,6 +133,40 @@ it('rejects untrusted CAs and wrong hostnames before sending login credentials',
   }
   expect(f.requests).toEqual([]);
   await expect(readFile(f.file)).rejects.toMatchObject({ code: 'ENOENT' });
+});
+
+it('publishes, refreshes upload URLs, resumes and queries status over the saved private CA', async () => {
+  const api = await fixture(), storage = await fixture(); vi.stubEnv('ZHINEXUS_CREDENTIAL_FILE', api.file);
+  await companyLogin({ apiOrigin: api.origin, token: api.token, caFile, credentialFile: api.file });
+  const bundle = await createValidBundle('cli'), root = join(api.root, 'bundle');
+  await mkdir(root);
+  await writeFile(join(root, 'manifest.json'), JSON.stringify(bundle.manifest));
+  for (const [relative, content] of bundle.files) {
+    await mkdir(dirname(join(root, relative)), { recursive: true });
+    await writeFile(join(root, relative), content);
+  }
+  const plan = (expired: boolean) => ({ uploadSessionId: 'tls-upload', files: bundle.manifest.files.map(file => ({ path: file.path, uploadUrl: storage.origin + '/' + encodeURIComponent(file.path), expiresAt: new Date(Date.now() + (expired ? -60_000 : 60_000)).toISOString() })) });
+  api.intercept(async path => {
+    if (path === '/v1/uploads') return { body: plan(true) };
+    if (path === '/v1/uploads/tls-upload/refresh') return { body: plan(false) };
+    if (path === '/v1/uploads/tls-upload/complete') return { body: { status: 'complete', verifiedFiles: bundle.manifest.files } };
+    if (path === '/v1/releases') return { body: { jobId: 'tls-job', state: 'VALIDATING' } };
+    if (path === '/v1/releases/tls-job') return { body: { state: 'READY', stage: 'READY', attempt: 0, missingArtifacts: [], pollAfterMs: 1 } };
+    return undefined;
+  });
+  const options = { bundleDir: root, apiUrl: api.origin, pollIntervalMs: 1 };
+  expect(await executeReleaseCommand(options)).toMatchObject({ ok: true, state: 'READY' });
+  expect(await executeReleaseCommand(options)).toMatchObject({ ok: true, jobId: 'tls-job' });
+  expect(await executeStatusCommand(options)).toMatchObject({ ok: true, status: { state: 'READY' } });
+  expect(api.requests.filter(request => request.path === '/v1/uploads')).toHaveLength(1);
+  expect(api.requests.filter(request => request.path.endsWith('/refresh'))).toHaveLength(1);
+  expect(api.requests.every(request => request.authorization === 'Bearer ' + api.token)).toBe(true);
+  expect(storage.requests).toHaveLength(bundle.manifest.files.length);
+  for (const request of storage.requests) {
+    expect(request.authorization).toBeUndefined();
+    expect(request.contentLength).toBe(String(request.body.length));
+    expect(request.body).toEqual(Buffer.from(bundle.files.get(decodeURIComponent(request.path.slice(1)))!));
+  }
 });
 
 it('never follows platform or storage redirects even when the caller requests follow', async () => {
