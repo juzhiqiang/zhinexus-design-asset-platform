@@ -23,12 +23,24 @@ it('resumes a real CLI 11 MiB upload after restart and URL expiry, including the
   let stopped = false, work: Promise<void> | undefined;
   try {
     let runCli = sourceCli;
+    const installed = Boolean(process.env.JUZ_TEST_TARBALL);
     if (process.env.JUZ_TEST_TARBALL) {
       const archive = path.resolve(process.env.JUZ_TEST_TARBALL), prefix = path.join(root, 'installed');
       const npm = path.join(path.dirname(process.execPath), 'node_modules/npm/bin/npm-cli.js');
       await promisify(execFile)(process.execPath, [npm, 'install', '--prefix', prefix, '--ignore-scripts', '--no-audit', '--no-fund', archive], { windowsHide: true, timeout: 120_000 });
-      const entry = pathToFileURL(path.join(prefix, 'node_modules/juz-cli/dist/cli.js')).href;
-      runCli = (await import(/* @vite-ignore */ entry)).runCli;
+      const bin = path.join(prefix, 'node_modules/juz-cli/dist/bin.js'), fault = path.join(root, 'interrupt-upload.mjs');
+      await fs.writeFile(fault, "const original = globalThis.fetch; let failed = false; globalThis.fetch = (input, init) => { if (process.env.JUZ_TEST_BREAK_PART === '1' && !failed && init?.method === 'PUT' && new URL(String(input)).searchParams.get('partNumber') === '2') { failed = true; return Promise.resolve(new Response('temporary outage', {status: 503})); } return original(input, init); };\n");
+      let attempt = 0;
+      // Separate processes release Windows native Vite bindings before removing the installation.
+      runCli = async args => {
+        try {
+          const output = await promisify(execFile)(process.execPath, ['--import', pathToFileURL(fault).href, bin, ...args], { cwd: root, env: { ...process.env, JUZ_TEST_BREAK_PART: String(++attempt === 1 ? 1 : 0) }, windowsHide: true, timeout: 120_000, maxBuffer: 4 * 1024 ** 2 });
+          return { exitCode: 0, stdout: output.stdout, stderr: output.stderr };
+        } catch (error) {
+          const result = error as { code?: number; stdout?: string; stderr?: string };
+          return { exitCode: Number(result.code) || 1, stdout: result.stdout ?? '', stderr: result.stderr ?? String(error) };
+        }
+      };
     }
     const credentialFile = path.join(root, 'login.local');
     vi.stubEnv('ZHINEXUS_CREDENTIAL_FILE', credentialFile);
@@ -68,7 +80,8 @@ it('resumes a real CLI 11 MiB upload after restart and URL expiry, including the
     const interrupted = await publish();
     expect(interrupted.exitCode).toBe(1); expect(interrupted.stderr).toContain('FILE_UPLOAD_FAILED');
     const sessionPath = path.join(bundleDir, '.release-session.json'), before = JSON.parse(await fs.readFile(sessionPath, 'utf8'));
-    expect(before.uploadedParts).toEqual([{ path: largePath, partNumber: 1, etag: expect.any(String) }]); expect(transmitted).toEqual([1]);
+    expect(before.uploadedParts).toEqual([{ path: largePath, partNumber: 1, etag: expect.any(String) }]);
+    if (!installed) expect(transmitted).toEqual([1]);
     const uploadId = before.uploadPlan.files.find((file: {path: string}) => file.path === largePath).multipart.uploadId;
     for (const file of before.uploadPlan.files) { file.expiresAt = '2020-01-01T00:00:00.000Z'; for (const part of file.multipart?.parts ?? []) part.expiresAt = file.expiresAt; }
     await fs.writeFile(sessionPath, JSON.stringify(before));

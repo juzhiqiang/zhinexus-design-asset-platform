@@ -78,6 +78,9 @@
       }
     ]
   },
+  "refreshUploadRequest": {
+    "manifestDigest": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  },
   "createUploadResponse": {
     "uploadSessionId": "upload-synthetic",
     "files": [
