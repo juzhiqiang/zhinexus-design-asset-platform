@@ -1,6 +1,6 @@
 # Zhinexus 设计资产平台 — 文档索引
 
-本文件是 `docs/` 的总索引与阅读入口。2026-11-26 第五轮精简后及后续修复收口，`docs/` 当前保留**现行有效**的 69 篇文档（另有本索引，共 70 篇）：面向操作者的指南、仍然成立的契约与边界、当前功能的用法文档、验证汇编、AGENTS.md 指定的基线文档，以及索引本身。已完成任务的过程稿（35 篇历史实施计划、6 篇 phase2/3 设计稿、4 篇当日验证记录、T11 合成预演、画廊首页四版迭代记录、二期观测交接）已从工作树移除，全部可经 git 历史恢复。2026-11-26 晚些时候合入 `fix/juz-component-development`（juz CLI 工作台修复）时又带入 2 篇，已计入下列篇数。
+本文件是 `docs/` 的总索引与阅读入口。2026-11-26 第五轮精简后及后续修复收口，`docs/` 当前保留**现行有效**的 70 篇文档（另有本索引，共 71 篇）：面向操作者的指南、仍然成立的契约与边界、当前功能的用法文档、验证汇编、AGENTS.md 指定的基线文档，以及索引本身。已完成任务的过程稿（35 篇历史实施计划、6 篇 phase2/3 设计稿、4 篇当日验证记录、T11 合成预演、画廊首页四版迭代记录、二期观测交接）已从工作树移除，全部可经 git 历史恢复。2026-11-26 晚些时候合入 `fix/juz-component-development`（juz CLI 工作台修复）时又带入 2 篇，已计入下列篇数。2026-11-28 新增后台功能与排版整理建议，内容为待确认方案。
 
 ## 目录结构
 
@@ -14,7 +14,7 @@ docs/
 ├── phases/
 │   ├── phase2/                   二期用法与评估规范（6 篇）
 │   └── phase3/                   三期本地接入用法（4 篇）
-├── plans/                        实施计划（11 篇，其中 3 篇 AGENTS.md 指定为准）
+├── plans/                        实施计划与待确认整理建议（12 篇，其中 3 篇 AGENTS.md 指定为准）
 ├── design/                       .pen 设计稿说明（2 篇，设计稿本体在同目录）
 ├── acceptance/                   验收材料（2 篇）
 └── verification/
@@ -49,6 +49,7 @@ docs/
 | 门槛状态（G0/G1/G2） | `verification/gates-infra.md`（G1 已放行、G2 未通过的权威记述） |
 | 上线还差什么 | `guides/release-acceptance.md` + `verification/gates-infra.md` 的终态结论 |
 | 自管账号后台 | `guides/self-managed-accounts.md` + `specs/2026-11-22-self-managed-accounts-design.md` |
+| 后台功能与排版调整建议（待确认） | [2026-11-28 整理建议](plans/2026-11-28-admin-function-layout-review.md) |
 | 公司登录与预览接入设置 | `guides/access-settings.md` + `specs/2026-11-22-g2-access-settings-design.md` |
 
 ## 分类导航
