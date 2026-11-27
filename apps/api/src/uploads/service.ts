@@ -48,6 +48,28 @@ export class UploadService {
     return session;
   }
   private files(sessionId: string) { return this.db.query<UploadFile>('SELECT * FROM upload_files WHERE session_id=$1 ORDER BY path', [sessionId]); }
+  async refresh(sessionId: string, input: unknown, context: RequestContext): Promise<ApiMessages['createUploadResponse']> {
+    const checked = validateApiMessage('refreshUploadRequest', input);
+    if (!checked.ok) throw new PlatformError('INVALID_SCHEMA', checked.issues);
+    await this.owned(sessionId, context);
+    return this.db.transaction(async client => {
+      await requireCurrentIdentity(client, context, 'upload');
+      // Serialize with completion and retention; no URLs may be issued for a changed session state.
+      const session = (await client.query<Session>('SELECT * FROM upload_sessions WHERE id=$1 FOR UPDATE', [sessionId])).rows[0];
+      if (!session || session.subject !== context.principal.subject || session.client_id !== context.principal.clientId || session.channel !== context.principal.channel) throw new PlatformError('NOT_FOUND');
+      if (session.manifest_digest !== checked.value.manifestDigest || session.state !== 'OPEN') throw new PlatformError('CONFLICT');
+      if (session.expires_at.getTime() <= Date.now()) throw new PlatformError('UPLOAD_INCOMPLETE');
+      const files = (await client.query<UploadFile>('SELECT * FROM upload_files WHERE session_id=$1 ORDER BY path', [sessionId])).rows;
+      const planned = [];
+      for (const file of files) {
+        const plan = await this.store.refreshUpload(file.object_key, Number(file.bytes), file.multipart_id);
+        if ((plan.multipart?.parts.length ?? 1) !== file.part_count) throw new PlatformError('UPLOAD_INCOMPLETE');
+        planned.push({ path: file.path, ...plan });
+      }
+      await audit(client, context.principal.subject, 'UPLOAD_URLS_REFRESHED', sessionId, { fileCount: files.length }, context.requestId);
+      return { uploadSessionId: sessionId, files: planned };
+    });
+  }
   async complete(sessionId: string, input: unknown, context: RequestContext): Promise<ApiMessages['completeUploadResponse']> {
     const checked = validateApiMessage('completeUploadRequest', input);
     if (!checked.ok) throw new PlatformError('INVALID_SCHEMA', checked.issues);

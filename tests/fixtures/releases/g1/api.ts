@@ -7,6 +7,7 @@ export function makeApiFixtures(): Record<string, unknown> {
   return {
     renewTokenResponse: { accessToken: 'header.payload.signature', expiresIn: 7200 },
     createUploadRequest: { manifestDigest: 'a'.repeat(64), files: manifest.files },
+    refreshUploadRequest: { manifestDigest: 'a'.repeat(64) },
     createUploadResponse: { uploadSessionId: 'upload-synthetic', files: manifest.files.map(file => ({ path: file.path, uploadUrl: `https://uploads.example.test/${file.path}`, expiresAt: '2026-11-12T10:00:00.000Z' })) },
     completeUploadRequest: { parts: [{ path: manifest.files[0]!.path, partNumber: 1, etag: 'synthetic-etag' }] },
     completeUploadResponse: { status: 'complete', verifiedFiles: manifest.files },

@@ -14,7 +14,7 @@ describe('G1 API and generated JSON Schema', () => {
   it.each(Object.entries(makeApiFixtures()))('accepts the %s wire fixture', (name, sample) => {
     expect(contracts.validateApiMessage(name as keyof contracts.ApiMessages, sample)).toEqual({ ok: true, value: sample });
   });
-  it.each(['createUploadRequest', 'createReleaseRequest', 'createBaselineRequest', 'previewGrantRequest'])('rejects client-supplied subject on %s', name => {
+  it.each(['createUploadRequest', 'refreshUploadRequest', 'createReleaseRequest', 'createBaselineRequest', 'previewGrantRequest'])('rejects client-supplied subject on %s', name => {
     const fixture = makeApiFixtures()[name] as Record<string, unknown>;
     expect(contracts.validateApiMessage(name as keyof contracts.ApiMessages, { ...fixture, subject: 'forged-subject' }).ok).toBe(false);
   });

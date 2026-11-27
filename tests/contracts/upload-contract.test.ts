@@ -2,6 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { UPLOAD_LIMITS, validateApiMessage } from '@company/contracts';
 
 describe('T05 upload transport contract', () => {
+  it('refreshes only with the frozen manifest digest and rejects identity or file overrides', () => {
+    const name = 'refreshUploadRequest' as keyof import('@company/contracts').ApiMessages;
+    expect(validateApiMessage(name, { manifestDigest: 'a'.repeat(64) }).ok).toBe(true);
+    for (const input of [{}, { manifestDigest: 'bad' }, { manifestDigest: 'a'.repeat(64), subject: 'forged' }, { manifestDigest: 'a'.repeat(64), files: [] }]) {
+      expect(validateApiMessage(name, input).ok).toBe(false);
+    }
+  });
   const file = { path: 'packages/chart.tgz', uploadUrl: 'https://objects.example.com/upload', expiresAt: '2026-11-12T12:00:00Z' };
   it('accepts old single PUT and explicit multipart plans', () => {
     expect(validateApiMessage('createUploadResponse', { uploadSessionId: 'session', files: [file] }).ok).toBe(true);

@@ -38,22 +38,30 @@ export class ArtifactStore {
     catch (error) { if (errorName(error) !== 'BucketAlreadyOwnedByYou') throw new PlatformError('INFRA_UNAVAILABLE'); }
   }
   async planUpload(key: string, bytes: number): Promise<UploadPlan> {
-    const expiresAt = new Date(Date.now() + 900_000).toISOString();
     const params = { Bucket: this.config.bucket, Key: key };
-    if (bytes <= UPLOAD_LIMITS.multipartThreshold) {
-      return { uploadUrl: await getSignedUrl(this.client, new PutObjectCommand({ ...params, ContentLength: bytes }), { expiresIn: 900 }), expiresAt };
-    }
+    if (bytes <= UPLOAD_LIMITS.multipartThreshold) return this.refreshUpload(key, bytes, null);
     try {
       const created = await this.operation(signal => this.client.send(new CreateMultipartUploadCommand(params), { abortSignal: signal }));
       if (!created.UploadId) throw new PlatformError('INFRA_UNAVAILABLE');
+      return await this.refreshUpload(key, bytes, created.UploadId);
+    } catch { throw new PlatformError('INFRA_UNAVAILABLE'); }
+  }
+  /** Signs the original object/upload only; renewal must never create a replacement multipart upload. */
+  async refreshUpload(key: string, bytes: number, uploadId: string | null): Promise<UploadPlan> {
+    if (!Number.isSafeInteger(bytes) || bytes < 0 || bytes > UPLOAD_LIMITS.totalBytes) throw new PlatformError('LIMIT_EXCEEDED');
+    if ((bytes > UPLOAD_LIMITS.multipartThreshold) !== !!uploadId) throw new PlatformError('UPLOAD_INCOMPLETE');
+    const expiresAt = new Date(Date.now() + 900_000).toISOString();
+    const params = { Bucket: this.config.bucket, Key: key };
+    try {
+      if (!uploadId) return { uploadUrl: await getSignedUrl(this.client, new PutObjectCommand({ ...params, ContentLength: bytes }), { expiresIn: 900 }), expiresAt };
       const count = Math.ceil(bytes / UPLOAD_LIMITS.partBytes);
       const parts = [];
       for (let i = 1; i <= count; i++) {
         parts.push({ partNumber: i, expiresAt, uploadUrl: await getSignedUrl(this.client, new UploadPartCommand({ ...params,
-          UploadId: created.UploadId, PartNumber: i, ContentLength: Math.min(UPLOAD_LIMITS.partBytes, bytes - (i - 1) * UPLOAD_LIMITS.partBytes),
+          UploadId: uploadId, PartNumber: i, ContentLength: Math.min(UPLOAD_LIMITS.partBytes, bytes - (i - 1) * UPLOAD_LIMITS.partBytes),
         }), { expiresIn: 900 }) });
       }
-      return { uploadUrl: parts[0]!.uploadUrl, expiresAt, multipart: { uploadId: created.UploadId, partSize: UPLOAD_LIMITS.partBytes, parts } };
+      return { uploadUrl: parts[0]!.uploadUrl, expiresAt, multipart: { uploadId, partSize: UPLOAD_LIMITS.partBytes, parts } };
     } catch { throw new PlatformError('INFRA_UNAVAILABLE'); }
   }
   async abortMultipart(key: string, uploadId: string): Promise<void> {

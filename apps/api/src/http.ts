@@ -51,6 +51,10 @@ export class PlatformController {
   completeUpload(@Param('id') id: string, @Body() body: unknown, @Headers('authorization') auth: string | undefined, @Req() request: Request) {
     return this.platform.run(auth, 'upload', request.requestId!, (context, uploads) => uploads!.complete(id, body, context));
   }
+  @Post('uploads/:id/refresh') @HttpCode(200)
+  refreshUpload(@Param('id') id: string, @Body() body: unknown, @Headers('authorization') auth: string | undefined, @Req() request: Request) {
+    return this.platform.run(auth, 'upload', request.requestId!, (context, uploads) => uploads!.refresh(id, body, context));
+  }
 }
 @Catch()
 export class ErrorFilter implements ExceptionFilter {

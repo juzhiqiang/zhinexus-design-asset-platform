@@ -1,0 +1,15 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "refreshUploadRequest",
+  "type": "object",
+  "properties": {
+    "manifestDigest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    }
+  },
+  "required": [
+    "manifestDigest"
+  ],
+  "additionalProperties": false
+}

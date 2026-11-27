@@ -71,6 +71,7 @@ worker 不需要登录令牌；它只处理 API 已接受的作业。生产中�
 | 接口 | 行为 |
 | --- | --- |
 | POST /v1/uploads | 返回会话和签名 PUT 地址；大于 10 MiB 返回 5 MiB 分片计划 |
+| POST /v1/uploads/:id/refresh | `{manifestDigest}`；重新鉴权，仅原 owner/client/channel、摘要一致且原 TTL 内的 OPEN 会话可续签；返回原对象与 multipart ID 的 createUploadResponse，不延长会话保留期限 |
 | POST /v1/uploads/:id/complete | 提交 path/partNumber/etag；单 PUT 不填 parts；逐文件重读校验并冻结 |
 | POST /v1/releases | uploadSessionId + manifest，必须带 Idempotency-Key；同主体/客户端/请求重试返回同作业 |
 | GET /v1/releases/:id | 私有状态、轮询间隔及可选 baselineCandidates 服务端候选 ID |
