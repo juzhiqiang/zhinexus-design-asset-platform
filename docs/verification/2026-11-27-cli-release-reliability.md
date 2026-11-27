@@ -69,3 +69,11 @@
 - `65135754`：续签契约快照、冻结 CLI 独立进程验收。
 - `076aad66`：独立升版至平台 0.2.16、CLI 0.1.6、API 0.1.12。
 - `f45e1e23`：CLI 恢复说明、冻结候选验收与中间失败留痕。
+
+## 合并后复核（2026-11-28）
+
+- main 从 `ab272972` 快进到 `cc1ef542`，代码与完整回归时相同，后者仅追加计划和验证结果。主工作区同时由另一项任务使用 `chore/admin-function-layout-review`，本次在自身隔离 worktree 更新 main，保留该并行分支及其文件。
+- main 上顺序强制执行 `pnpm build`：11/11 tasks 通过、0 cache；`pnpm typecheck`：服务前置 5/5、全图 15/15 tasks 通过、0 cache，根及 admin 测试类型检查通过。日志为保留证据目录下的 `post-merge-build.log`、`post-merge-typecheck.log`。
+- `pnpm verify:workspace`、`pnpm verify:docs`、`pnpm verify:release` 全部通过，文档既有历史提示不阻断；本次没有跳过 Git hooks 或执行远程推送。
+- 再次实际计算 SHA-256：原架构文件仍为 `E59BB77EDE1497D349FCC5EAE49BF892E1C92572F4777535FF13B89E1A371723`；CLI 0.1.6 仍为 `7471f569c4fb684c84ca0a1beffc2c6495902576b91cf80945b057321c2439a4`；旧 0.1.5 仍为 `41f996634e5affbf3d8521fac9c2d84e657d94059027e75695b3799dc33b77f2`。
+- 清理仅限本次 `fix/cli-release-reliability` 分支和任务工作树；Windows 最初同进程验收遗留目录仍按前述策略拒绝记录保留，不把清理失败伪记为成功。
