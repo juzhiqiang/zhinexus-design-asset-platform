@@ -4,8 +4,9 @@ import { homedir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { setTimeout as delay } from 'node:timers/promises';
 import { validateApiMessage } from '../contracts/api.js';
+import { fetchWithCa, validateCaCertificate } from './transport.js';
 
-type LoginCredential={apiOrigin:string;accessToken:string};
+type LoginCredential={apiOrigin:string;accessToken:string;caCertificate?:string};
 export function platformApiOrigin(value: string): string {
   const origin = new URL(value);
   if (origin.origin !== value || origin.username || origin.password || !['http:', 'https:'].includes(origin.protocol)) throw new Error('API_ORIGIN_INVALID');
@@ -21,14 +22,16 @@ async function readLogin(file?:string):Promise<LoginCredential | undefined> {
   let handle:Awaited<ReturnType<typeof open>> | undefined;
   try {
     handle=await open(credentialPath(file),'r');
-    const stat=await handle.stat();if (!stat.isFile() || stat.size>16384) return;
+    const stat=await handle.stat();if (!stat.isFile() || stat.size>300_000) return;
     const value:unknown=JSON.parse(await handle.readFile('utf8'));
-    if (!value || typeof value!=='object' || Object.keys(value).sort().join(',')!=='accessToken,apiOrigin' || !('apiOrigin' in value) || typeof value.apiOrigin!=='string' || !('accessToken' in value) || typeof value.accessToken!=='string' || !validPlatformToken(value.accessToken)) return;
+    if (!value || typeof value!=='object' || Object.keys(value).some(key => !['apiOrigin','accessToken','caCertificate'].includes(key)) || !('apiOrigin' in value) || typeof value.apiOrigin!=='string' || !('accessToken' in value) || typeof value.accessToken!=='string' || !validPlatformToken(value.accessToken)) return;
     platformApiOrigin(value.apiOrigin);
-    return{apiOrigin:value.apiOrigin,accessToken:value.accessToken};
+    const caCertificate = 'caCertificate' in value ? typeof value.caCertificate === 'string' ? validateCaCertificate(value.caCertificate) : undefined : undefined;
+    if ('caCertificate' in value && caCertificate === undefined) return;
+    return{apiOrigin:value.apiOrigin,accessToken:value.accessToken,...(caCertificate ? {caCertificate} : {})};
   } catch {return;} finally {await handle?.close();}
 }
-async function writeCredential(target: string, credential: LoginCredential, previousToken?: string): Promise<string> {
+async function writeCredential(target: string, credential: LoginCredential, previous?: LoginCredential): Promise<string> {
   await mkdir(dirname(target), { recursive: true, mode: 0o700 });
   const lock = target + '.lock';
   let handle: Awaited<ReturnType<typeof open>>;
@@ -42,9 +45,9 @@ async function writeCredential(target: string, credential: LoginCredential, prev
   }
   const temporary = target + '.' + randomUUID() + '.local';
   try {
-    if (previousToken !== undefined) {
+    if (previous !== undefined) {
       const saved = await readLogin(target);
-      if (saved?.apiOrigin !== credential.apiOrigin || saved.accessToken !== previousToken) return target;
+      if (saved?.apiOrigin !== previous.apiOrigin || saved.accessToken !== previous.accessToken || saved.caCertificate !== previous.caCertificate) return target;
     }
     await writeFile(temporary, JSON.stringify(credential) + '\n', { mode: 0o600, flag: 'wx' });
     await rename(temporary, target);
@@ -54,10 +57,26 @@ async function writeCredential(target: string, credential: LoginCredential, prev
   }
   return target;
 }
-export async function savePlatformCredential(apiOrigin: string, accessToken: string, file?: string): Promise<string> {
+export async function savePlatformCredential(apiOrigin: string, accessToken: string, file?: string, caCertificate?: string): Promise<string> {
   platformApiOrigin(apiOrigin);
   if (!validPlatformToken(accessToken)) throw new Error('TOKEN_INVALID');
-  return writeCredential(resolve(credentialPath(file)), { apiOrigin, accessToken });
+  return writeCredential(resolve(credentialPath(file)), { apiOrigin, accessToken, ...(caCertificate !== undefined ? { caCertificate: validateCaCertificate(caCertificate) } : {}) });
+}
+export async function resolvePlatformCa(apiOrigin: string, file?: string): Promise<string | undefined> {
+  platformApiOrigin(apiOrigin);
+  const saved = await readLogin(file);
+  return saved?.apiOrigin === apiOrigin ? saved.caCertificate : undefined;
+}
+/** Trust is selected by the exact platform origin; storage requests never inherit platform credentials. */
+export async function platformFetch(apiOrigin: string, url: string, init: RequestInit = {}): Promise<Response> {
+  platformApiOrigin(apiOrigin);
+  const endpoint = new URL(url);
+  if (!['http:', 'https:'].includes(endpoint.protocol) || endpoint.username || endpoint.password) throw new Error('REQUEST_URL_INVALID');
+  const headers = new Headers(init.headers);
+  if (endpoint.origin !== apiOrigin) for (const name of ['authorization', 'cookie', 'cookie2', 'proxy-authorization', 'host', 'origin', 'referer', 'x-csrf-token', 'x-xsrf-token', 'x-api-key', 'x-auth-token', 'x-juz-session']) headers.delete(name);
+  const options: RequestInit = { ...init, headers, redirect: init.redirect === 'manual' ? 'manual' : 'error', credentials: 'omit' };
+  const caCertificate = await resolvePlatformCa(apiOrigin);
+  return caCertificate ? fetchWithCa(url, options, caCertificate) : fetch(url, options);
 }
 
 /** JWT decoding only schedules renewal; the server remains the authority for signature and access checks. */
@@ -81,7 +100,9 @@ async function currentToken(apiOrigin: string, token: string): Promise<string | 
   if (pending) return pending;
   const renewal = (async () => {
     try {
-      const response = await fetch(apiOrigin + '/v1/auth/oidc/renew', {
+      const saved = await readLogin(file);
+      const previous = saved?.apiOrigin === apiOrigin && saved.accessToken === token ? saved : undefined;
+      const response = await platformFetch(apiOrigin, apiOrigin + '/v1/auth/oidc/renew', {
         method: 'POST', redirect: 'error', credentials: 'omit', cache: 'no-store',
         headers: { authorization: 'Bearer ' + token, 'content-type': 'application/json' },
         body: '{}', signal: AbortSignal.timeout(10_000),
@@ -94,8 +115,7 @@ async function currentToken(apiOrigin: string, token: string): Promise<string | 
       if (!result.ok || !validPlatformToken(result.value.accessToken)) throw new Error('INVALID_RESPONSE');
       const next = result.value.accessToken, nextExpires = expiration(next);
       if (nextExpires === undefined || !Number.isFinite(nextExpires) || nextExpires <= expires || nextExpires <= Date.now() / 1000 + 300) throw new Error('INVALID_RESPONSE');
-      const saved = await readLogin(file);
-      if (saved?.apiOrigin === apiOrigin && saved.accessToken === token) await writeCredential(file, { apiOrigin, accessToken: next }, token);
+      if (previous) await writeCredential(file, { ...previous, accessToken: next }, previous);
       return next;
     } catch (error) {
       if (error instanceof Error && error.message.startsWith('CREDENTIAL_BUSY:')) throw error;

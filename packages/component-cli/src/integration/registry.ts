@@ -10,6 +10,7 @@
  * - `dist.integrity` / `dist.shasum` 必须与**实收 bytes** 实算摘要一致，否则拒绝。
  */
 import { createHash } from 'node:crypto';
+import { platformFetch } from '../local/credentials.js';
 
 /** 远端读取失败的稳定 code（由 plan.ts 映射为 IntegrationPlanError）。 */
 export const REGISTRY_ERROR_CODES = [
@@ -115,6 +116,7 @@ async function get(
   token: string | undefined,
   timeoutMs: number,
   accept: string,
+  apiOrigin?: string,
 ): Promise<{ ok: true; response: Response } | RegistryReadFailure> {
   const headers: Record<string, string> = { accept };
   if (token) headers.authorization = `Bearer ${token}`;
@@ -122,12 +124,13 @@ async function get(
   try {
     // redirect: 'manual' 让重定向以一个可判定的 opaqueredirect 响应返回，从而在不跟随任何
     // 跳转的前提下稳定识别它；跨 origin 与同 origin 重定向一律拒绝（目的地零请求）。
-    response = await fetch(url, {
+    const init: RequestInit = {
       method: 'GET',
       headers,
       redirect: 'manual',
       signal: AbortSignal.timeout(timeoutMs),
-    });
+    };
+    response = await (apiOrigin ? platformFetch(apiOrigin, url, init) : fetch(url, init));
   } catch (error) {
     const described = describeFetchError(error);
     return { ok: false, code: described.code, message: `${described.message}：${new URL(url).origin}` };
@@ -214,7 +217,7 @@ export async function fetchComponentMatch(
   if (!base.ok) return base;
   const url = new URL(`${normalizeOrigin(base.origin)}${COMPONENT_MATCH_PATH}`);
   for (const [key, value] of Object.entries(query)) url.searchParams.set(key, value);
-  const read = await get(url.toString(), credentials.apiToken, endpoints.requestTimeoutMs ?? DEFAULT_TIMEOUT_MS, 'application/json');
+  const read = await get(url.toString(), credentials.apiToken, endpoints.requestTimeoutMs ?? DEFAULT_TIMEOUT_MS, 'application/json', base.origin);
   if (!read.ok) return read;
   try {
     return { ok: true, body: await read.response.json() };

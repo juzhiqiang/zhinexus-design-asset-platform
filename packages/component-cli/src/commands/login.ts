@@ -1,11 +1,10 @@
 import { createHash,randomBytes } from 'node:crypto';
-import { createServer,request as httpRequest } from 'node:http';
-import { request as httpsRequest } from 'node:https';
+import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { spawn } from 'node:child_process';
-import { rootCertificates } from 'node:tls';
 import { validateOidcCliMetadata } from '../contracts/access-settings.js';
-import { platformApiOrigin, resolvePlatformApiUrl, savePlatformCredential, validPlatformToken } from '../local/credentials.js';
+import { platformApiOrigin, resolvePlatformApiUrl, resolvePlatformCa, savePlatformCredential, validPlatformToken } from '../local/credentials.js';
+import { fetchWithCa, validateCaCertificate } from '../local/transport.js';
 
 export type LoginMethod = 'password' | 'browser' | 'token';
 export class LoginError extends Error { constructor(readonly code: string) { super(code); } }
@@ -26,25 +25,22 @@ export async function companyLogin(options:LoginOptions):Promise<{authenticated:
   const warnHttp = (urls: string[]) => { if (!warned && urls.some(url => new URL(url).protocol === 'http:')) { warned = true; options.onWarning?.('提示：当前登录使用 HTTP，建议使用 HTTPS 保护登录凭据。'); } };
   warnHttp([api.href]);
   if (options.candidate && (!/^[a-f0-9-]{36}$/.test(options.candidate) || !options.administratorToken)) throw new Error('Candidate login requires administrator');
-  const ca = options.caFile ? [...rootCertificates,await readFile(options.caFile,'utf8')] : undefined;
+  const caCertificate = options.caFile ? validateCaCertificate(await readFile(options.caFile,'utf8')) : await resolvePlatformCa(apiOrigin, options.credentialFile);
   async function json(endpoint:string,body?:string,authorization?:string,form=false):Promise<unknown> {
-    const url = new URL(endpoint);
-    return new Promise((resolveResult,reject) => {
-      const req = (url.protocol === 'https:' ? httpsRequest : httpRequest)(url,{method:body ? 'POST':'GET',...(url.protocol === 'https:' ? {ca,rejectUnauthorized:true} : {}),signal:AbortSignal.any([AbortSignal.timeout(Math.min(options.timeoutMs ?? 10_000, 10_000)),...(options.signal?[options.signal]:[])]),headers:{accept:'application/json',...(body ? {'content-type':form ? 'application/x-www-form-urlencoded':'application/json'} : {}),...(authorization ? {authorization:'Bearer '+authorization} : {})}},res => {
-        const chunks:Buffer[]=[];let size=0;
-        res.on('data',(chunk:Buffer)=>{size+=chunk.length;if(size>256000){res.destroy();reject(new Error('Response too large'));}else chunks.push(chunk);});
-        res.on('end',()=>{try{
-          const value: unknown = JSON.parse(Buffer.concat(chunks).toString());
-          if(!res.statusCode || res.statusCode<200 || res.statusCode>=300) {
-            const change = res.statusCode === 401 && value && typeof value === 'object' && 'details' in value && Array.isArray(value.details) && value.details.some(issue => issue && typeof issue === 'object' && 'path' in issue && issue.path === 'newPassword');
-            throw new LoginError(change ? 'PASSWORD_CHANGE_REQUIRED' : res.statusCode === 401 ? 'UNAUTHENTICATED' : res.statusCode === 403 ? 'FORBIDDEN' : res.statusCode === 503 ? 'INFRA_UNAVAILABLE' : 'LOGIN_FAILED');
-          }
-          resolveResult(value);
-        }catch(error){reject(error instanceof LoginError ? error : new LoginError('LOGIN_FAILED'));}});res.on('error',reject);
-      });req.on('error',reject);req.end(body);
-    });
+    const response = await fetchWithCa(endpoint, { method: body ? 'POST' : 'GET', body, signal: AbortSignal.any([AbortSignal.timeout(Math.min(options.timeoutMs ?? 10_000, 10_000)), ...(options.signal ? [options.signal] : [])]), headers: { accept: 'application/json', ...(body ? { 'content-type': form ? 'application/x-www-form-urlencoded' : 'application/json' } : {}), ...(authorization ? { authorization: 'Bearer ' + authorization } : {}) } }, caCertificate);
+    const reader = response.body?.getReader(), chunks: Uint8Array[] = []; let size = 0;
+    if (reader) try {
+      for (;;) { const part = await reader.read(); if (part.done) break; size += part.value.byteLength; if (size > 256_000) { await reader.cancel(); throw new LoginError('LOGIN_FAILED'); } chunks.push(part.value); }
+    } finally { reader.releaseLock(); }
+    let value: unknown;
+    try { value = JSON.parse(Buffer.concat(chunks).toString()); } catch { throw new LoginError('LOGIN_FAILED'); }
+    if (!response.ok) {
+      const change = response.status === 401 && value && typeof value === 'object' && 'details' in value && Array.isArray(value.details) && value.details.some(issue => issue && typeof issue === 'object' && 'path' in issue && issue.path === 'newPassword');
+      throw new LoginError(change ? 'PASSWORD_CHANGE_REQUIRED' : response.status === 401 ? 'UNAUTHENTICATED' : response.status === 403 ? 'FORBIDDEN' : response.status === 503 ? 'INFRA_UNAVAILABLE' : 'LOGIN_FAILED');
+    }
+    return value;
   }
-  const saveCredential = (accessToken: string) => savePlatformCredential(apiOrigin, accessToken, options.credentialFile);
+  const saveCredential = (accessToken: string) => savePlatformCredential(apiOrigin, accessToken, options.credentialFile, caCertificate);
   if (options.token !== undefined) {
     const session = await json(apiOrigin+'/v1/auth/oidc/session',undefined,options.token);
     if (!session || typeof session !== 'object' || !('authenticated' in session) || session.authenticated !== true) throw new Error('Protected access denied');
