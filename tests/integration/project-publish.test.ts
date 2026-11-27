@@ -425,19 +425,20 @@ window.__COMPONENT_EXAMPLE__ = { ready: Promise.resolve(), states: ['default'], 
       await fs.writeFile(process.env.PROJECT_CLI_EVIDENCE, JSON.stringify(evidence, null, 2) + '\n');
     }
   }, 240_000);
-  it('fails closed on an expired original upload URL and retains its session and frozen bytes', async () => {
+  it('fails closed when renewal of an expired original upload URL is refused and retains frozen bytes', async () => {
     const root = await fs.mkdtemp(path.join(os.tmpdir(), 'project-publish-expired-')); roots.push(root);
     const fixture = makeFixture('cli');
     await fs.writeFile(path.join(root, 'manifest.json'), JSON.stringify(fixture.manifest));
     for (const [relative, bytes] of fixture.files) { await fs.mkdir(path.dirname(path.join(root, relative)), { recursive: true }); await fs.writeFile(path.join(root, relative), bytes); }
     const { saveReleaseSession } = await import('../../packages/component-cli/src/local/release.js');
     const { manifestDigest } = await import('../../packages/component-cli/src/contracts/digests.js');
-    let puts = 0;
-    const server = createServer((_req, res) => { puts++; res.writeHead(403).end('expired'); }); servers.push(server); await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    let puts = 0; const requests: string[] = [];
+    const server = createServer((req, res) => { if (req.method === 'PUT') puts++; requests.push(`${req.method} ${req.url}`); res.writeHead(403).end('expired'); }); servers.push(server); await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
     const origin = 'http://127.0.0.1:' + (server.address() as { port: number }).port;
     const uploadPlan = { uploadSessionId: 'expired-original', files: fixture.manifest.files.map(file => ({ path: file.path, uploadUrl: origin + '/objects/' + encodeURIComponent(file.path), expiresAt: '2026-11-23T00:00:00.000Z' })) };
     await saveReleaseSession(root, { manifestDigest: await manifestDigest(fixture.manifest), idempotencyKey: 'original-expired-key', uploadSessionId: 'expired-original', uploadPlan, uploadedFiles: [], uploadComplete: false, updatedAt: '' });
-    await expect(executeReleaseCommand({ bundleDir: root, apiUrl: origin, token: 'test-token' })).rejects.toThrow('UPLOAD_PLAN_EXPIRED');
+    await expect(executeReleaseCommand({ bundleDir: root, apiUrl: origin, token: 'test-token' })).rejects.toThrow('UPLOAD_REFRESH_FAILED');
+    expect(requests).toEqual(['POST /v1/uploads/expired-original/refresh']);
     expect(puts).toBe(0); expect((await loadReleaseSession(root))?.idempotencyKey).toBe('original-expired-key');
     for (const [relative, bytes] of fixture.files) expect(await fs.readFile(path.join(root, relative))).toEqual(Buffer.from(bytes));
   });

@@ -6,6 +6,7 @@ import * as path from 'node:path';
 import { manifestDigest } from '../contracts/digests.js';
 import type { ReleaseManifestV1 } from '../contracts/release-manifest.js';
 import { validateApiMessage, type ApiMessages } from '../contracts/api.js';
+import { UPLOAD_LIMITS } from '../contracts/index.js';
 import { loadReleaseBundle } from './manifest.js';
 import { platformAuthorization,resolvePlatformApiUrl,resolvePlatformToken } from './credentials.js';
 
@@ -17,6 +18,7 @@ export type ReleaseSession = {
   state?: string;
   uploadPlan?: ApiMessages['createUploadResponse'];
   uploadedFiles?: string[];
+  uploadedParts?: ApiMessages['completeUploadRequest']['parts'];
   uploadComplete?: boolean;
   updatedAt: string;
 };
@@ -54,6 +56,46 @@ export type StatusCommandResult = {
 };
 
 const SESSION_FILE = '.release-session.json';
+type UploadPlan = ApiMessages['createUploadResponse'];
+
+function assertUploadPlan(plan: UploadPlan, manifest: ReleaseManifestV1, previous?: UploadPlan): void {
+  const expected = new Map(manifest.files.map(file => [file.path, file]));
+  if (expected.size !== manifest.files.length || plan.files.length !== expected.size ||
+      new Set(plan.files.map(file => file.path)).size !== expected.size ||
+      previous && plan.uploadSessionId !== previous.uploadSessionId) throw new Error('UPLOAD_PLAN_INVALID');
+  for (const file of plan.files) {
+    const ref = expected.get(file.path);
+    if (!ref || !!file.multipart !== (ref.bytes > UPLOAD_LIMITS.multipartThreshold)) throw new Error('UPLOAD_PLAN_INVALID');
+    const multipart = file.multipart;
+    if (multipart && (multipart.partSize !== UPLOAD_LIMITS.partBytes ||
+        multipart.parts.length !== Math.ceil(ref.bytes / multipart.partSize) ||
+        multipart.parts.some((part, index) => part.partNumber !== index + 1))) throw new Error('UPLOAD_PLAN_INVALID');
+    for (const target of [file, ...(multipart?.parts ?? [])]) {
+      try {
+        const url = new URL(target.uploadUrl);
+        if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.hash) throw new Error();
+      } catch { throw new Error('UPLOAD_PLAN_INVALID'); }
+    }
+    if (previous) {
+      const before = previous.files.find(item => item.path === file.path);
+      if (!before || !!before.multipart !== !!multipart || multipart && (before.multipart!.uploadId !== multipart.uploadId ||
+          before.multipart!.partSize !== multipart.partSize || before.multipart!.parts.length !== multipart.parts.length)) throw new Error('UPLOAD_PLAN_INVALID');
+    }
+  }
+}
+
+function uploadCheckpoints(session: ReleaseSession, plan: UploadPlan): ApiMessages['completeUploadRequest']['parts'] {
+  const checked = validateApiMessage('completeUploadRequest', { parts: session.uploadedParts ?? [] });
+  if (!checked.ok) throw new Error('UPLOAD_CHECKPOINT_INVALID');
+  const seen = new Set<string>();
+  for (const part of checked.value.parts) {
+    const multipart = plan.files.find(file => file.path === part.path)?.multipart;
+    const key = part.path + ':' + part.partNumber;
+    if (!multipart?.parts.some(item => item.partNumber === part.partNumber) || !part.etag.trim() || seen.has(key)) throw new Error('UPLOAD_CHECKPOINT_INVALID');
+    seen.add(key);
+  }
+  return checked.value.parts;
+}
 
 export async function loadReleaseSession(bundleDir: string): Promise<ReleaseSession | null> {
   const sessionPath = path.join(bundleDir, SESSION_FILE);
@@ -170,7 +212,6 @@ export async function executeReleaseCommand(
   }
 
   // 1. 上传文件会话
-  const continuingUpload = !!session.uploadPlan;
   if (!session.uploadSessionId) {
     log('正在向平台创建上传会话 (POST /v1/uploads)...');
     const uploadReqRes = await fetch(`${apiUrl}/v1/uploads`, {
@@ -195,38 +236,81 @@ export async function executeReleaseCommand(
     session.uploadSessionId = plan.uploadSessionId;
     session.uploadPlan = plan;
     session.uploadedFiles = [];
+    session.uploadedParts = [];
     session.uploadComplete = false;
     await saveReleaseSession(bundleDir, session);
   }
   if (session.uploadPlan && !session.uploadComplete) {
     const checked = validateApiMessage('createUploadResponse', session.uploadPlan);
     if (!checked.ok || checked.value.uploadSessionId !== session.uploadSessionId) throw new Error('UPLOAD_PLAN_INVALID');
-    const plan = checked.value;
+    let plan = checked.value;
+    assertUploadPlan(plan, manifest);
+    session.uploadedParts = uploadCheckpoints(session, plan);
+    const refresh = async () => {
+      log('原上传授权已过期或被存储拒绝，正在为同一会话续签上传 URL...');
+      let response: Response;
+      try {
+        response = await fetch(`${apiUrl}/v1/uploads/${session.uploadSessionId}/refresh`, {
+          method: 'POST', redirect: 'error', headers: { 'content-type': 'application/json', authorization: await authorization() },
+          body: JSON.stringify({ manifestDigest: currentDigest }), signal: operationTimeout(30_000),
+        });
+      } catch { throw new Error('UPLOAD_REFRESH_FAILED: 同会话续签失败；原会话、幂等键与冻结材料已保留'); }
+      if (!response.ok) throw new Error(`UPLOAD_REFRESH_FAILED: 同会话续签被拒绝 (${response.status})；原会话、幂等键与冻结材料已保留`);
+      const refreshed = await readApiResponse(response, 'createUploadResponse');
+      assertUploadPlan(refreshed, manifest, plan);
+      plan = refreshed;
+      session.uploadPlan = refreshed;
+      await saveReleaseSession(bundleDir, session);
+    };
+    const put = async (filePath: string, bytes: Uint8Array, partNumber?: number): Promise<Response> => {
+      let refreshed = false;
+      for (;;) {
+        const file = plan.files.find(item => item.path === filePath)!;
+        const target = partNumber === undefined ? file : file.multipart!.parts[partNumber - 1]!;
+        if (Date.parse(target.expiresAt) <= Date.now()) {
+          if (refreshed) throw new Error('UPLOAD_PLAN_EXPIRED: 续签后的上传授权仍已过期；原会话与冻结材料已保留');
+          await refresh(); refreshed = true; continue;
+        }
+        // Renew platform access during long transfers, but never attach it to storage requests.
+        await authorization();
+        const response = await fetch(target.uploadUrl, {
+          method: 'PUT', redirect: 'error', headers: { 'content-type': 'application/octet-stream' },
+          body: Buffer.from(bytes), signal: operationTimeout(60_000),
+        });
+        if (response.status === 403 && !refreshed) {
+          await response.body?.cancel();
+          await refresh(); refreshed = true; continue;
+        }
+        if (!response.ok) throw new Error(`FILE_UPLOAD_FAILED: 文件上传失败 ${filePath} (${response.status})`);
+        return response;
+      }
+    };
     log(`复用原上传计划，共有 ${plan.files.length} 个文件...`);
     for (const filePlan of plan.files) {
-      if (session.uploadedFiles?.includes(filePlan.path)) continue;
-      if (continuingUpload && Date.parse(filePlan.expiresAt) <= Date.now()) throw new Error('UPLOAD_PLAN_EXPIRED: 原上传授权已过期，冻结材料与会话已保留；需要平台为同一会话续签后才能补传');
       const fileBytes = filesMap.get(filePlan.path);
       if (!fileBytes) {
         throw new Error(`BUNDLE_FILE_MISSING: Bundle 缺少待上传文件: ${filePlan.path}`);
       }
 
-      // Keep the platform credential current during a long upload, without sending it to storage.
-      await authorization();
-      const putRes = await fetch(filePlan.uploadUrl, {
-        method: 'PUT',
-        redirect: 'error', headers: {
-          'content-type': 'application/octet-stream',
-        },
-        body: Buffer.from(fileBytes),
-        signal: operationTimeout(60_000),
-      });
-
-      if (!putRes.ok) {
-        throw new Error(`FILE_UPLOAD_FAILED: 文件上传失败 ${filePlan.path} (${putRes.status})`);
+      if (fileBytes.byteLength !== manifest.files.find(file => file.path === filePlan.path)!.bytes) throw new Error('UPLOAD_PLAN_INVALID');
+      if (filePlan.multipart) {
+        for (const part of filePlan.multipart.parts) {
+          if (session.uploadedParts.some(item => item.path === filePlan.path && item.partNumber === part.partNumber)) continue;
+          const start = (part.partNumber - 1) * filePlan.multipart.partSize;
+          const response = await put(filePlan.path, fileBytes.subarray(start, start + filePlan.multipart.partSize), part.partNumber);
+          const etag = response.headers.get('etag');
+          await response.body?.cancel();
+          if (!etag?.trim()) throw new Error('UPLOAD_PART_ETAG_REQUIRED: 分片响应缺少 ETag；原会话与冻结材料已保留');
+          session.uploadedParts.push({ path: filePlan.path, partNumber: part.partNumber, etag });
+          await saveReleaseSession(bundleDir, session);
+        }
+      } else {
+        if (session.uploadedFiles?.includes(filePlan.path)) continue;
+        const response = await put(filePlan.path, fileBytes);
+        await response.body?.cancel();
+        session.uploadedFiles = [...(session.uploadedFiles ?? []), filePlan.path];
+        await saveReleaseSession(bundleDir, session);
       }
-      session.uploadedFiles = [...(session.uploadedFiles ?? []), filePlan.path];
-      await saveReleaseSession(bundleDir, session);
     }
 
     log('所有文件传输完成，正在通知服务端执行字节与摘要核对 (POST /v1/uploads/:id/complete)...');
@@ -236,7 +320,7 @@ export async function executeReleaseCommand(
         'content-type': 'application/json',
         authorization: await authorization(),
       },
-      body: JSON.stringify({ parts: [] }),
+      body: JSON.stringify({ parts: [...session.uploadedParts].sort((a, b) => a.path < b.path ? -1 : a.path > b.path ? 1 : a.partNumber - b.partNumber) }),
       signal: operationTimeout(30_000),
     });
 
@@ -248,6 +332,7 @@ export async function executeReleaseCommand(
     session.uploadComplete = true;
     delete session.uploadPlan;
     delete session.uploadedFiles;
+    delete session.uploadedParts;
     await saveReleaseSession(bundleDir, session);
   } else {
     log(session.jobId ? `已有发布作业，保留原上传会话: ${session.uploadSessionId}` : `复用已完成的上传会话: ${session.uploadSessionId}`);

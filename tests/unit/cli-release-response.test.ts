@@ -77,7 +77,7 @@ async function createHarness(): Promise<Harness> {
     uploadSessionId: 'upload-valid',
     files: fixture.manifest.files.map(file => ({
       path: file.path, uploadUrl: `${origin}/objects/${encodeURIComponent(file.path)}`,
-      expiresAt: '2026-11-21T12:00:00.000Z',
+      expiresAt: new Date(Date.now() + 60_000).toISOString(),
     })),
   };
   return { server, origin, bundleDir, fixture, responses, rawResponses, requests, uploads, authorization };
