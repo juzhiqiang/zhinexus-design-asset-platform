@@ -56,6 +56,8 @@ CLI 工作区包保持内部名称，通过 `pnpm --filter @company/component-cl
 
 新建组件按常规框架方式开发：编辑 `src/Demo.tsx` 或 `src/Demo.vue`，运行 `juz dev` 查看热更新；默认消费者桥接归入 `.juz/`，无需写进业务组件。新增参数时维护 API 与示例，发布时再处理分类和冻结验证。详见[日常开发与目录说明](docs/guides/juz-workbench.md#像普通组件一样开发)。
 
+CLI 大于 10 MiB 的材料按 5 MiB 分片上传，逐片保存 ETag；中断后复用原检查点。上传 URL 到期时只续签原会话，原会话 TTL 或身份授权失效则保留冻结材料并明确报错。私有 CA 登录会保存证书快照供后续发布、状态和续签请求使用，仍严格校验证书及主机名。分发打包遇同版本不同摘要时拒绝覆盖，须升级版本后生成新候选。
+
 ## 本地开发（Windows x64）
 
 参数 schema/editor 已作为共享基础接入工作台、发布 API 和机器匹配：参数声明集中维护，示例只保存值和状态，低代码编辑器后续建设。参见[组件多场景接入指南](docs/guides/component-inputs.md)。
