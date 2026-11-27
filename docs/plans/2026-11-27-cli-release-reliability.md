@@ -22,8 +22,8 @@
 - [x] CLI 上传：26 项上传恢复用例；补充原子检查点与损坏失败关闭；真实 CLI/三存储 11 MiB 中断、重启、续签及 READY 验证通过。
 - [x] 私有 CA：证书快照、旧凭据兼容及续签锁；命令级 publish/refresh/resume/status、二进制长度、TLS 主机名与跨源凭据边界通过。
 - [x] 分发候选：冲突/并发 RED 后使用输出卷完整临时文件及 fs.link 排他创建；同摘要复用，4/4 回归通过。
-- [ ] 集成与独立审查：收口共享接口，运行相关窄测试、真实 HTTP/MinIO、workspace/docs/release、强制 build/typecheck 和完整 test。
-- [ ] 升版与交付：独立版本提交（CLI PATCH、API PATCH、根 PATCH）；新版 CLI 只冻结一次，在仓外安装验证同一 SHA-256，新增独立验证记录。
+- [x] 集成与独立审查：共享接口、独立审查与 P1 修复、专项和真实三存储验收完成；workspace/docs/release、强制 build/typecheck 通过；整合 main 后完整 test 为 187 文件、2809 测试通过，2 跳过，T10 另有 161 通过、7 跳过。
+- [x] 升版与交付：独立版本提交 `076aad66`（根 0.2.16、CLI 0.1.6、API 0.1.12）；新版 CLI 只冻结一次，仓外安装、真实三存储恢复与 Chromium 工作台验收使用同一 SHA-256，详见独立验证记录。
 
 ## 执行记录
 
