@@ -955,7 +955,7 @@ export default function WebUploadConsole() {
           <span style={{ fontSize: 11 }}>
             {manifest.variants.length === 0
               ? '请先导入冻结的 Manifest 清单与预构建产物文件。'
-              : isValidatingFiles ? '正在核对文件尺寸与 SHA-256，检查完成前不能提交。' : canSubmit
+              : isValidatingFiles ? '正在核对文件尺寸与 SHA-256，检查完成前不能提交。' : checksPassed
                 ? `全部 ${validationManifest.variants.length} 个实现均已关联有效截图，可以创建不可变发布任务。`
                 : !selection.ok ? selection.issues.map(issue => issue.message).join('；') : '仍有截图或文件检查未通过，请定位修正。'}
           </span>

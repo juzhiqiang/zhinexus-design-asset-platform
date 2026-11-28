@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { createEmptySevenComponentsDraft, createSevenComponentsManifest } from '../../apps/admin/app/lib/uploads/manifest-form.js';
 
-const seam = vi.hoisted(() => ({ job: null as unknown, manifest: null as unknown, mode: 'metadata', filter: 'all', validation: null as unknown, fileIssues: null as unknown, arrayIndex: 0 }));
+const seam = vi.hoisted(() => ({ job: null as unknown, manifest: null as unknown, mode: 'metadata', filter: 'all', validation: null as unknown, fileIssues: null as unknown, arrayIndex: 0, booleanIndex: 0, selectedIds: null as string[] | null, submitting: false }));
 vi.mock('next/link', () => ({ default: ({ href, children, ...rest }: any) => createElement('a', { href, ...rest }, children) }));
 vi.mock('next/navigation', () => ({ useRouter: () => ({ replace: vi.fn(), push: vi.fn() }), useSearchParams: () => new URLSearchParams() }));
 vi.mock('../../apps/admin/app/lib/auth.js', () => ({
@@ -17,7 +17,8 @@ vi.mock('react', async (original) => {
     if (initial === null && seam.job) return [seam.job, () => undefined];
     if (initial === 'all') return [seam.filter, () => undefined];
     if (initial && typeof initial === 'object' && 'missingVariantIds' in initial && seam.validation) return [seam.validation, () => undefined];
-    if (Array.isArray(initial)) { seam.arrayIndex++; if (seam.arrayIndex === 2 && seam.fileIssues) return [seam.fileIssues, () => undefined]; }
+    if (initial === false) { seam.booleanIndex++; if (seam.booleanIndex === 3 && seam.submitting) return [true, () => undefined]; }
+    if (Array.isArray(initial)) { seam.arrayIndex++; if (seam.arrayIndex === 1 && seam.selectedIds) return [seam.selectedIds, () => undefined]; if (seam.arrayIndex === 2 && seam.fileIssues) return [seam.fileIssues, () => undefined]; }
     if (initial === 'metadata') return [seam.mode, () => undefined];
     if (initial && typeof initial === 'object' && 'schemaVersion' in initial && seam.manifest) return [seam.manifest, () => undefined];
     return actual.useState(initial as never);
@@ -28,7 +29,7 @@ import Jobs from '../../apps/admin/app/jobs/page.js';
 import Job from '../../apps/admin/app/jobs/[jobId]/page.js';
 import Match from '../../apps/admin/app/match/page.js';
 
-beforeEach(() => { seam.job = null; seam.manifest = null; seam.mode = 'metadata'; seam.filter = 'all'; seam.validation = null; seam.fileIssues = null; seam.arrayIndex = 0; });
+beforeEach(() => { seam.job = null; seam.manifest = null; seam.mode = 'metadata'; seam.filter = 'all'; seam.validation = null; seam.fileIssues = null; seam.arrayIndex = 0; seam.booleanIndex = 0; seam.selectedIds = null; seam.submitting = false; });
 describe('发布工作流布局', () => {
   it('空工作区只引导导入，先呈现导入入口并保持提交禁用', () => {
     const html = renderToStaticMarkup(createElement(Upload));
@@ -68,6 +69,20 @@ describe('发布工作流布局', () => {
     expect(html).toContain('id="variant-' + draft.variants[0]!.variantId + '"');
     expect(html).toContain('定位 ' + draft.variants[0]!.variantId);
     expect((html.match(/class="variant-shot-card"/g) ?? []).length).toBe(1);
+  });
+  it.each([false, true])('检查通过且提交状态为 %s 时不误报检查失败', (submitting) => {
+    const draft = createSevenComponentsManifest('0.0.6').manifest;
+    for (const variant of draft.variants) delete variant.category;
+    seam.manifest = draft;
+    seam.selectedIds = draft.variants.map(variant => variant.variantId);
+    seam.validation = { ok: true, missingVariantIds: [], issues: [] };
+    seam.submitting = submitting;
+    const html = renderToStaticMarkup(createElement(Upload));
+    expect(html).toContain('发布前检查已通过');
+    expect(html).toContain('全部 14 个实现均已关联有效截图');
+    expect(html).not.toContain('仍有截图或文件检查未通过');
+    if (submitting) expect(html).toMatch(/disabled=""[^>]*>正在执行上传流水线/);
+    else expect(html).not.toMatch(/disabled=""[^>]*>确认并提交发布/);
   });
   it('列表明确最近50条范围，使用发布任务名称', () => {
     const html = renderToStaticMarkup(createElement(Jobs));
