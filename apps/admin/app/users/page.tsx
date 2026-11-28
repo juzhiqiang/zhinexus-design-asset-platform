@@ -698,13 +698,13 @@ export default function ManagedAccountsConsole() {
             <div className="zn-users-workspace zn-settings-workspace">
               {/* 左侧：干净无横向溢出的成员列表 */}
               <section className="zn-card" aria-label="成员身份目录">
-                <div className="zn-card-head">
+                <div className="zn-member-head">
                   <div>
                     <h2 className="zn-card-title">成员列表</h2>
                     <p className="zn-card-subtitle">点击任意成员即可在右侧配置角色、授权与安全策略</p>
                   </div>
-                  <div className="zn-row" style={{ gap: 10 }}>
-                    <span className="zn-quick-search" style={{ width: 210 }}>
+                  <div className="zn-member-toolbar">
+                    <span className="zn-quick-search zn-member-search">
                       <ZnIcon name="search" size={14} color="currentColor" className="zn-quick-search-icon" />
                       <input
                         className="zn-quick-search-input"

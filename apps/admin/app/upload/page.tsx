@@ -658,14 +658,17 @@ export default function WebUploadConsole() {
       </div>
 
       {/* 导入外部 Manifest 与本地预构建产物操作栏 */}
-      <div className="zn-card zn-row" style={{ padding: '14px 18px' }}>
-        <div className="zn-stack-sm" style={{ gap: 2 }}>
-          <h2 className="zn-card-title">1. 导入冻结产物</h2>
-          <p className="zn-card-subtitle">先导入发布清单，再选择同一份本地冻结产物目录；页面不会重新打包。</p>
+      <div className="zn-card zn-row zn-row-between">
+        <div className="zn-step-head">
+          <span className="zn-step-badge" aria-hidden="true">1</span>
+          <div className="zn-stack-sm" style={{ gap: 2 }}>
+            <h2 className="zn-card-title">1. 导入冻结产物</h2>
+            <p className="zn-card-subtitle">先导入发布清单，再选择同一份本地冻结产物目录；页面不会重新打包。</p>
+          </div>
         </div>
         <div className="zn-row" style={{ marginLeft: 'auto' }}>
-          <label className="filter-btn upload-file-control" style={{ cursor: 'pointer' }}>
-            <ZnIcon name="upload" size={15} color="var(--zn-muted)" />导入发布清单
+          <label className="filter-btn active upload-file-control" style={{ cursor: 'pointer' }}>
+            <ZnIcon name="upload" size={15} color="var(--zn-on-primary)" />导入发布清单
             <input aria-label="导入发布清单" id="import-manifest-input" type="file" accept=".json,application/json" className="upload-file-input" disabled={isSubmitting} onChange={handleImportManifest} />
           </label>
           <label className="filter-btn upload-file-control" style={{ cursor: 'pointer' }}>
@@ -684,7 +687,7 @@ export default function WebUploadConsole() {
         </div>
       </div>
 
-      <details className="zn-card">
+      <details className="zn-details-card zn-details-subtle">
         <summary>技术信息与使用帮助 / 演练</summary>
           {session ? (
             <p className="lead">
@@ -696,13 +699,17 @@ export default function WebUploadConsole() {
         {manifest.packages.map(pkg => <p key={pkg.name} className="match-note">{pkg.name}@{pkg.version} · tarball SHA-256：<code>{pkg.tarball.sha256}</code></p>)}
       </details>
 
-      <section className="catalog-toolbar" aria-label="发布实现与分类选择" style={{ display: 'block' }}>
-        <h2 style={{ fontSize: 16 }}>2. 核对实现与分类</h2>
-        <p className="match-hint">只选择当前清单中已有的实现。框架由预构建产物、API 与截图确定；发布另一框架请导入它的真实产物。</p>
-        <p className="match-note">同一冻结包的全部实现一起选择，保留 tarball 与导出的完整对应关系。</p>
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
-          <label className="zn-row" style={{ gap: 8 }}>
-            <span className="zn-field-label">待发布框架</span>
+      <section className="catalog-toolbar zn-step-card" aria-label="发布实现与分类选择">
+        <div className="zn-step-head">
+          <span className="zn-step-badge" aria-hidden="true">2</span>
+          <div className="zn-stack-sm" style={{ gap: 2 }}>
+            <h2 className="zn-card-title">2. 核对实现与分类</h2>
+            <p className="zn-card-subtitle">只选择当前清单中已有的实现；同一冻结包的全部实现一起选择，保留 tarball 与导出的完整对应关系。</p>
+          </div>
+        </div>
+        <div className="zn-row" style={{ gap: 12 }}>
+          <label className="zn-inline-select">
+            <span>待发布框架</span>
             <select className="zn-input" style={{ width: 170, minHeight: 34 }} disabled={isSubmitting} value={
             selectedVariantIds.length === manifest.variants.length ? 'all'
               : selectedVariantIds.length && manifest.variants.filter(variant => selectedVariantIds.includes(variant.variantId)).every(variant => variant.framework === 'vue') ? 'vue'
@@ -754,19 +761,22 @@ export default function WebUploadConsole() {
 
       {/* 逐实现截图关联必检区域（动态覆盖全部 7 组件 14 实现） */}
       <section className="spec-table-container" aria-label="逐实现截图关联检查">
-        <div style={{ padding: '16px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <div>
-            <h2>3. 补齐逐实现截图 ({new Set(validationManifest.variants.map(variant => variant.componentId)).size} 组件 {validationManifest.variants.length} 实现)</h2>
-            <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--zn-subtle)' }}>
-              每个待发布逻辑组件的每个框架实现（Vue / React）至少关联一张有效截图；文件大小与真实哈希严格匹配；来源强制固定为 manual-upload。
-            </p>
+        <div style={{ padding: '18px 22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div className="zn-step-head">
+            <span className="zn-step-badge" aria-hidden="true">3</span>
+            <div>
+              <h2>3. 补齐逐实现截图 ({new Set(validationManifest.variants.map(variant => variant.componentId)).size} 组件 {validationManifest.variants.length} 实现)</h2>
+              <p className="zn-card-subtitle">
+                每个待发布逻辑组件的每个框架实现（Vue / React）至少关联一张有效截图；文件大小与真实哈希严格匹配；来源强制固定为 manual-upload。
+              </p>
+            </div>
           </div>
           <span className={`tag ${checksPassed ? 'tag-ready' : 'tag'}`} style={{ fontSize: '12px' }}>
             {manifest.variants.length === 0 ? '先导入发布清单' : isValidatingFiles ? '正在核对文件与截图…' : checksPassed ? `全部 ${validationManifest.variants.length} 实现就绪` : `未就绪: 缺图 ${validation.missingVariantIds.length} 项 / 异常 ${validation.issues.length + fileIssues.length} 项`}
           </span>
         </div>
 
-        <div className="zn-row" style={{ padding: '0 18px 16px', flexWrap: 'wrap' }}>
+        <div className="zn-row" style={{ padding: '14px 22px', gap: 12, flexWrap: 'wrap' }}>
           <label className="filter-btn active upload-file-control" style={{ cursor: 'pointer' }}>
             <ZnIcon name="plus" size={15} color="var(--zn-on-primary)" />选择截图
             <input
@@ -780,9 +790,12 @@ export default function WebUploadConsole() {
               onChange={handleBatchScreenshots}
             />
           </label>
-          <label>显示实现 <select className="zn-input" value={variantFilter} onChange={event => setVariantFilter(event.target.value)}>
-            <option value="all">全部实现</option><option value="missing">只看缺图</option><option value="error">只看异常</option>
-          </select></label>
+          <label className="zn-inline-select">
+            <span>显示实现</span>
+            <select className="zn-input" value={variantFilter} onChange={event => setVariantFilter(event.target.value)}>
+              <option value="all">全部实现</option><option value="missing">只看缺图</option><option value="error">只看异常</option>
+            </select>
+          </label>
           <button type="button" className="filter-btn" disabled={!manifest.variants.some(v => !v.screenshots.length)} onClick={() => { const first = manifest.variants.find(v => !v.screenshots.length); if (first) locateVariant(first.variantId); }}>定位首个缺图</button>
         </div>
 
@@ -944,36 +957,40 @@ export default function WebUploadConsole() {
         </div>
       </section>
 
-      <h2 className="zn-card-title">4. 最终检查并提交</h2>
-      {/* 发布前检查结论与提交操作区 */}
-      <div className={manifest.variants.length === 0 ? "zn-card zn-row" : "zn-notice zn-notice-block"} style={checksPassed ? { background: 'var(--zn-success-soft)', borderLeftColor: 'var(--zn-success)', color: 'var(--zn-success)' } : undefined}>
-        <ZnIcon name={manifest.variants.length === 0 || isValidatingFiles ? 'info' : checksPassed ? 'circle-check-big' : 'triangle-alert'} size={17} color={manifest.variants.length === 0 ? "var(--zn-muted)" : checksPassed ? "var(--zn-success)" : "var(--zn-warning)"} className="zn-notice-icon" />
-        <div className="zn-stack-sm" style={{ gap: 2, flex: '1 1 auto' }}>
-          <strong style={{ fontFamily: 'var(--zn-font-mono)', fontSize: 12 }}>
-            {manifest.variants.length === 0 ? '先导入发布清单' : isValidatingFiles ? '正在检查发布产物…' : checksPassed ? '发布前检查已通过' : '发布前检查未通过'}
-          </strong>
-          <span style={{ fontSize: 11 }}>
-            {manifest.variants.length === 0
-              ? '请先导入冻结的 Manifest 清单与预构建产物文件。'
-              : isValidatingFiles ? '正在核对文件尺寸与 SHA-256，检查完成前不能提交。' : checksPassed
-                ? `全部 ${validationManifest.variants.length} 个实现均已关联有效截图，可以创建不可变发布任务。`
-                : !selection.ok ? selection.issues.map(issue => issue.message).join('；') : '仍有截图或文件检查未通过，请定位修正。'}
-          </span>
+      <section className="zn-card zn-step-card" aria-label="最终检查并提交">
+        <div className="zn-step-head">
+          <span className="zn-step-badge" aria-hidden="true">4</span>
+          <div className="zn-stack-sm" style={{ gap: 2 }}>
+            <h2 className="zn-card-title">4. 最终检查并提交</h2>
+            <p className="zn-card-subtitle">渠道: <code>web (manual-upload)</code> · 已装配文件: <strong>{filesMap.size}</strong> 项</p>
+          </div>
         </div>
-        <button
-          type="button"
-          className={canSubmit ? 'filter-btn active' : 'filter-btn'}
-          style={{ padding: '10px 24px', fontSize: '14px', fontWeight: 600 }}
-          disabled={!canSubmit}
-          onClick={handleSubmitRelease}
-        >
-          {isSubmitting ? '正在执行上传流水线...' : '确认并提交发布'}
-        </button>
-      </div>
-
-      <div className="zn-row" style={{ fontSize: '12px', color: 'var(--zn-subtle)' }}>
-        <span>渠道: <code>web (manual-upload)</code> · 已装配文件: <strong>{filesMap.size}</strong> 项</span>
-      </div>
+        {/* 发布前检查结论与提交操作区 */}
+        <div className={manifest.variants.length === 0 ? 'zn-info-strip zn-row-between' : 'zn-notice zn-notice-block'} style={checksPassed ? { background: 'var(--zn-success-soft)', borderLeftColor: 'var(--zn-success)', color: 'var(--zn-success)' } : undefined}>
+          <ZnIcon name={manifest.variants.length === 0 || isValidatingFiles ? 'info' : checksPassed ? 'circle-check-big' : 'triangle-alert'} size={17} color={manifest.variants.length === 0 ? 'var(--zn-accent)' : checksPassed ? 'var(--zn-success)' : 'var(--zn-warning)'} className="zn-notice-icon" />
+          <div className="zn-stack-sm" style={{ gap: 2, flex: '1 1 auto' }}>
+            <strong style={{ fontSize: 13 }}>
+              {manifest.variants.length === 0 ? '先导入发布清单' : isValidatingFiles ? '正在检查发布产物…' : checksPassed ? '发布前检查已通过' : '发布前检查未通过'}
+            </strong>
+            <span className="zn-hint">
+              {manifest.variants.length === 0
+                ? '请先导入冻结的 Manifest 清单与预构建产物文件。'
+                : isValidatingFiles ? '正在核对文件尺寸与 SHA-256，检查完成前不能提交。' : checksPassed
+                  ? `全部 ${validationManifest.variants.length} 个实现均已关联有效截图，可以创建不可变发布任务。`
+                  : !selection.ok ? selection.issues.map(issue => issue.message).join('；') : '仍有截图或文件检查未通过，请定位修正。'}
+            </span>
+          </div>
+          <button
+            type="button"
+            className={canSubmit ? 'filter-btn active' : 'filter-btn'}
+            style={{ padding: '10px 24px', fontSize: '14px', fontWeight: 600 }}
+            disabled={!canSubmit}
+            onClick={handleSubmitRelease}
+          >
+            {isSubmitting ? '正在执行上传流水线...' : '确认并提交发布'}
+          </button>
+        </div>
+      </section>
 
       {/* 进度条展示 */}
       {uploadProgress !== null && (

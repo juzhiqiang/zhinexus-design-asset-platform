@@ -310,10 +310,10 @@ export default function ProjectContextMatchPage() {
         </div>
       </div>
 
-      <div className="zn-notice" role="note">
+      <div className="zn-info-strip" role="note">
         <ZnIcon name="shield" size={17} color="var(--zn-accent)" className="zn-notice-icon" />
         <span>
-          <strong style={{ fontFamily: 'var(--zn-font-mono)', fontSize: 11, letterSpacing: '0.3px' }}>权限边界 / 本地项目保持私有</strong>
+          <strong>权限边界 / 本地项目保持私有</strong>
           {' — '}
           仅提交你填写的项目上下文与查询条件；平台不会读取或修改本地项目。
         </span>
@@ -326,7 +326,7 @@ export default function ProjectContextMatchPage() {
       <TabList id="match-mode" label="匹配方式" value={mode} tabs={MATCH_MODES} onChange={value => { clearOutcome(); setMode(value); }} />
 
       {/* 项目上下文登记 */}
-      <details className="zn-card-raised">
+      <details className="zn-details-card">
         <summary>项目环境（元数据检索与设计 ID 共用）</summary>
         <section aria-label="项目上下文登记">
         <div className="zn-card-head">
@@ -476,9 +476,10 @@ export default function ProjectContextMatchPage() {
 
       {/* B3：文本检索（独立按钮，只有显式点击才 POST） */}
       <TabPanel id="match-mode" value="metadata" active={mode === 'metadata'}>
-      {mode === 'metadata' && <section className="zn-card-raised" aria-label="元数据检索">
-      <div className="match-banner" role="note">
-        文本检索仅覆盖已发布元数据（组件、实现、导出名、包名、分类），不提供用途/视觉评分；检索结果不构成兼容性证明。
+      {mode === 'metadata' && <section className="zn-card-raised zn-stack" aria-label="元数据检索">
+      <div className="zn-info-strip" role="note">
+        <ZnIcon name="info" size={15} color="var(--zn-accent)" className="zn-notice-icon" />
+        <span>文本检索仅覆盖已发布元数据（组件、实现、导出名、包名、分类），不提供用途/视觉评分；检索结果不构成兼容性证明。</span>
       </div>
 
         <div className="zn-card-head">

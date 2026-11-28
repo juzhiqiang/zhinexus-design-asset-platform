@@ -531,7 +531,7 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
                       </div>
 
                       {detail.isPublic !== undefined && (
-                        <details className="zn-stack-sm"><summary>修改组件可见性</summary><p className="zn-hint">作用范围：逻辑组件 · {detail.variant.componentId}</p><form className="zn-stack-sm" onSubmit={handleVisibilityToggle}>
+                        <details className="zn-details-card zn-stack-sm"><summary>修改组件可见性</summary><p className="zn-hint">作用范围：逻辑组件 · {detail.variant.componentId}</p><form className="zn-stack-sm" onSubmit={handleVisibilityToggle}>
                           <h3 className="zn-field-label">
                             组件可见性（当前：{detail.isPublic ? '公开画廊可见' : '内部私有，仅授权账号可读'}）
                           </h3>
@@ -554,7 +554,7 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
                       )}
 
                       {autoShots.length > 0 && (
-                        <details className="zn-stack-sm" onToggle={(event) => setBaselineOpen(event.currentTarget.open)}><summary>确认或更新视觉基线</summary><p className="zn-hint">作用范围：当前框架实现 · {detail.variant.variantId} · {detail.package.version}</p><form className="zn-stack-sm" onSubmit={handleBaseline}>
+                        <details className="zn-details-card zn-stack-sm" onToggle={(event) => setBaselineOpen(event.currentTarget.open)}><summary>确认或更新视觉基线</summary><p className="zn-hint">作用范围：当前框架实现 · {detail.variant.variantId} · {detail.package.version}</p><form className="zn-stack-sm" onSubmit={handleBaseline}>
                           {selectedBaselineShot && <div className="zn-stack-sm">
                             <p className="zn-hint">候选：{selectedBaselineShot.exampleId} / {selectedBaselineShot.environmentKey}</p>
                             {shotUrls[selectedBaselineShot.id] ? <img className="zn-shot-img" src={shotUrls[selectedBaselineShot.id]} alt={selectedBaselineShot.exampleId + ' 视觉基线候选截图'} /> : <p className="zn-hint">展开后读取受保护候选截图。</p>}
@@ -593,7 +593,7 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
                       )}
 
                       {detail.availability === 'Ready' && (
-                        <details className="zn-stack-sm"><summary>废弃当前版本</summary><p className="zn-hint">作用范围：当前实现版本 · {detail.variant.variantId} · {detail.package.version}</p><form className="zn-stack-sm" onSubmit={handleDeprecate}>
+                        <details className="zn-details-card zn-stack-sm"><summary>废弃当前版本</summary><p className="zn-hint">作用范围：当前实现版本 · {detail.variant.variantId} · {detail.package.version}</p><form className="zn-stack-sm" onSubmit={handleDeprecate}>
                           <h3 className="zn-field-label">废弃此版本（不可变，不删除历史包）</h3>
                           <div className="zn-field-row">
                             <label className="zn-field">
@@ -814,7 +814,7 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
                       </div>
 
                       {detail.availability === 'Ready' && (
-                        <details className="zn-stack-sm"><summary>登记兼容实测证据</summary><p className="zn-hint">作用范围：当前实现版本 · {detail.variant.variantId} · {detail.package.version}</p><form className="zn-stack-sm" onSubmit={handleSubmitCompatibility}>
+                        <details className="zn-details-card zn-stack-sm"><summary>登记兼容实测证据</summary><p className="zn-hint">作用范围：当前实现版本 · {detail.variant.variantId} · {detail.package.version}</p><form className="zn-stack-sm" onSubmit={handleSubmitCompatibility}>
                           <div className="zn-row zn-row-between">
                             <h3 className="zn-field-label">登记 ECharts 兼容实测证据（a-t10-sdk-probe）</h3>
                             <label className="zn-btn" style={{ cursor: 'pointer' }}>

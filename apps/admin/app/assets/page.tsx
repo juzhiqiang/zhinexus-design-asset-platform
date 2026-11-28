@@ -87,7 +87,14 @@ function AssetList() {
   }, []);
 
   const variants = items.flatMap((item) => item.variants.map((variant) => ({ componentId: item.componentId, ...variant })));
-  const implementationLink = (variant: ComponentItem['variants'][number]) => <Link className="filter-btn" href={assetDetailHref(variant.variantReleaseId, returnTo)}>{variant.framework === 'vue' ? 'Vue 3' : 'React 19'} · {variant.variantId}</Link>;
+  const implementationLink = (variant: ComponentItem['variants'][number]) => (
+    <Link
+      className={`zn-impl-chip ${variant.framework === 'vue' ? 'zn-impl-chip-vue' : 'zn-impl-chip-react'}`}
+      href={assetDetailHref(variant.variantReleaseId, returnTo)}
+    >
+      {variant.framework === 'vue' ? 'Vue 3' : 'React 19'} · {variant.variantId}<span aria-hidden="true"> →</span>
+    </Link>
+  );
 
   return <main className="zn-stack">
     <div className="zn-page-header">
@@ -96,17 +103,24 @@ function AssetList() {
     </div>
     <section className="zn-card" aria-label="组件资产列表">
       <div className="zn-card-head"><div><h2 className="zn-card-title">已发布组件与实现</h2><p className="zn-card-subtitle">共 {total} 个逻辑组件 · 本页 Vue {variants.filter((v) => v.framework === 'vue').length} / React {variants.filter((v) => v.framework === 'react').length} 个实现</p></div></div>
-      <div className="zn-row" style={{ flexWrap: 'wrap', gap: 8, marginBottom: 16 }}>
-        <input className="zn-input" style={{ width: 240, maxWidth: '100%' }} type="search" aria-label="搜索组件 ID 或导出名" placeholder="搜索组件 ID 或导出名" value={query} onChange={(e) => update({ query: e.target.value, page: 1 })} />
-        <select className="zn-input" style={{ width: 140 }} aria-label="框架筛选" value={framework} onChange={(e) => update({ framework: e.target.value as AssetListState['framework'], page: 1 })}><option value="all">全部框架</option><option value="vue">Vue 3</option><option value="react">React 19</option></select>
-        <select className="zn-input" style={{ width: 180 }} aria-label="分类筛选" value={category} onChange={(e) => update({ category: e.target.value, page: 1 })}><option value="">全部分类</option>{categories.map((cat) => <option key={cat.id} value={cat.id}>{cat.name} ({cat.id})</option>)}</select>
-        <button type="button" className="filter-btn" onClick={() => update({ query: '', framework: 'all', category: '', page: 1 })}>清除筛选</button>
-        <select className="zn-input" style={{ width: 150 }} aria-label="资产列表视图" value={view} onChange={(e) => update({ view: e.target.value as AssetListState['view'] })}><option value="components">逻辑组件</option><option value="variants">实现明细</option></select>
+      <div className="zn-toolbar">
+        <div className="zn-toolbar-group">
+          <input className="zn-input" style={{ width: 240, maxWidth: '100%' }} type="search" aria-label="搜索组件 ID 或导出名" placeholder="搜索组件 ID 或导出名" value={query} onChange={(e) => update({ query: e.target.value, page: 1 })} />
+          <select className="zn-input" style={{ width: 136 }} aria-label="框架筛选" value={framework} onChange={(e) => update({ framework: e.target.value as AssetListState['framework'], page: 1 })}><option value="all">全部框架</option><option value="vue">Vue 3</option><option value="react">React 19</option></select>
+          <select className="zn-input" style={{ width: 172 }} aria-label="分类筛选" value={category} onChange={(e) => update({ category: e.target.value, page: 1 })}><option value="">全部分类</option>{categories.map((cat) => <option key={cat.id} value={cat.id}>{cat.name} ({cat.id})</option>)}</select>
+          <button type="button" className="filter-btn" onClick={() => update({ query: '', framework: 'all', category: '', page: 1 })}>清除筛选</button>
+        </div>
+        <div className="zn-toolbar-end">
+          <label className="zn-inline-select">
+            <span>视图</span>
+            <select className="zn-input" style={{ width: 138 }} aria-label="资产列表视图" value={view} onChange={(e) => update({ view: e.target.value as AssetListState['view'] })}><option value="components">逻辑组件</option><option value="variants">实现明细</option></select>
+          </label>
+        </div>
       </div>
       {error ? <ServiceUnavailableState status={error.status} message={error.message} onRetry={() => void loadList()} /> : <>
         <div className="zn-table-scroll" role="region" aria-label="组件资产表格" tabIndex={0}>
           <table className="zn-table"><thead><tr><th scope="col">组件 ID</th><th scope="col">框架实现与详情</th><th scope="col">NPM 包与版本</th></tr></thead><tbody>
-            {view === 'components' ? items.map((item) => <tr key={item.componentId}><th scope="row" className="zn-table-cell-mono">{item.componentId}</th><td><div className="zn-row" style={{ flexWrap: 'wrap', gap: 8 }}>{item.variants.map((variant) => <span key={variant.variantReleaseId}>{implementationLink(variant)}</span>)}</div></td><td className="zn-table-cell-mono">{item.variants.map((variant) => <div key={variant.variantReleaseId}>{variant.framework.toUpperCase()} · {variant.packageName}@{variant.packageVersion}</div>)}</td></tr>) : variants.map((variant) => <tr key={variant.variantReleaseId}><th scope="row" className="zn-table-cell-mono">{variant.componentId}</th><td>{implementationLink(variant)}</td><td className="zn-table-cell-mono">{variant.packageName}@{variant.packageVersion}</td></tr>)}
+            {view === 'components' ? items.map((item) => <tr key={item.componentId}><th scope="row" className="zn-table-cell-mono">{item.componentId}</th><td><div className="zn-row" style={{ flexWrap: 'wrap', gap: 8 }}>{item.variants.map((variant) => <span key={variant.variantReleaseId}>{implementationLink(variant)}</span>)}</div></td><td><div className="zn-pkg-stack">{item.variants.map((variant) => <div key={variant.variantReleaseId} className="zn-pkg-line">{variant.framework.toUpperCase()} · {variant.packageName}@{variant.packageVersion}</div>)}</div></td></tr>) : variants.map((variant) => <tr key={variant.variantReleaseId}><th scope="row" className="zn-table-cell-mono">{variant.componentId}</th><td>{implementationLink(variant)}</td><td className="zn-table-cell-mono">{variant.packageName}@{variant.packageVersion}</td></tr>)}
             {!items.length && <tr><td colSpan={3}>{loading ? '正在读取组件资产…' : '当前筛选条件下暂无已发布组件。可前往「上传发布」提交首批组件包。'}</td></tr>}
           </tbody></table>
         </div>
