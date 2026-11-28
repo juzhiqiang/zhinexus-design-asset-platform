@@ -26,6 +26,18 @@ const MATCH_URL = 'http://127.0.0.1:5177/match';
 const SEARCH_PATH = '/v1/search/candidates';
 const AUTH_KEY = 'zhinexus_console_auth';
 
+/** 从真实模式入口进入；未登录时保留登录门断言。 */
+async function openMatch(page: Page) {
+  const response = await page.goto(MATCH_URL);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/组件匹配|管理员登录/);
+  if (await page.getByRole('tab', { name: '元数据检索', exact: true }).isVisible()) {
+    await page.getByRole('tab', { name: '元数据检索', exact: true }).click();
+    await page.getByText('项目环境（元数据检索与设计 ID 共用）', { exact: true }).click();
+  }
+  return response;
+}
+
+
 /** 复用控制台既有会话门：addInitScript 注入 localStorage 会话，避免 URL 传 JWT。 */
 async function seedConsoleSession(page: Page, subject = 'phase2-search'): Promise<void> {
   await page.addInitScript(({ key, subject: sub }: { key: string; subject: string }) => {
@@ -55,7 +67,7 @@ async function fillValidContext(page: Page): Promise<void> {
 test.describe('二期 /match 文本检索接入', () => {
   test('登录门内展示检索表单：query、可选 React DOM 版本与独立搜索按钮', async ({ page }) => {
     await seedConsoleSession(page);
-    const response = await page.goto(MATCH_URL);
+    const response = await openMatch(page);
     expect(response?.status()).toBe(200);
 
     await expect(page.locator('#search-query-input')).toBeVisible();
@@ -75,7 +87,7 @@ test.describe('二期 /match 文本检索接入', () => {
     });
     await seedConsoleSession(page);
     const hits = trackSearchRequests(page);
-    const response = await page.goto(MATCH_URL);
+    const response = await openMatch(page);
     expect(response?.status()).toBe(200);
 
     await fillValidContext(page);
@@ -100,7 +112,7 @@ test.describe('二期 /match 文本检索接入', () => {
   test('requirements 未添加草稿时拒绝检索提交，保留草稿', async ({ page }) => {
     await seedConsoleSession(page);
     const hits = trackSearchRequests(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
 
     await fillValidContext(page);
     await page.locator('#search-query-input').fill('折线图');
@@ -120,7 +132,7 @@ test.describe('二期 /match 文本检索接入', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ candidates: [], gaps: [] }) });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
 
     await fillValidContext(page);
     await page.locator('#search-query-input').fill('不存在的组件');
@@ -136,7 +148,7 @@ test.describe('二期 /match 文本检索接入', () => {
       await route.fulfill({ status: 401, contentType: 'application/json', body: JSON.stringify({ message: 'unauthorized' }) });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
 
     await fillValidContext(page);
     await page.locator('#search-query-input').fill('折线图');
@@ -153,7 +165,7 @@ test.describe('二期 /match 文本检索接入', () => {
       await route.fulfill({ status: 500, contentType: 'text/plain', body: 'upstream boom: secret' });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
 
     await fillValidContext(page);
     await page.locator('#search-query-input').fill('折线图');
@@ -172,7 +184,7 @@ test.describe('二期 /match 文本检索接入', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ candidates: [], gaps: [] }) });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
 
     await fillValidContext(page);
     await page.locator('#search-query-input').fill('折线图');
@@ -196,13 +208,14 @@ test.describe('二期 /match 文本检索接入', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ candidates: [], gaps: [] }) });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
 
     await fillValidContext(page);
     await page.locator('#search-query-input').fill('折线图');
     await page.locator('#search-submit').click();
     await expect(page.locator('#search-loading')).toBeVisible();
 
+    await page.getByRole('button', { name: '账户选项', exact: true }).click();
     await page.getByRole('button', { name: '退出登录' }).click();
     await expect(page.getByRole('heading', { name: /登录后开放/ })).toBeVisible();
 
@@ -220,7 +233,7 @@ test.describe('二期 /match 文本检索接入', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ candidates: [], gaps: [] }) });
     });
     await seedConsoleSession(page, 'identity-a');
-    await page.goto(MATCH_URL);
+    await openMatch(page);
 
     await fillValidContext(page);
     await page.locator('#search-query-input').fill('折线图');
@@ -228,9 +241,10 @@ test.describe('二期 /match 文本检索接入', () => {
     await expect(page.locator('#search-loading')).toBeVisible();
 
     // 退出并切换为另一身份
+    await page.getByRole('button', { name: '账户选项', exact: true }).click();
     await page.getByRole('button', { name: '退出登录' }).click();
     await seedConsoleSession(page, 'identity-b');
-    await page.reload();
+    await openMatch(page);
     await expect(page.locator('#search-query-input')).toBeVisible();
 
     // 旧身份的迟到响应不得挂载
@@ -258,7 +272,7 @@ test.describe('二期 /match 文本检索接入', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(body) });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
 
     await fillValidContext(page);
     await page.locator('#search-query-input').fill('折线图');
@@ -274,7 +288,7 @@ test.describe('二期 /match 文本检索接入', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ candidates: [], gaps: [] }) });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
 
     await fillValidContext(page);
     await page.locator('#search-query-input').fill('折线图');
@@ -294,7 +308,7 @@ test.describe('二期 /match 文本检索接入', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ candidates: [], gaps: [] }) });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
 
     await fillValidContext(page);
     await page.locator('#requirement-input').fill('数据看板');
@@ -321,7 +335,7 @@ test.describe('二期 /match 文本检索接入', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ candidates: [], gaps: [] }) });
     });
     await seedConsoleSession(page, 'identity-a');
-    await page.goto(MATCH_URL);
+    await openMatch(page);
 
     await fillValidContext(page);
     await page.locator('#search-query-input').fill('折线图');
@@ -352,7 +366,7 @@ test.describe('二期 /match 文本检索接入', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ candidates: [], gaps: [] }) });
     });
     await seedConsoleSession(page, 'identity-a');
-    await page.goto(MATCH_URL);
+    await openMatch(page);
 
     await fillValidContext(page);
     await page.locator('#search-query-input').fill('折线图');
@@ -380,7 +394,7 @@ test.describe('二期 /match 文本检索接入', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ candidates: [], gaps: [] }) });
     });
     await seedConsoleSession(page, 'identity-a');
-    await page.goto(MATCH_URL);
+    await openMatch(page);
 
     await fillValidContext(page);
     await page.locator('#search-query-input').fill('折线图');
@@ -404,7 +418,7 @@ test.describe('二期 /match 文本检索接入', () => {
   test('同页改写 token 后再点击搜索：提交前复核会话，不发请求并清理回退登录门', async ({ page }) => {
     const hits = trackSearchRequests(page);
     await seedConsoleSession(page, 'identity-a');
-    await page.goto(MATCH_URL);
+    await openMatch(page);
 
     await fillValidContext(page);
     await page.locator('#search-query-input').fill('折线图');
@@ -430,7 +444,7 @@ test.describe('二期 /match 文本检索接入', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ candidates: [], gaps: [] }) });
     });
     await seedConsoleSession(page, 'identity-a');
-    await page.goto(MATCH_URL);
+    await openMatch(page);
 
     await fillValidContext(page);
     await page.locator('#search-query-input').fill('折线图');
@@ -449,7 +463,7 @@ test.describe('二期 /match 文本检索接入', () => {
   });
 
   test('未登录时不暴露检索表单', async ({ page }) => {
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await expect(page.getByRole('heading', { name: /登录后开放/ })).toBeVisible();
     await expect(page.locator('#search-query-input')).toHaveCount(0);
     await expect(page.locator('#search-submit')).toHaveCount(0);

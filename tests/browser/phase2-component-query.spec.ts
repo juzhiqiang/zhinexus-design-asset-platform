@@ -28,6 +28,18 @@ const MATCH_URL = 'http://127.0.0.1:5177/match';
 const COMPONENT_MATCH_PATH = '/v1/matching/components';
 const AUTH_KEY = 'zhinexus_console_auth';
 
+/** 从真实模式入口进入；未登录时保留登录门断言。 */
+async function openMatch(page: Page) {
+  const response = await page.goto(MATCH_URL);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/组件匹配|管理员登录/);
+  if (await page.getByRole('tab', { name: '元数据检索', exact: true }).isVisible()) {
+    await page.getByRole('tab', { name: '精确发布查询', exact: true }).click();
+    await page.getByText('项目环境（元数据检索与设计 ID 共用）', { exact: true }).click();
+  }
+  return response;
+}
+
+
 const TARGET = {
   variantReleaseId: '00000000-0000-4000-8000-000000000001',
   variantId: 'line-vue',
@@ -140,9 +152,9 @@ async function fillQuery(page: Page, overrides: Partial<QueryFields> = {}): Prom
 }
 
 test.describe('二期组件精确查询表单', () => {
-  test('表单与既有项目上下文/文本检索/设计 ID 匹配并存，页面 200', async ({ page }) => {
+  test('三种模式均可进入，精确查询与其他模式互斥，页面 200', async ({ page }) => {
     await seedConsoleSession(page);
-    const response = await page.goto(MATCH_URL);
+    const response = await openMatch(page);
     expect(response?.status()).toBe(200);
     await expect(page.locator('#component-query')).toBeVisible();
     for (const id of ['#cq-component-id', '#cq-framework', '#cq-package-version', '#cq-package-name',
@@ -151,14 +163,19 @@ test.describe('二期组件精确查询表单', () => {
     }
     // 既有能力不回退
     await expect(page.locator('#framework-select')).toBeVisible();
+    await expect(page.locator('#search-query-input')).toHaveCount(0);
+    await page.getByRole('tab', { name: '元数据检索', exact: true }).click();
     await expect(page.locator('#search-query-input')).toBeVisible();
+    await expect(page.locator('#component-query')).toHaveCount(0);
+    await page.getByRole('tab', { name: '设计 ID 匹配', exact: true }).click();
+    await page.getByText('高级 JSON 配置', { exact: true }).click();
     await expect(page.locator('#design-match')).toBeVisible();
     await expect(page.locator('#design-mapping-input')).toBeVisible();
   });
 
   test('React 框架才显示 reactDomVersion 输入，Vue 隐藏且不发送', async ({ page }) => {
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await expect(page.locator('#cq-react-dom-version')).toHaveCount(0);
     await page.locator('#cq-framework').selectOption('react');
     await expect(page.locator('#cq-react-dom-version')).toBeVisible();
@@ -175,7 +192,7 @@ test.describe('二期组件精确查询表单', () => {
       });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillQuery(page);
     expect(hits.urls).toEqual([]); // 编辑字段不触发请求
     await page.locator('#cq-submit').click();
@@ -196,7 +213,7 @@ test.describe('二期组件精确查询表单', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(matchedBody()) });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillQuery(page);
     await page.locator('#cq-submit').click();
 
@@ -214,7 +231,7 @@ test.describe('二期组件精确查询表单', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(gapBody()) });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillQuery(page);
     await page.locator('#cq-submit').click();
 
@@ -229,7 +246,7 @@ test.describe('二期组件精确查询表单', () => {
       await route.fulfill({ status: 401, contentType: 'text/plain', body: serverText });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillQuery(page);
     await page.locator('#cq-submit').click();
 
@@ -246,7 +263,7 @@ test.describe('二期组件精确查询表单', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(await pending) });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillQuery(page);
     await page.locator('#cq-submit').click();
     await expect(page.locator('#cq-loading')).toBeVisible();
@@ -265,12 +282,13 @@ test.describe('二期组件精确查询表单', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(await pending) });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillQuery(page);
     await page.locator('#cq-submit').click();
     await expect(page.locator('#cq-loading')).toBeVisible();
 
-    await page.locator('button', { hasText: '退出登录' }).first().click();
+    await page.getByRole('button', { name: '账户选项', exact: true }).click();
+    await page.getByRole('button', { name: '退出登录' }).click();
     release(matchedBody());
     await page.locator('details.zn-token-login summary').click();
     await expect(page.locator('#token-input')).toBeVisible();
@@ -284,7 +302,7 @@ test.describe('二期组件精确查询表单', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(await pending) });
     });
     await seedConsoleSession(page, 'phase2-query-a');
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillQuery(page);
     await page.locator('#cq-submit').click();
     await expect(page.locator('#cq-loading')).toBeVisible();
@@ -305,7 +323,7 @@ test.describe('二期组件精确查询表单', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(await pending) });
     });
     await seedConsoleSession(page, 'phase2-query-a');
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillQuery(page);
     await page.locator('#cq-submit').click();
     await expect(page.locator('#cq-loading')).toBeVisible();
@@ -322,7 +340,7 @@ test.describe('二期组件精确查询表单', () => {
   test('非法输入本地拒绝，不发起任何请求', async ({ page }) => {
     const hits = trackComponentMatchRequests(page);
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillQuery(page, { packageVersion: 'latest' });
     await page.locator('#cq-submit').click();
     await expect(page.locator('#cq-input-errors')).toBeVisible();
@@ -332,7 +350,7 @@ test.describe('二期组件精确查询表单', () => {
   test('React 缺 reactDomVersion 本地拒绝，不发起请求', async ({ page }) => {
     const hits = trackComponentMatchRequests(page);
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillQuery(page, { framework: 'react', frameworkVersion: '19.3.1' });
     await page.locator('#cq-submit').click();
     await expect(page.locator('#cq-input-errors')).toBeVisible();
@@ -342,7 +360,7 @@ test.describe('二期组件精确查询表单', () => {
   test('输入空白不被静默 trim：带空格的 packageName 本地拒绝且不发请求', async ({ page }) => {
     const hits = trackComponentMatchRequests(page);
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillQuery(page);
     // 前后各加一个空格：若实现先 trim 再发送，这里就会发出请求
     await page.locator('#cq-package-name').fill('  @company/charts-vue  ');
@@ -354,7 +372,7 @@ test.describe('二期组件精确查询表单', () => {
   test('输入空白不被静默 trim：带空格的 reactDomVersion 本地拒绝且不发请求', async ({ page }) => {
     const hits = trackComponentMatchRequests(page);
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillQuery(page, { framework: 'react', frameworkVersion: '19.3.1' });
     await page.locator('#cq-react-dom-version').fill(' 19.3.1 ');
     await page.locator('#cq-submit').click();
@@ -365,7 +383,7 @@ test.describe('二期组件精确查询表单', () => {
   test('窄屏 375px 不横向溢出', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 720 });
     await seedConsoleSession(page);
-    const response = await page.goto(MATCH_URL);
+    const response = await openMatch(page);
     expect(response?.status()).toBe(200);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     expect(overflow).toBeLessThanOrEqual(1);
@@ -376,7 +394,7 @@ test.describe('二期组件精确查询表单', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(matchedBody()) });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillQuery(page);
     await page.locator('#cq-submit').click();
     await expect(page.locator('#cq-result')).toBeVisible();
@@ -384,7 +402,9 @@ test.describe('二期组件精确查询表单', () => {
     expect(validateComponentMatchResponse(matchedBody()).ok).toBe(true);
     const keys = await page.evaluate(() => Object.keys(window.localStorage));
     expect(keys.filter((key) => /component|query|match|target|api/i.test(key))).toEqual([]);
-    // 设计 ID 表单不被查询结果回写
+    // 切到设计 ID，验证查询结果未回写规则。
+    await page.getByRole('tab', { name: '设计 ID 匹配', exact: true }).click();
+    await page.getByText('高级 JSON 配置', { exact: true }).click();
     await expect(page.locator('#design-mapping-input')).toHaveValue('');
   });
 
@@ -393,7 +413,7 @@ test.describe('二期组件精确查询表单', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(matchedBody()) });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillQuery(page);
     await page.locator('#cq-submit').click();
     await expect(page.locator('#cq-result')).toBeVisible();

@@ -35,6 +35,19 @@ const MATCH_URL = 'http://127.0.0.1:5177/match';
 const PLAN_PATH = '/v1/matching/plans';
 const AUTH_KEY = 'zhinexus_console_auth';
 
+/** 从真实模式入口进入；未登录时保留登录门断言。 */
+async function openMatch(page: Page) {
+  const response = await page.goto(MATCH_URL);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/组件匹配|管理员登录/);
+  if (await page.getByRole('tab', { name: '元数据检索', exact: true }).isVisible()) {
+    await page.getByRole('tab', { name: '设计 ID 匹配', exact: true }).click();
+    await page.getByText('项目环境（元数据检索与设计 ID 共用）', { exact: true }).click();
+    await page.getByText('高级 JSON 配置', { exact: true }).click();
+  }
+  return response;
+}
+
+
 const DESIGN_ID = '设计/Line';
 const MAPPING_JSON = JSON.stringify({
   schemaVersion: 1,
@@ -167,7 +180,7 @@ async function deferPlanRoute(page: Page, body: unknown): Promise<() => void> {
 test.describe('二期 /match 设计 ID 配置与装配方案', () => {
   test('登录门展示设计 ID 配置与元素清单，并保留人工文本检索', async ({ page }) => {
     await seedConsoleSession(page);
-    const response = await page.goto(MATCH_URL);
+    const response = await openMatch(page);
     expect(response?.status()).toBe(200);
 
     await expect(page.locator('#design-match')).toBeVisible();
@@ -179,12 +192,15 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
 
     // 既有能力不回退：本地上下文校验与人工文本检索仍在
     await expect(page.locator('#context-submit')).toBeVisible();
+    await expect(page.locator('#search-query-input')).toHaveCount(0);
+    await page.getByRole('tab', { name: '元数据检索', exact: true }).click();
+    await expect(page.locator('#design-match')).toHaveCount(0);
     await expect(page.locator('#search-query-input')).toBeVisible();
     await expect(page.locator('#search-submit')).toBeVisible();
   });
 
   test('未登录时不暴露设计 ID 配置', async ({ page }) => {
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await expect(page.getByRole('heading', { name: /登录后开放/ })).toBeVisible();
     await expect(page.locator('#design-match')).toHaveCount(0);
     await expect(page.locator('#design-mapping-input')).toHaveCount(0);
@@ -192,7 +208,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
 
   test('空配置与空元素显示尚未配置，不得称为匹配成功', async ({ page }) => {
     await seedConsoleSession(page);
-    const response = await page.goto(MATCH_URL);
+    const response = await openMatch(page);
     expect(response?.status()).toBe(200);
 
     await expect(page.locator('#design-unconfigured')).toBeVisible();
@@ -206,7 +222,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
   test('规则 JSON 语法错误：本地拒绝、不发请求、保留用户输入', async ({ page }) => {
     await seedConsoleSession(page);
     const hits = trackPlanRequests(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
 
     await fillMapping(page, '{"schemaVersion":1,');
@@ -222,7 +238,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
   test('规则 JSON 未知字段：本地拒绝并给出安全字段路径', async ({ page }) => {
     await seedConsoleSession(page);
     const hits = trackPlanRequests(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
 
     const withUnknown = JSON.stringify({ ...JSON.parse(MAPPING_JSON), ocrText: 'screenshot' });
@@ -237,7 +253,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
   test('重复映射（即使目标相同）本地拒绝，指向具体条目路径', async ({ page }) => {
     await seedConsoleSession(page);
     const hits = trackPlanRequests(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
 
     const parsed = JSON.parse(MAPPING_JSON) as { entries: unknown[] };
@@ -255,7 +271,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
   test('重复 instanceId 本地拒绝，指向具体元素路径', async ({ page }) => {
     await seedConsoleSession(page);
     const hits = trackPlanRequests(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
 
@@ -278,7 +294,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
     });
     await seedConsoleSession(page);
     const hits = trackPlanRequests(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
 
@@ -302,7 +318,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
     });
     await seedConsoleSession(page);
     const hits = trackPlanRequests(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
@@ -329,7 +345,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
       });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
@@ -352,7 +368,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
       await route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify(await planFor('0'.repeat(64), [])) });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
@@ -370,7 +386,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
   test('绑定 JSON 非法时本地拒绝且不发请求', async ({ page }) => {
     await seedConsoleSession(page);
     const hits = trackPlanRequests(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
@@ -385,7 +401,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
   test('绑定引用不存在实例时本地拒绝，给出 /bindings 路径', async ({ page }) => {
     await seedConsoleSession(page);
     const hits = trackPlanRequests(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
@@ -412,7 +428,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
       });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
@@ -437,7 +453,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
       });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
@@ -466,7 +482,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
       });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
@@ -485,7 +501,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
       });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
@@ -507,7 +523,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
       });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await page.locator('#design-submit').click();
@@ -527,7 +543,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
         });
       });
       await seedConsoleSession(page);
-      await page.goto(MATCH_URL);
+      await openMatch(page);
       await fillContext(page);
       await fillMapping(page);
       await addElement(page, 'node-1');
@@ -547,7 +563,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
       await route.fulfill({ status: 500, contentType: 'text/plain', body: 'upstream boom: secret' });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
@@ -574,7 +590,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
   test('编辑规则 JSON 取消在途请求并清理结果，迟到响应不回显', async ({ page }) => {
     const release = await deferPlanRoute(page, await planFor(await manifestDigest(expectedRequest), [mappedElement('node-1')]));
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
@@ -593,7 +609,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
   test('增删元素取消在途请求并清理结果', async ({ page }) => {
     const release = await deferPlanRoute(page, await planFor(await manifestDigest(expectedRequest), [mappedElement('node-1')]));
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
@@ -614,7 +630,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
   test('编辑上下文字段取消在途请求并清理结果', async ({ page }) => {
     const release = await deferPlanRoute(page, await planFor(await manifestDigest(expectedRequest), [mappedElement('node-1')]));
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
@@ -634,14 +650,14 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
       received = route.request().postDataJSON();
       await route.fulfill({json:await planFor(await manifestDigest(received),[mappedElement('node-1')])});
     });
-    await seedConsoleSession(page); await page.goto(MATCH_URL); await fillContext(page); await fillMapping(page); await addElement(page,'node-1');
+    await seedConsoleSession(page); await openMatch(page); await fillContext(page); await fillMapping(page); await addElement(page,'node-1');
     await page.locator('#react-dom-version-input').fill('19.3.1'); await page.locator('#design-submit').click();
     await expect(page.locator('#design-plan')).toBeVisible(); expect(received?.reactDomVersion).toBe('19.3.1');
     await page.locator('#react-dom-version-input').fill('19.3.0'); await expect(page.locator('#design-plan')).toHaveCount(0);
   });
   test('未添加的元素或需求草稿不允许静默忽略提交', async ({ page }) => {
     let requests=0; await page.route(`**${PLAN_PATH}`,async route=>{requests++;await route.fulfill({json:{}});});
-    await seedConsoleSession(page);await page.goto(MATCH_URL);await fillContext(page);await fillMapping(page);await addElement(page,'node-1');
+    await seedConsoleSession(page);await openMatch(page);await fillContext(page);await fillMapping(page);await addElement(page,'node-1');
     await page.locator('#design-instance-input').fill('unfinished');await page.locator('#design-submit').click();
     await expect(page.locator('#design-error')).toBeVisible();expect(requests).toBe(0);
     await page.locator('#design-instance-input').fill('');await page.locator('#requirement-input').fill('待添加需求');await page.locator('#design-submit').click();
@@ -650,7 +666,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
   test('展示API参数事件绑定与布局、样式、就绪约定和限制', async ({ page }) => {
     const element=mappedElement('node-1'); element.target.notes=['仅允许单系列'];
     await page.route(`**${PLAN_PATH}`,async route=>route.fulfill({json:await planFor(await manifestDigest(route.request().postDataJSON()),[element])}));
-    await seedConsoleSession(page);await page.goto(MATCH_URL);await fillContext(page);await fillMapping(page);await addElement(page,'node-1');await page.locator('#design-submit').click();
+    await seedConsoleSession(page);await openMatch(page);await fillContext(page);await fillMapping(page);await addElement(page,'node-1');await page.locator('#design-submit').click();
     await expect(page.locator('#design-plan')).toContainText('ChartData');await expect(page.locator('#design-plan')).toContainText('onPointClick');
     await expect(page.locator('#design-plan')).toContainText('whenRendered');await expect(page.locator('#design-plan')).toContainText('./style.css');
     await expect(page.locator('#design-plan')).toContainText('仅允许单系列');
@@ -659,7 +675,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
   test('编辑绑定 JSON 取消在途请求并清理结果', async ({ page }) => {
     const release = await deferPlanRoute(page, await planFor(await manifestDigest(expectedRequest), [mappedElement('node-1')]));
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
@@ -680,13 +696,14 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
   test('退出登录回退登录门，且不残留方案或加载态', async ({ page }) => {
     const release = await deferPlanRoute(page, await planFor(await manifestDigest(expectedRequest), [mappedElement('node-1')]));
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
     await page.locator('#design-submit').click();
     await expect(page.locator('#design-loading')).toBeVisible();
 
+    await page.getByRole('button', { name: '账户选项', exact: true }).click();
     await page.getByRole('button', { name: '退出登录' }).click();
     await expect(page.getByRole('heading', { name: /登录后开放/ })).toBeVisible();
 
@@ -699,7 +716,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
   test('同页改写 token 后再点击：提交前复核会话，不发请求并清理', async ({ page }) => {
     const hits = trackPlanRequests(page);
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
@@ -726,7 +743,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
       });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
@@ -746,7 +763,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
   test('另一标签页改写会话（storage 事件）后取消并清理，旧身份不回显', async ({ page, context }) => {
     const release = await deferPlanRoute(page, await planFor(await manifestDigest(expectedRequest), [mappedElement('node-1')]));
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
@@ -780,7 +797,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
       });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1', escaped);
@@ -793,7 +810,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
   test('窄屏 375px 不横向溢出', async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 720 });
     await seedConsoleSession(page);
-    const response = await page.goto(MATCH_URL);
+    const response = await openMatch(page);
     expect(response?.status()).toBe(200);
 
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -809,7 +826,7 @@ test.describe('二期 /match 设计 ID 配置与装配方案', () => {
       });
     });
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await fillContext(page);
     await fillMapping(page);
     await addElement(page, 'node-1');
