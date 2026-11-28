@@ -1,11 +1,10 @@
 import { chromium, type Browser, type Page, type Route } from '@playwright/test';
-import { createServer, type ViteDevServer } from 'vite';
+import { build } from 'vite';
+import { createServer, type Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { fileURLToPath } from 'node:url';
-import { join } from 'node:path';
-import { tmpdir } from 'node:os';
 
-let server: ViteDevServer;
+let server: Server;
 let browser: Browser;
 let origin: string;
 const root = fileURLToPath(new URL('../..', import.meta.url));
@@ -17,7 +16,11 @@ const fixture = {
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=', 'base64');
 
 beforeAll(async () => {
-  server = await createServer({ configFile: false, root, cacheDir: join(tmpdir(), 'zhinexus-asset-interactions-vite'), optimizeDeps: { noDiscovery: true, include: ['react', 'react-dom/client', 'react/jsx-runtime', 'react/jsx-dev-runtime'] }, oxc: { jsx: { runtime: 'automatic' } }, server: { host: '127.0.0.1', port: 0 }, plugins: [{
+  // Compile before browser assertions: no dev watcher, dependency optimizer or shared disk cache.
+  const result = await build({ configFile: false, root, logLevel: 'error', oxc: { jsx: { runtime: 'automatic' } }, build: {
+    write: false, minify: false, target: 'esnext',
+    rollupOptions: { input: '/asset-test-entry.tsx', output: { codeSplitting: false } },
+  }, plugins: [{
     name: 'asset-detail-browser-harness', enforce: 'pre',
     resolveId(id) {
       if (id === '/asset-test-entry.tsx') return '\0entry';
@@ -33,22 +36,36 @@ beforeAll(async () => {
       if (id === '\0auth') return "export const SESSION_EXPIRED_EVENT = 'zhinexus:session-expired'; export const platformApiOrigin = window.location.origin; export const getStoredSession = () => window.__assetTest.expired ? null : ({ token: '__session__' }); export const getAuthHeaders = () => ({}); export const getAuthCredentials = () => 'include'; export const notifySessionExpired = () => { window.__assetTest.expired = true; window.dispatchEvent(new Event(SESSION_EXPIRED_EVENT)); };";
       return null;
     },
-    configureServer(vite) {
-      vite.middlewares.use((req, res, next) => {
-        if (req.url !== '/asset-test') return next();
-        res.setHeader('content-type', 'text/html');
-        res.end('<div id="root"></div><script type="module" src="/asset-test-entry.tsx"></script>');
-      });
-    },
   }] });
-  await server.listen();
-  const address = server.httpServer!.address();
+  const bundle = (Array.isArray(result) ? result[0] : result);
+  if (!bundle || !('output' in bundle)) throw new Error('Missing browser bundle');
+  const entry = bundle.output.find((output) => output.type === 'chunk' && output.isEntry);
+  if (!entry || entry.type !== 'chunk') throw new Error('Missing browser entry');
+  server = createServer((req, res) => {
+    if (req.url === '/asset-test') {
+      res.setHeader('content-type', 'text/html');
+      res.end('<div id="root"></div><script type="module" src="/asset-test.js"></script>');
+    } else if (req.url === '/asset-test.js') {
+      res.setHeader('content-type', 'text/javascript');
+      res.end(entry.code);
+    } else {
+      res.writeHead(404).end();
+    }
+  });
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const address = server.address();
   if (!address || typeof address === 'string') throw new Error('Missing harness port');
   origin = 'http://127.0.0.1:' + address.port;
   browser = await chromium.launch({ headless: true });
 }, 30_000);
 
-afterAll(async () => { await browser?.close(); await server?.close(); });
+afterAll(async () => {
+  await browser?.close();
+  if (server?.listening) await new Promise<void>((resolve, reject) => {
+    server.close((error) => error ? reject(error) : resolve());
+    server.closeAllConnections();
+  });
+});
 
 async function mount(options: { visibilityStatus?: number; previewStatus?: number; screenshotStatus?: number; delayPreview?: Promise<void> } = {}) {
   const page = await browser.newPage();
@@ -82,10 +99,15 @@ async function mount(options: { visibilityStatus?: number; previewStatus?: numbe
     detailLoads++;
     return json(fixture);
   });
-  await page.goto(origin + '/asset-test');
-  await page.getByRole('heading', { name: 'private-line', exact: true }).waitFor();
-  await page.getByText('PRIVATE DOCUMENT CONTENT', { exact: true }).waitFor({ state: 'attached' });
-  return { page, detailLoads: () => detailLoads };
+  try {
+    await page.goto(origin + '/asset-test');
+    await page.getByRole('heading', { name: 'private-line', exact: true }).waitFor();
+    await page.getByText('PRIVATE DOCUMENT CONTENT', { exact: true }).waitFor({ state: 'attached' });
+    return { page, detailLoads: () => detailLoads };
+  } catch (error) {
+    await page.close();
+    throw error;
+  }
 }
 
 async function showPreview(page: Page) {
