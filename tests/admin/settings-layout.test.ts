@@ -12,8 +12,9 @@ vi.mock('react', async (original) => ({
   useMemo: (fn: () => unknown) => fn(),
   useCallback: (fn: unknown) => fn,
 }));
-const api = vi.hoisted(() => ({ read: vi.fn(), mutate: vi.fn() }));
-vi.mock('../../apps/admin/app/lib/managed-accounts-client', async (original) => ({ ...await original<any>(), readManagedAccount: api.read, mutateManagedAccount: api.mutate }));
+const api = vi.hoisted(() => ({ read: vi.fn(), mutate: vi.fn(), list: vi.fn() }));
+vi.mock('../../apps/admin/app/lib/managed-accounts-client', async (original) => ({ ...await original<any>(), readManagedAccount: api.read, mutateManagedAccount: api.mutate, listManagedAccounts: api.list }));
+import { ManagedAccountApiError } from '../../apps/admin/app/lib/managed-accounts-client';
 import Members from '../../apps/admin/app/users/page';
 import Access from '../../apps/admin/app/access-settings/page';
 import { TabList } from '../../apps/admin/app/lib/design/tabs';
@@ -88,6 +89,55 @@ describe('成员草稿保护与配置阶段', () => {
     await button('放弃更改并继续').props.onClick(); render(); expect(proceed).toHaveBeenCalledTimes(1);
     const unload = { preventDefault: vi.fn(), returnValue: undefined };
     listeners.get('beforeunload')!(unload); expect(unload.preventDefault).not.toHaveBeenCalled();
+  });
+  it.each([401, 403])('保存收到 %s 后清除私有缓存并取消待执行导航', async (status) => {
+    await setupDirty();
+    // Simulate previously loaded audit/options and a password typed in the same editor.
+    harness.slots[8] = [{ componentId: 'secret-component', canRead: true, canPublish: false, canMaintain: false }];
+    harness.slots[9] = ['secret-package']; harness.slots[10] = 'secret-password';
+    harness.slots[22] = [{ username: 'secret-audit-member' }];
+    harness.slots[27] = ['secret-component-choice']; harness.slots[28] = ['secret-package-choice'];
+    render();
+    const { listeners } = mountNavigationEffects(); const proceed = vi.fn();
+    listeners.get('zhinexus:before-admin-navigation')!(new CustomEvent('zhinexus:before-admin-navigation', { cancelable: true, detail: { proceed } })); render();
+    const staleSave = button('保存并继续').props.onClick;
+    const staleDiscard = button('放弃更改并继续').props.onClick;
+    api.mutate.mockRejectedValueOnce(new ManagedAccountApiError('管理权限已失效', status));
+    await staleSave(); render();
+    expect(textOf(tree)).not.toContain('Edited Alice');
+    expect(nodes(tree).some(n => n.type === 'input' && n.props.value === 'Edited Alice')).toBe(false);
+    expect(textOf(tree)).not.toContain('保存并继续');
+    expect(JSON.stringify(harness.slots)).not.toContain('secret-');
+    expect(JSON.stringify(harness.slots)).not.toContain('Alice');
+    api.mutate.mockClear(); await staleSave(); await staleDiscard(); render();
+    expect(api.mutate).not.toHaveBeenCalled(); expect(proceed).not.toHaveBeenCalled();
+  });
+  it('成员详情读取返回 403 后也清除目录与旧详情', async () => {
+    await setupDirty();
+    nodes(tree).find(n => n.type === 'button' && n.props.className === 'zn-member-row' && textOf(n).includes('Bob')).props.onClick(); render();
+    api.read.mockRejectedValueOnce(new ManagedAccountApiError('管理权限已失效', 403));
+    await button('放弃更改并继续').props.onClick(); render();
+    expect(JSON.stringify(harness.slots)).not.toContain('Alice');
+    expect(textOf(tree)).not.toContain('保存更改');
+  });
+  it('失权后忽略此前已发出的目录响应，防止重新填回私有缓存', async () => {
+    await setupDirty();
+    let finish!: (value: unknown) => void;
+    api.list.mockReturnValueOnce(new Promise((resolve) => { finish = resolve; }));
+    button('刷新列表').props.onClick(); render();
+    button('新建成员').props.onClick(); render();
+    api.mutate.mockRejectedValueOnce(new ManagedAccountApiError('管理权限已失效', 403));
+    await button('保存并继续').props.onClick(); render();
+    finish({ items: [{ ...member, displayName: 'Late private member' }], total: 1 }); await Promise.resolve(); render();
+    expect(JSON.stringify(harness.slots)).not.toContain('Late private member');
+    expect(textOf(tree)).not.toContain('保存更改');
+  });
+  it('保存收到 503 仍保留同一成员和草稿供重试', async () => {
+    await setupDirty(); button('新建成员').props.onClick(); render();
+    api.mutate.mockRejectedValueOnce(new ManagedAccountApiError('服务暂不可用', 503));
+    await button('保存并继续').props.onClick(); render();
+    expect(nodes(tree).some(n => n.type === 'input' && n.props.value === 'Edited Alice')).toBe(true);
+    expect(textOf(tree)).toContain('保存并继续');
   });
   it('统计明确区分当前页启用、待设密码和更新时间', () => {
     render(); expect(textOf(tree)).toContain('本页已启用'); expect(textOf(tree)).toContain('本页待设置密码'); expect(textOf(tree)).toContain('本页最近更新');

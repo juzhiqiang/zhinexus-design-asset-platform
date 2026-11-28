@@ -323,12 +323,53 @@ export default function ManagedAccountsConsole() {
   const [knownComponents, setKnownComponents] = useState<string[]>([]);
   const [knownPackages, setKnownPackages] = useState<string[]>([]);
 
+  const [pendingChange, setPendingChange] = useState<{ run: () => void | Promise<void> } | null>(null);
+  const dirtyDialogRef = useRef<HTMLDialogElement | null>(null);
+  const leavingRef = useRef(false);
+  const accessDeniedRef = useRef(false);
+  const accessEpochRef = useRef(0);
+  const handleFailure = useCallback((failure: unknown, fallback: string) => {
+    const status = failure instanceof ManagedAccountApiError ? failure.status : undefined;
+    if (status === 401 || status === 403) {
+      accessDeniedRef.current = true;
+      accessEpochRef.current += 1;
+      setAccounts([]);
+      setTotalAccounts(0);
+      setSelectedId(null);
+      setSelectedDetail(null);
+      setEditDisplayName('');
+      setEditRoles([]);
+      setEditComponents([]);
+      setEditPackages([]);
+      setPassword('');
+      setShowPassword(false);
+      setConfirmDisable(false);
+      setAudit([]);
+      setKnownComponents([]);
+      setKnownPackages([]);
+      setDraft(emptyDraft);
+      setCreateError(null);
+      setNotice(null);
+      setQueryInput('');
+      setDebouncedQuery('');
+      setPage(1);
+      setViewTab('directory');
+      setInspectorTab('profile');
+      setPendingChange(null);
+      dirtyDialogRef.current?.close();
+      createDialogRef.current?.close();
+    }
+    setError({ status, message: failure instanceof Error ? failure.message : fallback });
+  }, []);
+
   useEffect(() => {
     const session = getStoredSession();
     if (!session) return;
     const controller = new AbortController();
+    const epoch = accessEpochRef.current;
     void readPublishingOptions({ apiUrl: platformApiOrigin, token: session.token, signal: controller.signal })
       .then((opts) => {
+        if (accessDeniedRef.current || epoch !== accessEpochRef.current) return;
         setKnownComponents(opts.components.map((c) => c.componentId));
         setKnownPackages(opts.packages);
       })
@@ -356,26 +397,28 @@ export default function ManagedAccountsConsole() {
 
   const selectAccount = useCallback(
     async (id: string) => {
+      if (accessDeniedRef.current) return;
+      const epoch = accessEpochRef.current;
       setDetailLoading(true);
       setNotice(null);
       setConfirmDisable(false);
       try {
         const detail = await readManagedAccount(id);
+        if (accessDeniedRef.current || epoch !== accessEpochRef.current) return;
         setSelectedId(id);
         hydrateEditor(detail);
       } catch (failure) {
-        setError({
-          status: failure instanceof ManagedAccountApiError ? failure.status : undefined,
-          message: failure instanceof Error ? failure.message : '读取成员详情失败。',
-        });
+        handleFailure(failure, '读取成员详情失败。');
       } finally {
         setDetailLoading(false);
       }
     },
-    [hydrateEditor],
+    [hydrateEditor, handleFailure],
   );
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (retry = false) => {
+    if (accessDeniedRef.current && !retry) return;
+    const epoch = accessEpochRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -385,36 +428,35 @@ export default function ManagedAccountsConsole() {
         page,
         pageSize,
       });
+      if (epoch !== accessEpochRef.current) return;
+      accessDeniedRef.current = false;
       setAccounts(list.items);
       setTotalAccounts(list.total);
     } catch (failure) {
-      setError({
-        status: failure instanceof ManagedAccountApiError ? failure.status : undefined,
-        message: failure instanceof Error ? failure.message : '读取成员列表失败。',
-      });
+      handleFailure(failure, '读取成员列表失败。');
     } finally {
       setLoading(false);
     }
-  }, [debouncedQuery, statusFilter, page, pageSize]);
+  }, [debouncedQuery, statusFilter, page, pageSize, handleFailure]);
 
   useEffect(() => {
     void reload();
   }, [reload]);
 
   const loadAudit = useCallback(async () => {
+    if (accessDeniedRef.current) return;
+    const epoch = accessEpochRef.current;
     setAuditLoading(true);
     try {
       const value = await managedAccountAudit();
+      if (accessDeniedRef.current || epoch !== accessEpochRef.current) return;
       setAudit(value.items);
     } catch (failure) {
-      setError({
-        status: failure instanceof ManagedAccountApiError ? failure.status : undefined,
-        message: failure instanceof Error ? failure.message : '读取操作记录失败。',
-      });
+      handleFailure(failure, '读取操作记录失败。');
     } finally {
       setAuditLoading(false);
     }
-  }, []);
+  }, [handleFailure]);
 
   useEffect(() => {
     if (viewTab === 'audit') {
@@ -448,11 +490,14 @@ export default function ManagedAccountsConsole() {
   }, [selectedDetail, editDisplayName, editRoles, editComponents, editPackages]);
 
   const runMutation = async (operation: () => Promise<ManagedAccountDetail>, message: string) => {
+    if (accessDeniedRef.current) return null;
+    const epoch = accessEpochRef.current;
     setMutating(true);
     setError(null);
     setNotice(null);
     try {
       const updated = await operation();
+      if (accessDeniedRef.current || epoch !== accessEpochRef.current) return null;
       hydrateEditor(updated);
       setAccounts((prev) =>
         prev.some((item) => item.id === updated.id)
@@ -462,10 +507,7 @@ export default function ManagedAccountsConsole() {
       setNotice(message);
       return updated;
     } catch (failure) {
-      setError({
-        status: failure instanceof ManagedAccountApiError ? failure.status : undefined,
-        message: failure instanceof Error ? failure.message : '操作失败，请刷新后重试。',
-      });
+      handleFailure(failure, '操作失败，请刷新后重试。');
       return null;
     } finally {
       setMutating(false);
@@ -493,9 +535,6 @@ export default function ManagedAccountsConsole() {
     createDialogRef.current?.showModal();
   };
 
-  const [pendingChange, setPendingChange] = useState<{ run: () => void | Promise<void> } | null>(null);
-  const dirtyDialogRef = useRef<HTMLDialogElement | null>(null);
-  const leavingRef = useRef(false);
   const changeSummary = useMemo(() => {
     if (!selectedDetail) return [];
     const changes: string[] = [];
@@ -516,14 +555,14 @@ export default function ManagedAccountsConsole() {
   }, [selectedDetail, editDisplayName, editRoles, editComponents, editPackages]);
 
   const requestChange = (run: () => void | Promise<void>) => {
-    if (mutating || detailLoading) return;
+    if (accessDeniedRef.current || mutating || detailLoading) return;
     if (isDirty) setPendingChange({ run });
     else void run();
   };
   const openCreateDialog = () => requestChange(showCreateDialog);
   const cancelChange = () => { dirtyDialogRef.current?.close(); setPendingChange(null); };
   const continueChange = async (save: boolean) => {
-    if (!pendingChange || mutating) return;
+    if (accessDeniedRef.current || !pendingChange || mutating) return;
     if (save && !await handleSavePermissions()) return;
     if (!save && selectedDetail) hydrateEditor(selectedDetail);
     const run = pendingChange.run;
@@ -566,6 +605,8 @@ export default function ManagedAccountsConsole() {
 
   const handleCreateSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (accessDeniedRef.current) return;
+    const epoch = accessEpochRef.current;
     if (!draft.username.trim() || !draft.displayName.trim() || draft.roles.length === 0) {
       setCreateError('请填写用户名、显示名，并至少选择一个业务角色。');
       return;
@@ -578,6 +619,7 @@ export default function ManagedAccountsConsole() {
         username: draft.username.trim(),
         displayName: draft.displayName.trim(),
       });
+      if (accessDeniedRef.current || epoch !== accessEpochRef.current) return;
       closeCreateDialog();
       setSelectedId(created.id);
       hydrateEditor(created);
@@ -585,7 +627,8 @@ export default function ManagedAccountsConsole() {
       setNotice(`成员 ${created.username} 已创建，请立即为其设置临时密码。`);
       await reload();
     } catch (failure) {
-      setCreateError(failure instanceof Error ? failure.message : '创建账号失败，请检查填写内容。');
+      if (failure instanceof ManagedAccountApiError && (failure.status === 401 || failure.status === 403)) handleFailure(failure, '创建账号失败。');
+      else setCreateError(failure instanceof Error ? failure.message : '创建账号失败，请检查填写内容。');
     } finally {
       setMutating(false);
     }
@@ -600,19 +643,19 @@ export default function ManagedAccountsConsole() {
           <p className="lead">统一管理成员角色、组件与包级授权、临时密码及会话安全，所有变更自动写入审计轨迹。</p>
         </div>
         <div className="zn-header-actions">
-          <button type="button" className="zn-btn" disabled={loading || mutating} onClick={() => void reload()}>
+          <button type="button" className="zn-btn" disabled={loading || mutating} onClick={() => void reload(true)}>
             <ZnIcon name="refresh-cw" size={14} color="currentColor" />
             刷新列表
           </button>
-          <button type="button" className="zn-btn zn-btn-primary" disabled={mutating} onClick={openCreateDialog}>
+          <button type="button" className="zn-btn zn-btn-primary" disabled={mutating || error?.status === 401 || error?.status === 403} onClick={openCreateDialog}>
             <ZnIcon name="plus" size={15} color="currentColor" />
             新建成员
           </button>
         </div>
       </div>
 
-      {!selectedDetail && (error?.status === 503 || error?.status === 403) ? (
-        <ServiceUnavailableState status={error.status} message={error.message} onRetry={() => void reload()} />
+      {error?.status === 401 || error?.status === 403 || (!selectedDetail && error?.status === 503) ? (
+        <ServiceUnavailableState status={error.status} title={error.status === 401 ? '登录已失效' : undefined} message={error.message} onRetry={() => void reload(true)} />
       ) : (
         <>
           {error ? <p className="access-error" role="alert">{error.message}</p> : null}
