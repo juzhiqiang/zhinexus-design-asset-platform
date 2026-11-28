@@ -1,6 +1,6 @@
 # Zhinexus 设计资产平台 — 文档索引
 
-本文件是 `docs/` 的总索引与阅读入口。2026-11-26 第五轮精简后及后续修复收口，`docs/` 当前保留**现行有效**的 75 篇文档（另有本索引，共 76 篇）：面向操作者的指南、仍然成立的契约与边界、当前功能的用法文档、验证汇编、AGENTS.md 指定的基线文档，以及索引本身。已完成任务的过程稿（35 篇历史实施计划、6 篇 phase2/3 设计稿、4 篇当日验证记录、T11 合成预演、画廊首页四版迭代记录、二期观测交接）已从工作树移除，全部可经 git 历史恢复。2026-11-26 晚些时候合入 `fix/juz-component-development`（juz CLI 工作台修复）时又带入 2 篇，已计入下列篇数。2026-11-28 新增后台整理建议、已确认实施计划、独立验证记录与上线差距检查。
+本文件是 `docs/` 的总索引与阅读入口。2026-11-26 第五轮精简后及后续修复收口，`docs/` 当前保留**现行有效**的 77 篇文档（另有本索引，共 78 篇）：面向操作者的指南、仍然成立的契约与边界、当前功能的用法文档、验证汇编、AGENTS.md 指定的基线文档，以及索引本身。已完成任务的过程稿（35 篇历史实施计划、6 篇 phase2/3 设计稿、4 篇当日验证记录、T11 合成预演、画廊首页四版迭代记录、二期观测交接）已从工作树移除，全部可经 git 历史恢复。2026-11-26 晚些时候合入 `fix/juz-component-development`（juz CLI 工作台修复）时又带入 2 篇，已计入下列篇数。2026-11-28 新增后台整理建议、已确认实施计划、独立验证记录与上线差距检查；2026-11-29 新增前两项缺陷修复计划与验证记录。
 
 ## 目录结构
 
@@ -14,11 +14,11 @@ docs/
 ├── phases/
 │   ├── phase2/                   二期用法与评估规范（6 篇）
 │   └── phase3/                   三期本地接入用法（4 篇）
-├── plans/                        实施计划与整理建议（14 篇，其中 3 篇 AGENTS.md 指定为准）
+├── plans/                        实施计划与整理建议（15 篇，其中 3 篇 AGENTS.md 指定为准）
 ├── design/                       .pen 设计稿说明（2 篇，设计稿本体在同目录）
 ├── acceptance/                   验收材料（2 篇）
 └── verification/
-    ├── *.md                      24 篇：8 篇主题汇编 + 3 篇专题汇编 + 当日修复与检查记录
+    ├── *.md                      25 篇：8 篇主题汇编 + 3 篇专题汇编 + 当日修复与检查记录
     └── evidence/                 历史日志、JSON 证据与视觉验收截图素材（勿修改）
 ```
 
@@ -48,7 +48,7 @@ docs/
 | 二期离线评估 | `phases/phase2/evaluation-protocol.md` + `evaluation-runner.md` / `id-evaluation-runner.md` |
 | 三期本地接入（inspect/plan/apply/verify） | `phases/phase3/` 四篇 + `verification/phase3-t15.md`～`phase3-t17.md` |
 | 门槛状态（G0/G1/G2） | `verification/gates-infra.md`（G1 已放行、G2 未通过的权威记述） |
-| 上线还差什么 | [后台上线差距检查](verification/2026-11-28-admin-release-readiness.md) + `guides/release-acceptance.md` + `verification/gates-infra.md` 的终态结论 |
+| 上线还差什么 | [后台上线差距检查](verification/2026-11-28-admin-release-readiness.md)、[前两项修复记录](verification/2026-11-29-admin-release-blockers.md) + `guides/release-acceptance.md` + `verification/gates-infra.md` 的终态结论 |
 | 自管账号后台 | `guides/self-managed-accounts.md` + `specs/2026-11-22-self-managed-accounts-design.md` |
 | 后台功能与排版整改 | [整理建议](plans/2026-11-28-admin-function-layout-review.md)、[实施计划](plans/2026-11-28-admin-layout-implementation.md)、[验证记录](verification/2026-11-28-admin-layout.md) |
 | 公司登录与预览接入设置 | `guides/access-settings.md` + `specs/2026-11-22-g2-access-settings-design.md` |
@@ -169,7 +169,7 @@ grep -c '^### .*\.md' docs/verification/<汇编>.md
 
 ## 尚未关闭的事项
 
-后台当前主线还有成员审计 SQL 与网页登录配置预检两项已复现问题，详见[2026-11-28 上线差距检查](verification/2026-11-28-admin-release-readiness.md)。除此以外，正式接入与外部验收仍有以下未关闭项：
+成员审计 SQL 与网页登录配置预检两项问题的原始证据见[2026-11-28 上线差距检查](verification/2026-11-28-admin-release-readiness.md)，后续修复与本地验证见[2026-11-29 修复记录](verification/2026-11-29-admin-release-blockers.md)。其余正式接入与外部验收待测试环境反馈，仍有以下未关闭项：
 
 - 两个真实授权的 Vue / React 业务项目试点（同时是 T11 标准项、T16/T17 最后一项勾选与 T12 最终验收的前置）。
 - 公司 OIDC：真实 Web/CLI 登录、专用账号实际停用与角色移除、既有 token／Web session／预览 grant 的拒绝时延、公司管理员认可的目标时限。
