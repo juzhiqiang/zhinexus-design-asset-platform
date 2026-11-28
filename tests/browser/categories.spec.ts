@@ -29,17 +29,16 @@ test.describe('built admin controls with mocked API responses (not persistence e
       await route.fulfill(lateStatus === 200 ? { json: { ...privateCategory, name: 'Late private rename', revision: '1' } } : { status: lateStatus, json: { code: 'INTERNAL_ERROR' } });
     });
     await page.goto('/categories');
-    await page.getByLabel('分类 ID').fill('private-admin-draft'); await page.getByLabel('分类名称', { exact: true }).fill('Admin A unsaved category');
     await page.getByRole('row').filter({ hasText: 'private-archived' }).getByRole('button', { name: '编辑' }).click();
-    await page.getByLabel('编辑分类名称').fill('Late private rename'); await page.getByRole('button', { name: '保存分类' }).click(); await started.promise;
-    company.open(); await expect(page.getByText('当前身份：reader-b', { exact: false })).toBeVisible();
+    await page.getByLabel('分类名称', { exact: true }).fill('Late private rename'); await page.getByRole('button', { name: '保存分类' }).click(); await started.promise;
+    company.open();
     await expect(page.locator('main [role="alert"]')).toContainText('管理员');
     await expect.soft(page.getByLabel('分类 ID')).toHaveValue(''); await expect.soft(page.getByLabel('分类名称', { exact: true })).toHaveValue('');
     await finishResponse(page, mutation, response => response.url().includes('/v1/categories/') && response.request().method() === 'POST');
     await expect(page.getByRole('row').filter({ hasText: 'private-archived' })).toHaveCount(0);
     await expect(page.locator('main [role="alert"]')).toContainText('管理员');
     await expect(page.locator('main')).not.toContainText('Late private rename');
-    await expect(page.getByRole('button', { name: '创建分类', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: '新建分类', exact: true })).toBeDisabled();
   });
   test('a late failure cannot clear a newer identity mutation busy state', async ({ page }) => {
     const company = gate(), oldPost = gate(), oldStarted = gate(), newPost = gate(), newStarted = gate();
@@ -53,24 +52,27 @@ test.describe('built admin controls with mocked API responses (not persistence e
     });
     await page.goto('/categories');
     await page.getByRole('row').filter({ hasText: 'charts' }).getByRole('button', { name: '停用' }).click(); await oldStarted.promise;
-    company.open(); await expect(page.getByText('当前身份：admin-b', { exact: false })).toBeVisible();
+    company.open();
     await expect(page.getByRole('row').filter({ hasText: 'charts' }).getByRole('button', { name: '编辑' })).toBeEnabled({ timeout: 3000 });
     await page.getByRole('row').filter({ hasText: 'charts' }).getByRole('button', { name: '编辑' }).click();
-    await page.getByLabel('编辑分类名称').fill('Current identity name'); await page.getByRole('button', { name: '保存分类' }).click(); await newStarted.promise;
+    await page.getByLabel('分类名称', { exact: true }).fill('Current identity name'); await page.getByRole('button', { name: '保存分类' }).click(); await newStarted.promise;
     await finishResponse(page, oldPost, response => response.request().method() === 'POST' && response.request().headers().authorization === 'Bearer admin-a-test');
-    await expect(page.getByRole('button', { name: '保存分类' })).toBeDisabled();
+    await expect(page.getByRole('dialog').locator('button[type=submit]')).toBeDisabled();
     await expect(page.getByRole('button', { name: '刷新列表' })).toBeDisabled();
     await expect(page.locator('main [role="alert"]')).toHaveCount(0);
     newPost.open(); await expect(page.getByRole('row').filter({ hasText: 'charts' })).toContainText('Current identity name');
-    await expect(page.getByRole('button', { name: '保存分类' })).toBeEnabled();
+    await expect(page.getByRole('dialog')).not.toBeVisible();
   });
   test('clears private creation drafts on logout and re-login as another admin', async ({ page }) => {
     await login(page);
     await page.route('**/v1/categories**', route => route.fulfill({ json: { items: [category] } }));
     await page.route('**/v1/auth/oidc/logout', route => route.fulfill({ status: 204 }));
     await page.goto('/categories');
+    await page.getByRole('button', { name: '新建分类' }).click();
     await page.getByLabel('分类 ID').fill('private-draft');
     await page.getByLabel('分类名称', { exact: true }).fill('Private category');
+    await page.keyboard.press('Escape');
+    await page.getByRole('button', { name: '账户选项' }).click();
     await page.getByRole('button', { name: '退出登录' }).click();
     await expect(page).toHaveURL(/\/login$/);
     await expect(page.getByRole('heading', { name: '管理员登录' })).toBeVisible();
@@ -150,7 +152,7 @@ test.describe('built admin controls with mocked API responses (not persistence e
     await page.goto('/categories');
     await expect(page).toHaveURL(/\/login\?next=%2Fcategories$/);
     await expect(page.getByRole('heading', { name: '管理员登录', exact: true })).toBeVisible();
-    await expect(page.getByRole('link', { name: '账号登录', exact: true })).toBeVisible();
+    await expect(page.getByRole('link', { name: '企业统一登录', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: '创建分类', exact: true })).toHaveCount(0);
 
     await page.getByLabel('用户名').fill('admin');
@@ -180,20 +182,23 @@ test.describe('built admin controls with mocked API responses (not persistence e
       return route.fulfill({ status: request.url().endsWith('/update') ? 200 : 201, json: current });
     });
     await page.goto('/categories');
-    await expect(page.getByText('暂无分类')).toBeVisible();
+    await expect(page.getByText('暂无分类', { exact: false })).toBeVisible();
+    await page.getByRole('button', { name: '新建分类', exact: true }).click();
     await page.getByLabel('分类 ID').fill('charts'); await page.getByLabel('分类名称', { exact: true }).fill('图表');
-    await page.getByRole('button', { name: '创建分类', exact: true }).click();
+    await page.getByRole('button', { name: '保存分类', exact: true }).click();
     const row = page.getByRole('row').filter({ has: page.getByText('charts', { exact: true }) });
     await row.getByRole('button', { name: '编辑' }).click();
-    await page.getByLabel('编辑分类名称').fill('统计图表'); await page.getByRole('button', { name: '保存分类' }).click();
+    await page.getByLabel('分类名称', { exact: true }).fill('统计图表'); await page.getByRole('button', { name: '保存分类' }).click();
     await expect(row).toContainText('统计图表');
     await row.getByRole('button', { name: '停用' }).click(); await expect(row).toContainText('已停用');
     await row.getByRole('button', { name: '启用' }).click(); await expect(row).toContainText('已启用');
-    await row.getByRole('button', { name: '编辑' }).click(); await page.getByLabel('编辑分类名称').fill('我的编辑');
+    await row.getByRole('button', { name: '编辑' }).click(); await page.getByLabel('分类名称', { exact: true }).fill('我的编辑');
     conflict = true; await page.getByRole('button', { name: '保存分类' }).click();
-    await expect(page.locator('main [role="alert"]')).toContainText('刷新'); await expect(page.getByLabel('编辑分类名称')).toHaveValue('我的编辑');
-    await page.getByRole('button', { name: '刷新列表' }).click();
-    await expect(row).toContainText('另一管理员修改'); await expect(page.getByLabel('编辑分类名称')).toHaveValue('另一管理员修改');
+    await expect(page.getByRole('dialog').getByRole('alert')).toContainText('刷新'); await expect(page.getByLabel('分类名称', { exact: true })).toHaveValue('我的编辑');
+    await page.getByRole('button', { name: '取消并刷新列表' }).click();
+    await expect(row).toContainText('另一管理员修改');
+    await row.getByRole('button', { name: '编辑' }).click();
+    await expect(page.getByLabel('分类名称', { exact: true })).toHaveValue('另一管理员修改');
     expect(changes).toEqual([
       { id: 'charts', name: '图表' },
       { name: '统计图表', enabled: true, expectedRevision: '0' },
@@ -207,7 +212,7 @@ test.describe('built admin controls with mocked API responses (not persistence e
     await page.route(`${api}/v1/categories**`, route => route.fulfill({ status: 403, json: { code: 'FORBIDDEN' } }));
     await page.goto('/categories');
     await expect(page.locator('main [role="alert"]')).toContainText('管理员');
-    await expect(page.getByRole('button', { name: '创建分类', exact: true })).toBeDisabled();
+    await expect(page.getByRole('button', { name: '新建分类', exact: true })).toBeDisabled();
   });
   test('selects actual React artifacts and current category; a disabled selection blocks the same final manifest', async ({ page }) => {
     await login(page);

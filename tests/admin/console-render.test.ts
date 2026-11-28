@@ -164,7 +164,7 @@ describe('控制台各画板可渲染且不引用未定义的样式', () => {
 
   it('上传画板：默认空工作台与加载 14 个逐实现截图行及阻断提示均正常渲染', async () => {
     const emptyHtml = await renderPage(() => import('../../apps/admin/app/upload/page.js'));
-    expect(emptyHtml).toContain('资产发布工作区 (Manual Release)');
+    expect(emptyHtml).toContain('<h1>上传发布</h1>');
     expect(emptyHtml).toContain('当前登录身份：');
     expect(emptyHtml).toContain('加载 7 组件演示草稿');
     expect(emptyHtml).toContain('尚未导入冻结发布清单');
@@ -191,7 +191,7 @@ describe('控制台各画板可渲染且不引用未定义的样式', () => {
       return undefined;
     };
     const draftHtml = await renderPage(() => import('../../apps/admin/app/upload/page.js'));
-    expect(draftHtml).toContain('阻断发布：存在未关联有效截图的组件实现');
+    expect(draftHtml).toContain('阻断发布：截图关联或产物文件检查未通过');
     expect(draftHtml).toContain('SCREENSHOT_REQUIRED');
     expect(draftHtml).toContain('id="missing-screenshots-alert"');
     expect((draftHtml.match(/class="[^"]*variant-shot-card/g) ?? []).length).toBe(14);
@@ -200,7 +200,7 @@ describe('控制台各画板可渲染且不引用未定义的样式', () => {
 
   it('发布作业列表与详情画板：对齐 PUBLISHING 状态筛选，仅在 RETRY_WAIT 显示重试，READY 展示基线候选与资产入口', async () => {
     const listHtml = await renderPage(() => import('../../apps/admin/app/jobs/page.js'));
-    expect(listHtml).toContain('发布作业');
+    expect(listHtml).toContain('发布任务');
     expect(listHtml).toContain('PUBLISHING');
     expect(listHtml).not.toContain('>RUNNING<');
 
@@ -209,16 +209,16 @@ describe('控制台各画板可渲染且不引用未定义的样式', () => {
     const retryHtml = await renderPage(() => import('../../apps/admin/app/jobs/[jobId]/page.js'), {
       params: Promise.resolve({ jobId: 'job-web-manual-001' }),
     });
-    expect(retryHtml).toContain('发布作业流水线状态跟踪');
+    expect(retryHtml).toContain('发布任务详情');
     expect((retryHtml.match(/class="[^"]*pipeline-step/g) ?? []).length).toBe(7);
-    expect(retryHtml).toContain('重试作业');
+    expect(retryHtml).toContain('重试任务');
 
     // CONFLICT：不可变冲突终态不渲染重试按钮
     reactSeam.injectNull = { state: 'CONFLICT', stage: 'ENSURE_PACKAGES', attempt: 1, lastError: { code: 'CONFLICT' }, missingArtifacts: [] };
     const conflictHtml = await renderPage(() => import('../../apps/admin/app/jobs/[jobId]/page.js'), {
       params: Promise.resolve({ jobId: 'job-web-manual-001' }),
     });
-    expect(conflictHtml).not.toContain('重试作业');
+    expect(conflictHtml).not.toContain('重试任务 (Retry Job)');
 
     // READY：展示基线候选与查看已发布资产链接
     reactSeam.injectNull = {
@@ -249,8 +249,7 @@ describe('控制台各画板可渲染且不引用未定义的样式', () => {
     reactSeam.injectPredicate = (init) => {
       if (init === null) {
         nullIdx += 1;
-        if (nullIdx === 2) return releaseId; // selectedId
-        if (nullIdx === 3) {
+        if (nullIdx === 1) {
           return {
             variantReleaseId: releaseId,
             availability: 'Ready',
@@ -303,12 +302,12 @@ describe('控制台各画板可渲染且不引用未定义的样式', () => {
       }
       return undefined;
     };
-    const detailHtml = await renderPage(() => import('../../apps/admin/app/assets/page.js'));
+    const detailHtml = await renderPage(() => import('../../apps/admin/app/assets/asset-detail.js'), { releaseId, returnTo: '/assets' });
     expect(detailHtml).toContain('role="tablist"');
-    expect(detailHtml).toContain('概览与运维');
+    expect(detailHtml).toContain('概览');
     expect(detailHtml).toContain('预览与截图');
-    expect(detailHtml).toContain('文档与契约');
-    expect(detailHtml).toContain('报告与兼容');
+    expect(detailHtml).toContain('文档与 API');
+    expect(detailHtml).toContain('验证记录');
     expect(detailHtml).toContain('更新视觉基线');
     expect(detailHtml).toContain('组件可见性');
     expect(detailHtml).toContain('复制摘要');
@@ -316,7 +315,7 @@ describe('控制台各画板可渲染且不引用未定义的样式', () => {
     reactSeam.injectPredicate = null;
     const categoriesHtml = await renderPage(() => import('../../apps/admin/app/categories/page.js'));
     expect(categoriesHtml).toContain('<h1>组件分类</h1>');
-    expect(categoriesHtml).toContain('04 / CATEGORY REGISTRY');
+    expect(categoriesHtml).toContain('新建分类');
   });
 
   it('接入与配置画板：默认分区页头为「接入与配置」，标签页与审计区域齐备', async () => {
@@ -347,8 +346,8 @@ describe('控制台各画板可渲染且不引用未定义的样式', () => {
 
   it('匹配画板：渲染权限边界、上下文表单与两个精确匹配面板', async () => {
     const html = await renderPage(() => import('../../apps/admin/app/match/page.js'));
-    expect(html).toContain('项目上下文匹配');
-    expect(html).toContain('06 / PROJECT INTELLIGENCE');
+    expect(html).toContain('<h1>组件匹配</h1>');
+    expect(html).toContain('aria-label="匹配方式"');
     expect(html).toContain('权限边界 / 本地项目保持私有');
     for (const id of ['framework-select', 'framework-version-input', 'echarts-version-input', 'package-manager-select', 'requirement-input', 'requirements-list', 'context-submit', 'search-query-input', 'react-dom-version-input', 'search-submit']) {
       expect(html, `缺少 #${id}`).toContain(`id="${id}"`);

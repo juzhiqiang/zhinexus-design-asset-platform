@@ -199,7 +199,7 @@ export default function CategoriesConsole() {
           </section>
         </>
       )}
-      <dialog ref={dialogRef} className="zn-dialog" aria-labelledby="category-editor-title" onCancel={(event) => { if (mutating) event.preventDefault(); }} onClose={() => { setEditor(null); setEditing(null); setDraft({ id: '', name: '' }); setError(null); }}>
+      <dialog ref={dialogRef} className="zn-dialog" aria-labelledby="category-editor-title" onCancel={(event) => { if (mutating) event.preventDefault(); }} onClose={() => { setEditor(null); setEditing(null); setDraft({ id: '', name: '' }); }}>
         <div className="zn-dialog-head"><div><h2 id="category-editor-title" className="zn-card-title">{editor === 'edit' ? '编辑分类' : '新建分类'}</h2><p className="zn-card-subtitle">分类 ID 创建后不可更改。</p></div></div>
         <form className="zn-stack" onSubmit={async (event) => {
           event.preventDefault();
@@ -212,8 +212,9 @@ export default function CategoriesConsole() {
           );
           if (success) dialogRef.current?.close();
         }}>
-          {error ? <p className="access-error" role="alert">{error.message}</p> : null}
-          <label className="zn-field" htmlFor="category-id"><span className="zn-field-label">分类 ID</span><input id="category-id" className="zn-input zn-input-mono" required maxLength={128} pattern="[A-Za-z0-9][A-Za-z0-9._-]*" value={draft.id} disabled={editor === 'edit' || mutating} placeholder="例如 charts" onChange={(event) => setDraft({ ...draft, id: event.target.value })} /><span className="zn-hint">使用字母、数字、点、下划线或连字符，以字母或数字开头。</span></label>
+          {error && editor ? <p className="access-error" role="alert">{error.message}</p> : null}
+          {error?.status === 409 ? <button type="button" className="zn-btn" disabled={busy} onClick={() => { dialogRef.current?.close(); setRefresh((value) => value + 1); }}>取消并刷新列表</button> : null}
+          <label className="zn-field" htmlFor="category-id"><span className="zn-field-label">分类 ID</span><input id="category-id" className="zn-input zn-input-mono" required maxLength={128} value={draft.id} disabled={editor === 'edit' || mutating} placeholder="例如 charts" onChange={(event) => setDraft({ ...draft, id: event.target.value })} /><span className="zn-hint">使用字母、数字、点、下划线或连字符，以字母或数字开头。</span></label>
           <label className="zn-field" htmlFor="category-name"><span className="zn-field-label">分类名称</span><input id="category-name" className="zn-input" autoFocus required maxLength={128} value={draft.name} disabled={mutating} placeholder="例如 基础图表" onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label>
           {editing ? <p className="zn-hint">当前修订：{editing.revision}</p> : null}
           <div className="zn-dialog-actions"><button type="button" className="zn-btn" disabled={mutating} onClick={() => dialogRef.current?.close()}>取消</button><button type="submit" className="zn-btn zn-btn-primary" disabled={!allowed || busy || !draft.id.trim() || !draft.name.trim()}>{mutating ? '正在保存…' : '保存分类'}</button></div>

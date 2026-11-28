@@ -710,7 +710,7 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
                               {componentApi.styleExport ? ` · 样式导出 ${componentApi.styleExport}` : ''}
                             </span>
                             {componentApi.props.length > 0 && (
-                              <div className="zn-table-scroll">
+                              <div className="zn-table-scroll" role="region" aria-label="组件 API 属性表" tabIndex={0}>
                                 <table className="zn-table">
                                   <thead>
                                     <tr>

@@ -617,7 +617,7 @@ kbd {
   display: flex;
   align-items: center;
   gap: 8px;
-  width: 236px;
+  width: 280px;
   min-width: 160px;
   height: 34px;
   padding: 0 12px;
@@ -2049,6 +2049,12 @@ textarea.zn-input,
 .access-secondary > summary { cursor: pointer; font-weight: 600; }
 .access-secondary[open] > summary { margin-block-end: 16px; }
 details > summary:focus-visible { outline: 2px solid var(--ap-accent); outline-offset: 4px; border-radius: 3px; }
+.upload-file-control { position: relative; overflow: hidden; cursor: pointer; }
+.upload-file-control:focus-within { outline: 2px solid var(--ap-accent); outline-offset: 3px; }
+.upload-file-input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.zn-step-stopped { color: var(--ap-warning); }
+.zn-step-stopped .pipeline-dot { background: var(--ap-warning-soft); border-color: var(--ap-warning); }
+.variant-shot-card:focus { outline: 2px solid var(--ap-accent); outline-offset: -2px; }
 
 .zn-member-list {
   display: flex;

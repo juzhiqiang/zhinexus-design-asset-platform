@@ -99,8 +99,9 @@ test.describe('成员与权限管理体验回归 (/users)', () => {
     await expect(page.getByRole('heading', { name: '成员与权限' })).toBeVisible();
 
     // 1. 直接点击成员行打开详情
-    await page.getByRole('listitem').filter({ hasText: '陈爱丽' }).click();
+    await page.getByRole('button').filter({ hasText: '陈爱丽' }).click();
     await expect(page.locator('section[aria-label="成员详情"]')).toContainText('@alice.chen');
+    await page.getByRole('tab', { name: '角色与资产授权' }).click();
     await expect(page.locator('section[aria-label="成员详情"]')).toContainText('@company/charts-vue');
 
     // 2. 勾选维护者角色并新增组件授权与包授权，点击保存更改（一次请求提交）
