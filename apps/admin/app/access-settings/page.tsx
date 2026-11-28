@@ -12,6 +12,7 @@ import {
 } from '@company/contracts';
 import { platformApiOrigin } from '../lib/auth';
 import { accessSettings, AccessSettingsError, startCandidateWebLogin } from '../lib/access-settings-client';
+import { TabList, TabPanel } from '../lib/design/tabs';
 import { ZnIcon } from '../lib/design/icons';
 import { COMMAND_MOTIFS, ZnCommandMotif } from '../lib/design/motifs';
 import { ServiceUnavailableState } from '../lib/design/ServiceUnavailableState';
@@ -214,36 +215,32 @@ export default function AccessSettingsPage() {
           {error ? <p role="alert" className="access-error">{error.message}</p> : null}
           {message ? <p role="status" className="access-message">{message}</p> : null}
 
-          <div role="tablist" aria-label="接入配置分区" className="access-tabs zn-tabs">
-            {meta.tabs.map(([key, label]) => (
-              <button
-                type="button"
-                role="tab"
-                aria-selected={section === key}
-                key={key}
-                className={section === key ? 'filter-btn active zn-tab' : 'filter-btn zn-tab'}
-                onClick={() => setSection(key)}
-              >
-                <ZnIcon name={key === 'oidc' ? 'key-round' : 'external-link'} size={15} className="zn-tab-icon" color={section === key ? 'var(--zn-accent)' : 'var(--zn-muted)'} />
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <div className="access-columns zn-grid-2">
-            <section className="access-panel" role="tabpanel">
+          <TabList id="access-section" label="接入配置分区" value={section} onChange={setSection} tabs={meta.tabs.map(([value, label]) => ({ value, label }))} />
+          <TabPanel id="access-section" value={section} active>
+          <section className="access-panel access-effective" aria-label="当前生效来源">
+            <h2>当前生效来源</h2>
+            <strong>{state?.active ? '后台活动版本' : '部署配置'}</strong>
+            <p>{state?.active?.id ?? '尚未启用后台版本；系统继续沿用部署配置。此处草稿不代表当前运行参数。'}</p>
+            <p className="access-hint">活动代数：{state?.generation} · {state?.active?.checkedAt ? '活动版本最近检查：' + new Date(state.active.checkedAt).toLocaleString('zh-CN') : '当前来源无后台检查记录'}</p>
+            {section === 'preview' ? <p>{state?.active ? state.gatewayGeneration === state.generation ? 'API 与网关已接受此版本。' : 'API 已启用，等待网关确认此版本。' : '网关沿用部署配置，后台未确认其活动版本。'}</p> : null}
+          </section>
+          <section className="access-panel access-workflow" aria-label="草稿发布步骤">
+            <p className="zn-field-label">保存草稿 → 运行检查 / 实际登录验证 → 启用版本</p>
+            <p id="access-next-step" role="status">{dirty ? '下一步：保存更改；未保存内容不能检查或启用。' : !draft ? '下一步：请先保存草稿。' : !canActivate ? '下一步：运行检查并完成以下待验证项。' : '下一步：检查已满足，可以启用此版本。'}</p>
+            {draft && !canActivate && !dirty ? <p className="access-hint">启用阻断项：{required.filter((key) => draft.checks[key as keyof typeof draft.checks] !== 'passed').map((key) => names[key]).join('、')}。公司撤权证据仍按 G2 验收。</p> : null}
+            <div className="access-actions">
+              <button className={'filter-btn' + (dirty || !draft ? ' active' : '')} aria-describedby="access-next-step" type="submit" form="access-draft-form" disabled={busy}>保存草稿</button>
+              <button className={'filter-btn' + (draft && !dirty && !canActivate ? ' active' : '')} aria-describedby="access-next-step" type="button" disabled={busy || !draft || dirty} onClick={() => void mutate('validate')}>运行检查</button>
+              <button className={'filter-btn' + (canActivate ? ' active' : '')} aria-describedby="access-next-step" type="button" disabled={busy || !canActivate} onClick={() => void mutate('activate')}>启用此版本</button>
+            </div>
+          </section>
+          <div className="access-columns zn-access-workspace">
+            <section className="access-panel" aria-label="编辑配置草稿">
               <div className="access-title">
-                <h2>{section === 'oidc' ? '公司登录' : '预览入口'}</h2>
+                <h2>{section === 'oidc' ? '公司登录草稿' : '预览入口草稿'}</h2>
                 <span className="access-badge">活动代数 {state?.generation}</span>
               </div>
-              <div className="access-active">
-                <strong>{state?.active ? '已启用版本' : '尚未启用后台版本'}</strong>
-                <p>{state?.active?.id ?? '首次启用前沿用部署配置。'}</p>
-                {section === 'preview' && state?.active ? (
-                  <p>{state.gatewayGeneration === state.generation ? 'API 与网关已接受此版本。' : 'API 已启用，等待网关确认此版本。'}</p>
-                ) : null}
-              </div>
-              <form
+              <form id="access-draft-form"
                 onSubmit={(e) => {
                   e.preventDefault();
                   void mutate('draft');
@@ -251,7 +248,7 @@ export default function AccessSettingsPage() {
               >
                 <fieldset disabled={busy} className="access-fields">
                   {section === 'preview' ? (
-                    <>
+                    <fieldset className="access-field-group"><legend>预览地址与隔离方式</legend>
                       <label>
                         隔离方式
                         <select
@@ -277,10 +274,16 @@ export default function AccessSettingsPage() {
                         />
                       </label>
                       <p className="access-hint">独立域检查至少两个已发布实现的主机。IP 入口需要独立端口、可信 IP SAN 证书和凭证过滤。</p>
-                    </>
+                    </fieldset>
                   ) : (
                     <>
-                      {oidcFields.map(([key, label]) => (
+                      {[
+                        { label: '身份服务', keys: ['issuer', 'audience'] },
+                        { label: '客户端与回调', keys: ['webClientId', 'cliClientId', 'webRedirectUri', 'cliRedirectUri'] },
+                        { label: '角色映射', keys: ['roleClaim'] },
+                        { label: '高级设置', keys: ['secretRef'] },
+                      ].map((group) => <fieldset className="access-field-group" key={group.label}><legend>{group.label}</legend>
+                      {oidcFields.filter(([key]) => group.keys.includes(key)).map(([key, label]) => (
                         <label key={key}>
                           {label}
                           <input
@@ -290,7 +293,7 @@ export default function AccessSettingsPage() {
                           />
                         </label>
                       ))}
-                      {(['reader', 'publisher', 'maintainer'] as const).map((role) => (
+                      {group.label === '角色映射' ? (['reader', 'publisher', 'maintainer'] as const).map((role) => (
                         <label key={role}>
                           {role} 映射
                           <input
@@ -301,8 +304,8 @@ export default function AccessSettingsPage() {
                             }}
                           />
                         </label>
-                      ))}
-                      <label>
+                      )) : null}
+                      {group.label === '高级设置' ? <label>
                         附加 scope（空格分隔）
                         <input
                           value={oidc.scopes?.join(' ') ?? ''}
@@ -311,16 +314,12 @@ export default function AccessSettingsPage() {
                             setDirty(true);
                           }}
                         />
-                      </label>
+                      </label> : null}
+                      </fieldset>)}
                       <p className="access-hint">密钥仅填写部署引用。实际 Web、CLI 登录和角色检查通过后可以启用；公司撤权证据按 G2 验收。</p>
                     </>
                   )}
                 </fieldset>
-                <div className="access-actions">
-                  <button className="filter-btn active" type="submit" disabled={busy}>保存草稿</button>
-                  <button className="filter-btn" type="button" disabled={busy || !draft || dirty} onClick={() => void mutate('validate')}>运行检查</button>
-                  <button className="filter-btn" type="button" disabled={busy || !canActivate} onClick={() => void mutate('activate')}>启用此版本</button>
-                </div>
               </form>
               {section === 'oidc' && draft ? (
                 <details open>
@@ -368,8 +367,8 @@ export default function AccessSettingsPage() {
                 </ul>
               </section>
 
-              <section className="access-panel">
-                <h2>版本恢复策略</h2>
+              <details className="access-panel access-secondary">
+                <summary>版本历史与恢复</summary>
                 <p className="access-hint">
                   {section === 'oidc' ? '恢复前重新检查入口；公司登录恢复需先验证管理员登录。' : '恢复前重新检查预览入口与凭证过滤。'}
                 </p>
@@ -399,17 +398,18 @@ export default function AccessSettingsPage() {
                     </div>
                   ))}
                 {!state?.history.some((r) => r.activated && r.id !== state.active?.id) ? <p className="access-hint">暂无可恢复版本。</p> : null}
-              </section>
+              </details>
             </aside>
           </div>
 
-          <section className="access-panel" role="region" aria-label="变更审计">
+          <details className="access-panel access-secondary" aria-label="变更审计">
+            <summary>近期变更审计</summary>
             <div className="access-title">
               <h2>变更审计台账</h2>
-              <span className="access-badge">查看全部</span>
+              <span className="access-badge">最近 {view.audit.length} 条</span>
             </div>
             {view.audit.length ? (
-              <div className="access-audit">
+              <div className="access-audit" role="region" aria-label="近期配置变更记录" tabIndex={0}>
                 <table>
                   <thead>
                     <tr>
@@ -436,7 +436,8 @@ export default function AccessSettingsPage() {
             ) : (
               <p className="access-hint">暂无变更记录。</p>
             )}
-          </section>
+          </details>
+          </TabPanel>
         </>
       )}
     </main>
