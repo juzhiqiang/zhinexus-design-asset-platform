@@ -4,17 +4,11 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { companyLoginUrl, getStoredSession, loadCompanySession, platformApiOrigin, saveSession } from '../lib/auth';
 import { ZnIcon } from '../lib/design/icons';
-
-function safeNextTarget(value: string | undefined): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/login')) {
-    return '/assets';
-  }
-  return value;
-}
+import { consumeAdminLoginReturn, rememberAdminLoginReturn, safeAdminReturn } from '../lib/login-return';
 
 export function TokenLoginForm({ nextPath }: { nextPath?: string }) {
   const router = useRouter();
-  const target = safeNextTarget(nextPath);
+  const target = safeAdminReturn(nextPath);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -25,6 +19,7 @@ export function TokenLoginForm({ nextPath }: { nextPath?: string }) {
   const [tokenError, setTokenError] = useState('');
 
   useEffect(() => {
+    consumeAdminLoginReturn();
     if (getStoredSession()) {
       router.replace(target);
       return;
@@ -168,7 +163,7 @@ export function TokenLoginForm({ nextPath }: { nextPath?: string }) {
         <span>或</span>
       </div>
 
-      <a className="zn-btn zn-btn-block zn-btn-tall" href={companyLoginUrl}>
+      <a className="zn-btn zn-btn-block zn-btn-tall" href={companyLoginUrl} onClick={() => rememberAdminLoginReturn(target)}>
         <ZnIcon name="shield-check" size={16} color="currentColor" />
         企业统一登录
       </a>

@@ -14,6 +14,7 @@ import { ADMIN_NAV_ITEMS, ADMIN_TOOL_ITEMS, resolveActiveNavKey, resolveTopbarPa
 import { getStoredSession, loadCompanySession, logoutAndRedirect, platformApiOrigin, SESSION_EXPIRED_EVENT } from '../auth';
 import { changeOwnPassword } from '../managed-accounts-client';
 import { requestAdminNavigation } from './navigation';
+import { consumeAdminLoginReturn } from '../login-return';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const THEME_KEY = 'zhinexus_admin_theme';
@@ -205,6 +206,13 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
     void loadCompanySession().then((session) => {
       if (cancelled) return;
       if (session) {
+        if (session.token === '__session__' && pathname === '/upload') {
+          const target = consumeAdminLoginReturn();
+          if (target && target !== pathname + window.location.search) {
+            router.replace(target);
+            return;
+          }
+        }
         setSubject(session.subject);
         setAuthStatus('authenticated');
         return;
