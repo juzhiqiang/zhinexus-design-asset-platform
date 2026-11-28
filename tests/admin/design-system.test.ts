@@ -1,9 +1,12 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { createElement } from 'react';
+import { renderToStaticMarkup } from 'react-dom/server';
 import {
   COMMAND_MOTIFS,
   AURORA_FLOW_PATHS,
+  ZnMotif,
 } from '../../apps/admin/app/lib/design/motifs.js';
 import { ZN_COLOR_TOKENS, ZN_FONT_TOKENS, ZN_TOKENS, ZN_TOKEN_DECLARATIONS } from '../../apps/admin/app/lib/design/tokens.js';
 import { ADMIN_NAV_ITEMS, ADMIN_TOOL_ITEMS, resolveActiveNavKey, resolveTopbarPage } from '../../apps/admin/app/lib/design/nav.js';
@@ -93,6 +96,13 @@ describe('Command Motif 与画板一一对应', () => {
   const pen = readPen();
   const businessBoards = pen.children.filter(board => !board.name.includes('Design System'));
 
+  it('装饰矩形的 SVG 圆角使用单值属性', () => {
+    for (const motif of COMMAND_MOTIFS) {
+      const html = renderToStaticMarkup(createElement(ZnMotif, { motif }));
+      for (const match of html.matchAll(/<rect[^>]* rx="([^"]+)"/g)) expect(match[1]).toMatch(/^\d+(?:\.\d+)?$/);
+    }
+  });
+
   it('六个业务画板各有一个 Command Motif，顺序即画板顺序', () => {
     expect(businessBoards).toHaveLength(6);
     expect(COMMAND_MOTIFS).toHaveLength(6);
@@ -137,24 +147,25 @@ describe('外壳结构约束', () => {
     expect(motifBlock![0]).toContain('pointer-events: none');
   });
 
-  it('窄视口下不产生横向溢出：shell 在 960px 以下改为纵向堆叠', () => {
+  it('窄视口收起侧栏，并保留可输入的搜索区域', () => {
     const css = readFileSync(GLOBALS_CSS, 'utf8');
-    expect(css).toMatch(/@media \(max-width: 960px\)/);
+    expect(css).toMatch(/@media \(max-width: 1023px\)/);
     expect(css).toMatch(/@media \(max-width: 640px\)/);
-    expect(css).toContain('overflow-x: hidden');
+    expect(css).toContain(".zn-sidebar[data-open='true']");
+    expect(css).toContain('min-inline-size: 100px');
   });
 });
 
 describe('侧栏导航与顶栏标题', () => {
-  it('主导航为 6 个真实业务域，序号 01–06，辅助工具包含项目上下文匹配', () => {
-    expect(ADMIN_NAV_ITEMS.map(item => item.order)).toEqual(['01', '02', '03', '04', '05', '06']);
+  it('主导航按资产、发布、平台管理分组，工具独立且不显示编号', () => {
+    expect(ADMIN_NAV_ITEMS.map(item => item.group)).toEqual(['资产', '发布', '发布', '资产', '平台管理', '平台管理']);
     expect(ADMIN_NAV_ITEMS.map(item => item.href)).toEqual(['/assets', '/upload', '/jobs', '/categories', '/users', '/access-settings']);
     expect(ADMIN_TOOL_ITEMS.map(item => item.href)).toEqual(['/match']);
   });
 
   it('导航标签使用完整名称，保证 getByRole link 名称可命中', () => {
-    expect(ADMIN_NAV_ITEMS.map(item => item.label)).toEqual(['资产管理', '上传发布', '发布作业', '组件分类', '成员与权限', '接入与配置']);
-    expect(ADMIN_TOOL_ITEMS.map(item => item.label)).toEqual(['项目上下文匹配']);
+    expect(ADMIN_NAV_ITEMS.map(item => item.label)).toEqual(['资产管理', '上传发布', '发布任务', '组件分类', '成员与权限', '接入与配置']);
+    expect(ADMIN_TOOL_ITEMS.map(item => item.label)).toEqual(['组件匹配']);
   });
 
   it('路由与分区高亮一一对应，/login 不属于任何分区', () => {
@@ -172,12 +183,12 @@ describe('侧栏导航与顶栏标题', () => {
   it('顶栏页面名跟随路由', () => {
     expect(resolveTopbarPage('/assets')).toBe('资产管理');
     expect(resolveTopbarPage('/upload')).toBe('上传发布');
-    expect(resolveTopbarPage('/jobs')).toBe('发布作业');
-    expect(resolveTopbarPage('/jobs/job-web-manual-001')).toBe('发布作业');
+    expect(resolveTopbarPage('/jobs')).toBe('发布任务');
+    expect(resolveTopbarPage('/jobs/job-web-manual-001')).toBe('发布任务');
     expect(resolveTopbarPage('/categories')).toBe('组件分类');
     expect(resolveTopbarPage('/users')).toBe('成员与权限');
     expect(resolveTopbarPage('/access-settings')).toBe('接入与配置');
-    expect(resolveTopbarPage('/match')).toBe('项目上下文匹配');
+    expect(resolveTopbarPage('/match')).toBe('组件匹配');
     expect(resolveTopbarPage('/login')).toBe('账号登录');
   });
 });

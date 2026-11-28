@@ -51,7 +51,10 @@ export async function startCandidateWebLogin(revision: string): Promise<string> 
     body: JSON.stringify({ revision }),
     signal: AbortSignal.timeout(5000),
   });
-  if (!response.ok) throw new AccessSettingsError('无法开始候选验证，请重新登录管理员账号。', response.status);
+  if (!response.ok) {
+    if (response.status === 401) notifySessionExpired();
+    throw new AccessSettingsError('无法开始候选验证，请重新登录管理员账号。', response.status);
+  }
   const parsed = validateOidcCandidateTicket(await response.json());
   if (!parsed.ok) throw new Error('接入服务返回了无效的验证入口。');
   return platformApiOrigin + '/v1/auth/oidc/candidate?ticket=' + parsed.value.ticket;

@@ -14,6 +14,7 @@ import {
   SYNC_LABELS,
   type ManagedAccountDraft,
 } from '../lib/managed-accounts-client';
+import { TabList, TabPanel } from '../lib/design/tabs';
 import { ZnIcon } from '../lib/design/icons';
 import { ServiceUnavailableState } from '../lib/design/ServiceUnavailableState';
 import { getStoredSession, platformApiOrigin } from '../lib/auth';
@@ -284,7 +285,7 @@ export default function ManagedAccountsConsole() {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedDetail, setSelectedDetail] = useState<ManagedAccountDetail | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
-  const [inspectorTab, setInspectorTab] = useState<'permissions' | 'security'>('permissions');
+  const [inspectorTab, setInspectorTab] = useState<'profile' | 'permissions' | 'security'>('profile');
 
   // 右侧编辑缓冲状态（先改后保存，避免每次点选角色都发请求）
   const [editDisplayName, setEditDisplayName] = useState('');
@@ -322,12 +323,53 @@ export default function ManagedAccountsConsole() {
   const [knownComponents, setKnownComponents] = useState<string[]>([]);
   const [knownPackages, setKnownPackages] = useState<string[]>([]);
 
+  const [pendingChange, setPendingChange] = useState<{ run: () => void | Promise<void> } | null>(null);
+  const dirtyDialogRef = useRef<HTMLDialogElement | null>(null);
+  const leavingRef = useRef(false);
+  const accessDeniedRef = useRef(false);
+  const accessEpochRef = useRef(0);
+  const handleFailure = useCallback((failure: unknown, fallback: string) => {
+    const status = failure instanceof ManagedAccountApiError ? failure.status : undefined;
+    if (status === 401 || status === 403) {
+      accessDeniedRef.current = true;
+      accessEpochRef.current += 1;
+      setAccounts([]);
+      setTotalAccounts(0);
+      setSelectedId(null);
+      setSelectedDetail(null);
+      setEditDisplayName('');
+      setEditRoles([]);
+      setEditComponents([]);
+      setEditPackages([]);
+      setPassword('');
+      setShowPassword(false);
+      setConfirmDisable(false);
+      setAudit([]);
+      setKnownComponents([]);
+      setKnownPackages([]);
+      setDraft(emptyDraft);
+      setCreateError(null);
+      setNotice(null);
+      setQueryInput('');
+      setDebouncedQuery('');
+      setPage(1);
+      setViewTab('directory');
+      setInspectorTab('profile');
+      setPendingChange(null);
+      dirtyDialogRef.current?.close();
+      createDialogRef.current?.close();
+    }
+    setError({ status, message: failure instanceof Error ? failure.message : fallback });
+  }, []);
+
   useEffect(() => {
     const session = getStoredSession();
     if (!session) return;
     const controller = new AbortController();
+    const epoch = accessEpochRef.current;
     void readPublishingOptions({ apiUrl: platformApiOrigin, token: session.token, signal: controller.signal })
       .then((opts) => {
+        if (accessDeniedRef.current || epoch !== accessEpochRef.current) return;
         setKnownComponents(opts.components.map((c) => c.componentId));
         setKnownPackages(opts.packages);
       })
@@ -355,26 +397,28 @@ export default function ManagedAccountsConsole() {
 
   const selectAccount = useCallback(
     async (id: string) => {
-      setSelectedId(id);
+      if (accessDeniedRef.current) return;
+      const epoch = accessEpochRef.current;
       setDetailLoading(true);
       setNotice(null);
       setConfirmDisable(false);
       try {
         const detail = await readManagedAccount(id);
+        if (accessDeniedRef.current || epoch !== accessEpochRef.current) return;
+        setSelectedId(id);
         hydrateEditor(detail);
       } catch (failure) {
-        setError({
-          status: failure instanceof ManagedAccountApiError ? failure.status : undefined,
-          message: failure instanceof Error ? failure.message : '读取成员详情失败。',
-        });
+        handleFailure(failure, '读取成员详情失败。');
       } finally {
         setDetailLoading(false);
       }
     },
-    [hydrateEditor],
+    [hydrateEditor, handleFailure],
   );
 
-  const reload = useCallback(async () => {
+  const reload = useCallback(async (retry = false) => {
+    if (accessDeniedRef.current && !retry) return;
+    const epoch = accessEpochRef.current;
     setLoading(true);
     setError(null);
     try {
@@ -384,36 +428,35 @@ export default function ManagedAccountsConsole() {
         page,
         pageSize,
       });
+      if (epoch !== accessEpochRef.current) return;
+      accessDeniedRef.current = false;
       setAccounts(list.items);
       setTotalAccounts(list.total);
     } catch (failure) {
-      setError({
-        status: failure instanceof ManagedAccountApiError ? failure.status : undefined,
-        message: failure instanceof Error ? failure.message : '读取成员列表失败。',
-      });
+      handleFailure(failure, '读取成员列表失败。');
     } finally {
       setLoading(false);
     }
-  }, [debouncedQuery, statusFilter, page, pageSize]);
+  }, [debouncedQuery, statusFilter, page, pageSize, handleFailure]);
 
   useEffect(() => {
     void reload();
   }, [reload]);
 
   const loadAudit = useCallback(async () => {
+    if (accessDeniedRef.current) return;
+    const epoch = accessEpochRef.current;
     setAuditLoading(true);
     try {
       const value = await managedAccountAudit();
+      if (accessDeniedRef.current || epoch !== accessEpochRef.current) return;
       setAudit(value.items);
     } catch (failure) {
-      setError({
-        status: failure instanceof ManagedAccountApiError ? failure.status : undefined,
-        message: failure instanceof Error ? failure.message : '读取操作记录失败。',
-      });
+      handleFailure(failure, '读取操作记录失败。');
     } finally {
       setAuditLoading(false);
     }
-  }, []);
+  }, [handleFailure]);
 
   useEffect(() => {
     if (viewTab === 'audit') {
@@ -433,7 +476,7 @@ export default function ManagedAccountsConsole() {
       enabledRatio: accounts.length ? Math.round((enabled / accounts.length) * 100) : 0,
       passwordPending,
       latestTime: latest ? new Date(latest).toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false }) : '—',
-      latestDate: latest ? new Date(latest).toLocaleDateString('zh-CN') : '暂无同步',
+      latestDate: latest ? new Date(latest).toLocaleDateString('zh-CN') : '本页暂无更新',
     };
   }, [accounts, totalAccounts]);
 
@@ -447,11 +490,14 @@ export default function ManagedAccountsConsole() {
   }, [selectedDetail, editDisplayName, editRoles, editComponents, editPackages]);
 
   const runMutation = async (operation: () => Promise<ManagedAccountDetail>, message: string) => {
+    if (accessDeniedRef.current) return null;
+    const epoch = accessEpochRef.current;
     setMutating(true);
     setError(null);
     setNotice(null);
     try {
       const updated = await operation();
+      if (accessDeniedRef.current || epoch !== accessEpochRef.current) return null;
       hydrateEditor(updated);
       setAccounts((prev) =>
         prev.some((item) => item.id === updated.id)
@@ -461,10 +507,7 @@ export default function ManagedAccountsConsole() {
       setNotice(message);
       return updated;
     } catch (failure) {
-      setError({
-        status: failure instanceof ManagedAccountApiError ? failure.status : undefined,
-        message: failure instanceof Error ? failure.message : '操作失败，请刷新后重试。',
-      });
+      handleFailure(failure, '操作失败，请刷新后重试。');
       return null;
     } finally {
       setMutating(false);
@@ -472,8 +515,8 @@ export default function ManagedAccountsConsole() {
   };
 
   const handleSavePermissions = async () => {
-    if (!selectedDetail || !editDisplayName.trim() || editRoles.length === 0) return;
-    await runMutation(
+    if (!selectedDetail || !editDisplayName.trim() || editRoles.length === 0) return null;
+    return runMutation(
       () =>
         mutateManagedAccount(selectedDetail.id, 'update', {
           expectedRevision: selectedDetail.desiredRevision,
@@ -486,11 +529,75 @@ export default function ManagedAccountsConsole() {
     );
   };
 
-  const openCreateDialog = () => {
+  const showCreateDialog = () => {
     setDraft(emptyDraft);
     setCreateError(null);
     createDialogRef.current?.showModal();
   };
+
+  const changeSummary = useMemo(() => {
+    if (!selectedDetail) return [];
+    const changes: string[] = [];
+    if (editDisplayName.trim() !== selectedDetail.displayName) changes.push('显示名：' + selectedDetail.displayName + ' → ' + editDisplayName.trim());
+    for (const role of ALL_ROLES) {
+      if (editRoles.includes(role) !== selectedDetail.roles.includes(role)) changes.push((editRoles.includes(role) ? '新增角色：' : '收回角色：') + ROLE_META[role].label);
+    }
+    const grantText = (grant: ManagedAccountComponentGrant) => [grant.canRead && '读取', grant.canPublish && '发布', grant.canMaintain && '维护'].filter(Boolean).join('、');
+    for (const old of selectedDetail.componentGrants) {
+      const next = editComponents.find((grant) => grant.componentId === old.componentId);
+      if (!next) changes.push('收回组件授权：' + old.componentId + '（' + grantText(old) + '）');
+      else if (grantText(old) !== grantText(next)) changes.push('调整组件授权：' + old.componentId + '（' + grantText(old) + ' → ' + grantText(next) + '）');
+    }
+    for (const next of editComponents) if (!selectedDetail.componentGrants.some((grant) => grant.componentId === next.componentId)) changes.push('新增组件授权：' + next.componentId + '（' + grantText(next) + '）');
+    for (const name of selectedDetail.packageGrants) if (!editPackages.includes(name)) changes.push('收回包授权：' + name);
+    for (const name of editPackages) if (!selectedDetail.packageGrants.includes(name)) changes.push('新增包授权：' + name);
+    return changes;
+  }, [selectedDetail, editDisplayName, editRoles, editComponents, editPackages]);
+
+  const requestChange = (run: () => void | Promise<void>) => {
+    if (accessDeniedRef.current || mutating || detailLoading) return;
+    if (isDirty) setPendingChange({ run });
+    else void run();
+  };
+  const openCreateDialog = () => requestChange(showCreateDialog);
+  const cancelChange = () => { dirtyDialogRef.current?.close(); setPendingChange(null); };
+  const continueChange = async (save: boolean) => {
+    if (accessDeniedRef.current || !pendingChange || mutating) return;
+    if (save && !await handleSavePermissions()) return;
+    if (!save && selectedDetail) hydrateEditor(selectedDetail);
+    const run = pendingChange.run;
+    setPendingChange(null);
+    dirtyDialogRef.current?.close();
+    await run();
+  };
+  useEffect(() => {
+    if (pendingChange && !dirtyDialogRef.current?.open) dirtyDialogRef.current?.showModal();
+  }, [pendingChange]);
+  useEffect(() => {
+    if (!isDirty) return;
+    leavingRef.current = false;
+    const beforeUnload = (event: BeforeUnloadEvent) => { if (leavingRef.current) return; event.preventDefault(); event.returnValue = ''; };
+    const onLink = (event: MouseEvent) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const target = event.target instanceof Element ? event.target.closest('a[href]') : null;
+      if (!(target instanceof HTMLAnchorElement) || target.download || (target.target && target.target !== '_self')) return;
+      const url = new URL(target.href, window.location.href);
+      if (url.origin !== window.location.origin || url.href === window.location.href || (url.pathname === window.location.pathname && url.search === window.location.search)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      requestChange(() => { leavingRef.current = true; window.location.assign(url.href); });
+    };
+    const onNavigation = (event: Event) => {
+      const navigation = event as CustomEvent<{ proceed: () => void | Promise<void> }>;
+      if (event.defaultPrevented || typeof navigation.detail?.proceed !== 'function') return;
+      event.preventDefault();
+      requestChange(async () => { leavingRef.current = true; await navigation.detail.proceed(); });
+    };
+    window.addEventListener('zhinexus:before-admin-navigation', onNavigation);
+    window.addEventListener('beforeunload', beforeUnload);
+    document.addEventListener('click', onLink, true);
+    return () => { window.removeEventListener('zhinexus:before-admin-navigation', onNavigation); window.removeEventListener('beforeunload', beforeUnload); document.removeEventListener('click', onLink, true); };
+  }, [isDirty, mutating, detailLoading]);
 
   const closeCreateDialog = () => {
     createDialogRef.current?.close();
@@ -498,6 +605,8 @@ export default function ManagedAccountsConsole() {
 
   const handleCreateSubmit = async (event: React.FormEvent) => {
     event.preventDefault();
+    if (accessDeniedRef.current) return;
+    const epoch = accessEpochRef.current;
     if (!draft.username.trim() || !draft.displayName.trim() || draft.roles.length === 0) {
       setCreateError('请填写用户名、显示名，并至少选择一个业务角色。');
       return;
@@ -510,6 +619,7 @@ export default function ManagedAccountsConsole() {
         username: draft.username.trim(),
         displayName: draft.displayName.trim(),
       });
+      if (accessDeniedRef.current || epoch !== accessEpochRef.current) return;
       closeCreateDialog();
       setSelectedId(created.id);
       hydrateEditor(created);
@@ -517,7 +627,8 @@ export default function ManagedAccountsConsole() {
       setNotice(`成员 ${created.username} 已创建，请立即为其设置临时密码。`);
       await reload();
     } catch (failure) {
-      setCreateError(failure instanceof Error ? failure.message : '创建账号失败，请检查填写内容。');
+      if (failure instanceof ManagedAccountApiError && (failure.status === 401 || failure.status === 403)) handleFailure(failure, '创建账号失败。');
+      else setCreateError(failure instanceof Error ? failure.message : '创建账号失败，请检查填写内容。');
     } finally {
       setMutating(false);
     }
@@ -532,19 +643,19 @@ export default function ManagedAccountsConsole() {
           <p className="lead">统一管理成员角色、组件与包级授权、临时密码及会话安全，所有变更自动写入审计轨迹。</p>
         </div>
         <div className="zn-header-actions">
-          <button type="button" className="zn-btn" disabled={loading || mutating} onClick={() => void reload()}>
+          <button type="button" className="zn-btn" disabled={loading || mutating} onClick={() => void reload(true)}>
             <ZnIcon name="refresh-cw" size={14} color="currentColor" />
             刷新列表
           </button>
-          <button type="button" className="zn-btn zn-btn-primary" disabled={mutating} onClick={openCreateDialog}>
+          <button type="button" className="zn-btn zn-btn-primary" disabled={mutating || error?.status === 401 || error?.status === 403} onClick={openCreateDialog}>
             <ZnIcon name="plus" size={15} color="currentColor" />
             新建成员
           </button>
         </div>
       </div>
 
-      {error?.status === 503 || error?.status === 403 ? (
-        <ServiceUnavailableState status={error.status} message={error.message} onRetry={() => void reload()} />
+      {error?.status === 401 || error?.status === 403 || (!selectedDetail && error?.status === 503) ? (
+        <ServiceUnavailableState status={error.status} title={error.status === 401 ? '登录已失效' : undefined} message={error.message} onRetry={() => void reload(true)} />
       ) : (
         <>
           {error ? <p className="access-error" role="alert">{error.message}</p> : null}
@@ -555,57 +666,36 @@ export default function ManagedAccountsConsole() {
               <span className="zn-metric-copy">
                 <span className="zn-metric-label">成员账号</span>
                 <span className="zn-metric-value">{metrics.total}</span>
-                <span className="zn-hint">当前目录总数</span>
+                <span className="zn-hint">当前筛选结果总数</span>
               </span>
             </div>
             <div className="zn-metric">
               <span className="zn-metric-copy">
-                <span className="zn-metric-label">已启用</span>
+                <span className="zn-metric-label">本页已启用</span>
                 <span className="zn-metric-value">{metrics.enabled}</span>
-                <span className="zn-hint">占比 {metrics.enabledRatio}%</span>
+                <span className="zn-hint">本页占比 {metrics.enabledRatio}%</span>
               </span>
             </div>
             <div className="zn-metric">
               <span className="zn-metric-copy">
-                <span className="zn-metric-label">待设置密码</span>
+                <span className="zn-metric-label">本页待设置密码</span>
                 <span className="zn-metric-value">{metrics.passwordPending}</span>
-                <span className="zn-hint">{metrics.passwordPending > 0 ? '需设置临时密码激活' : '全部已就绪'}</span>
+                <span className="zn-hint">{metrics.passwordPending > 0 ? '需设置临时密码激活' : '本页全部已设置'}</span>
               </span>
             </div>
             <div className="zn-metric">
               <span className="zn-metric-copy">
-                <span className="zn-metric-label">最近同步</span>
+                <span className="zn-metric-label">本页最近更新</span>
                 <span className="zn-metric-value">{metrics.latestTime}</span>
                 <span className="zn-hint">{metrics.latestDate}</span>
               </span>
             </div>
           </div>
 
-          <div className="zn-tabs" role="tablist" aria-label="成员管理视图">
-            <button
-              type="button"
-              role="tab"
-              className="zn-tab"
-              aria-selected={viewTab === 'directory'}
-              onClick={() => setViewTab('directory')}
-            >
-              <ZnIcon name="users" size={14} color="currentColor" />
-              成员目录
-            </button>
-            <button
-              type="button"
-              role="tab"
-              className="zn-tab"
-              aria-selected={viewTab === 'audit'}
-              onClick={() => setViewTab('audit')}
-            >
-              <ZnIcon name="activity" size={14} color="currentColor" />
-              操作审计
-            </button>
-          </div>
-
+          <TabList id="members-view" label="成员管理视图" value={viewTab} onChange={(value) => requestChange(() => setViewTab(value))} tabs={[{ value: 'directory', label: '成员目录' }, { value: 'audit', label: '操作审计' }]} />
+          <TabPanel id="members-view" value={viewTab} active>
           {viewTab === 'directory' ? (
-            <div className="zn-users-workspace">
+            <div className="zn-users-workspace zn-settings-workspace">
               {/* 左侧：干净无横向溢出的成员列表 */}
               <section className="zn-card" aria-label="成员身份目录">
                 <div className="zn-card-head">
@@ -631,7 +721,7 @@ export default function ManagedAccountsConsole() {
                           key={val}
                           type="button"
                           className="zn-tab"
-                          aria-selected={statusFilter === val}
+                          aria-pressed={statusFilter === val}
                           onClick={() => {
                             setStatusFilter(val);
                             setPage(1);
@@ -645,17 +735,17 @@ export default function ManagedAccountsConsole() {
                 </div>
 
                 {accounts.length > 0 ? (
-                  <div className="zn-member-list" role="list">
+                  <div className="zn-member-list">
                     {accounts.map((account) => {
                       const active = selectedId === account.id;
                       return (
                         <button
                           key={account.id}
                           type="button"
-                          role="listitem"
                           className="zn-member-row"
                           data-selected={active ? 'true' : undefined}
-                          onClick={() => void selectAccount(account.id)}
+                          disabled={mutating || detailLoading}
+                          onClick={() => requestChange(() => selectAccount(account.id))}
                         >
                           <div className="zn-member-identity">
                             <span className="zn-member-avatar" aria-hidden="true">
@@ -767,29 +857,12 @@ export default function ManagedAccountsConsole() {
                       </div>
                     </div>
 
-                    <div className="zn-tabs" role="tablist" aria-label="成员配置分区">
-                      <button
-                        type="button"
-                        role="tab"
-                        className="zn-tab"
-                        aria-selected={inspectorTab === 'permissions'}
-                        onClick={() => setInspectorTab('permissions')}
-                      >
-                        角色与授权
-                      </button>
-                      <button
-                        type="button"
-                        role="tab"
-                        className="zn-tab"
-                        aria-selected={inspectorTab === 'security'}
-                        onClick={() => setInspectorTab('security')}
-                      >
-                        密码与安全
-                      </button>
-                    </div>
-
-                    {inspectorTab === 'permissions' ? (
+                    <TabList id="member-editor" label="成员配置分区" value={inspectorTab} onChange={(value) => value === 'security' ? requestChange(() => setInspectorTab(value)) : setInspectorTab(value)} tabs={[{ value: 'profile', label: '基本资料' }, { value: 'permissions', label: '角色与资产授权' }, { value: 'security', label: '密码与安全' }]} />
+                    <TabPanel id="member-editor" value={inspectorTab} active>
+                    {inspectorTab !== 'security' ? (
                       <div className="zn-stack">
+                        {inspectorTab === 'profile' ? <>
+                          <p className="zn-hint">用户名：@{selectedDetail.username} · {selectedDetail.administrator ? '部署管理员（独立于业务角色）' : '普通成员'}</p>
                         <label className="zn-field">
                           <span className="zn-field-label">显示名</span>
                           <input
@@ -800,6 +873,8 @@ export default function ManagedAccountsConsole() {
                           />
                         </label>
 
+                        </> : <>
+                          <p className="zn-hint">角色决定能做什么，组件与包授权决定能操作哪些资产；业务角色不等于全库授权。</p>
                         <div className="zn-field">
                           <span className="zn-field-label">业务角色（可多选）</span>
                           <div className="zn-role-cards">
@@ -845,29 +920,7 @@ export default function ManagedAccountsConsole() {
                           onChangePackages={setEditPackages}
                         />
 
-                        <div className="zn-inspector-footer">
-                          <span className="zn-hint">{isDirty ? '有未保存的修改' : `修订 #${selectedDetail.desiredRevision}`}</span>
-                          <div className="zn-row" style={{ gap: 8 }}>
-                            {isDirty ? (
-                              <button
-                                type="button"
-                                className="zn-btn"
-                                disabled={mutating}
-                                onClick={() => hydrateEditor(selectedDetail)}
-                              >
-                                撤销
-                              </button>
-                            ) : null}
-                            <button
-                              type="button"
-                              className="zn-btn zn-btn-primary"
-                              disabled={mutating || !isDirty || !editDisplayName.trim()}
-                              onClick={() => void handleSavePermissions()}
-                            >
-                              {mutating ? '正在保存…' : '保存更改'}
-                            </button>
-                          </div>
-                        </div>
+                        </>}
                       </div>
                     ) : (
                       <div className="zn-stack">
@@ -1024,6 +1077,31 @@ export default function ManagedAccountsConsole() {
                         </div>
                       </div>
                     )}
+                    </TabPanel>
+                    {isDirty ? <section className="zn-change-summary" aria-label="保存前变更摘要"><h3 className="zn-field-label">待保存变更</h3><ul>{changeSummary.map((change) => <li key={change}>{change}</li>)}</ul></section> : null}
+                        <div className="zn-inspector-footer">
+                          <span className="zn-hint">{isDirty ? '有未保存的修改' : `修订 #${selectedDetail.desiredRevision}`}</span>
+                          <div className="zn-row" style={{ gap: 8 }}>
+                            {isDirty ? (
+                              <button
+                                type="button"
+                                className="zn-btn"
+                                disabled={mutating}
+                                onClick={() => hydrateEditor(selectedDetail)}
+                              >
+                                撤销
+                              </button>
+                            ) : null}
+                            <button
+                              type="button"
+                              className="zn-btn zn-btn-primary"
+                              disabled={mutating || !isDirty || !editDisplayName.trim()}
+                              onClick={() => void handleSavePermissions()}
+                            >
+                              {mutating ? '正在保存…' : '保存更改'}
+                            </button>
+                          </div>
+                        </div>
                   </div>
                 )}
               </section>
@@ -1071,8 +1149,23 @@ export default function ManagedAccountsConsole() {
               )}
             </section>
           )}
+          </TabPanel>
         </>
       )}
+
+      {pendingChange ? <dialog ref={dirtyDialogRef} className="zn-dialog" aria-labelledby="member-dirty-title" onCancel={(event) => { event.preventDefault(); if (!mutating) cancelChange(); }}>
+        <div className="zn-stack">
+          <h2 id="member-dirty-title" className="zn-card-title">有未保存的更改</h2>
+          <p>保存或放弃当前成员的修改后继续，取消将留在当前编辑器。</p>
+          <ul>{changeSummary.map((change) => <li key={change}>{change}</li>)}</ul>
+          {error ? <p className="access-error" role="alert">{error.message}</p> : null}
+          <div className="zn-row">
+            <button type="button" className="zn-btn" disabled={mutating} onClick={cancelChange}>取消</button>
+            <button type="button" className="zn-btn" disabled={mutating} onClick={() => continueChange(false)}>放弃更改并继续</button>
+            <button type="button" className="zn-btn zn-btn-primary" disabled={mutating || !editDisplayName.trim() || editRoles.length === 0} onClick={() => continueChange(true)}>保存并继续</button>
+          </div>
+        </div>
+      </dialog> : null}
 
       {/* 原生 <dialog> Apple Sheet：新建成员 */}
       <dialog

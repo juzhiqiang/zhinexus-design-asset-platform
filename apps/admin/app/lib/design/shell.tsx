@@ -13,6 +13,8 @@ import { ZnIcon } from './icons';
 import { ADMIN_NAV_ITEMS, ADMIN_TOOL_ITEMS, resolveActiveNavKey, resolveTopbarPage } from './nav';
 import { getStoredSession, loadCompanySession, logoutAndRedirect, platformApiOrigin, SESSION_EXPIRED_EVENT } from '../auth';
 import { changeOwnPassword } from '../managed-accounts-client';
+import { requestAdminNavigation } from './navigation';
+import { consumeAdminLoginReturn } from '../login-return';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const THEME_KEY = 'zhinexus_admin_theme';
@@ -27,8 +29,10 @@ function initialsOf(subject: string): string {
 function QuickSearch() {
   const router = useRouter();
   const [value, setValue] = useState('');
+  const [shortcut, setShortcut] = useState('Ctrl K');
 
   useEffect(() => {
+    setShortcut(/Mac|iPhone|iPad/.test(navigator.platform) ? '⌘K' : 'Ctrl K');
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
@@ -47,14 +51,14 @@ function QuickSearch() {
         event.preventDefault();
         const query = value.trim();
         if (!query) {
-          router.push('/assets');
+          requestAdminNavigation(() => router.push('/assets'));
           return;
         }
         if (UUID_RE.test(query)) {
-          router.push(`/jobs/${encodeURIComponent(query)}`);
+          requestAdminNavigation(() => router.push(`/jobs/${encodeURIComponent(query)}`));
           return;
         }
-        router.push(`/assets?q=${encodeURIComponent(query)}`);
+        requestAdminNavigation(() => router.push(`/assets?q=${encodeURIComponent(query)}`));
       }}
     >
       <ZnIcon name="search" color="currentColor" size={14} className="zn-quick-search-icon" />
@@ -63,11 +67,12 @@ function QuickSearch() {
         className="zn-quick-search-input"
         type="search"
         value={value}
-        placeholder="搜索资产 ID 或粘贴作业 UUID"
-        aria-label="搜索资产或作业"
+        placeholder="搜索资产或任务 UUID"
+        aria-label="搜索资产或任务"
         onChange={(event) => setValue(event.target.value)}
       />
-      <kbd>⌘K</kbd>
+      <button className="zn-search-submit" type="submit" aria-label="执行搜索"><ZnIcon name="chevron-right" size={14} color="currentColor" /></button>
+      <kbd>{shortcut}</kbd>
     </form>
   );
 }
@@ -80,6 +85,11 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
   const isLoginPage = pathname === '/login';
   const activeKey = resolveActiveNavKey(pathname);
   const [subject, setSubject] = useState('');
+  const [navigationOpen, setNavigationOpen] = useState(false);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const accountRef = useRef<HTMLDivElement | null>(null);
+  const navigationTrigger = useRef<HTMLButtonElement | null>(null);
+  const [checkedAt, setCheckedAt] = useState<string | null>(null);
   const [theme, setTheme] = useState<ThemeMode>('auto');
   const [authStatus, setAuthStatus] = useState<'checking' | 'authenticated' | 'redirecting'>(() =>
     isLoginPage ? 'authenticated' : 'checking',
@@ -92,6 +102,22 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
   const [pwdSubmitting, setPwdSubmitting] = useState(false);
   const [pwdError, setPwdError] = useState<string | null>(null);
   const [pwdSuccess, setPwdSuccess] = useState<string | null>(null);
+
+  useEffect(() => { setNavigationOpen(false); setAccountOpen(false); }, [pathname]);
+
+  useEffect(() => {
+    const dismiss = (event: PointerEvent) => {
+      if (!accountRef.current?.contains(event.target as Node)) setAccountOpen(false);
+    };
+    const escape = (event: KeyboardEvent) => {
+      if (event.key !== 'Escape') return;
+      if (navigationOpen) { setNavigationOpen(false); navigationTrigger.current?.focus(); }
+      if (accountOpen) { setAccountOpen(false); accountRef.current?.querySelector('button')?.focus(); }
+    };
+    document.addEventListener('pointerdown', dismiss);
+    document.addEventListener('keydown', escape);
+    return () => { document.removeEventListener('pointerdown', dismiss); document.removeEventListener('keydown', escape); };
+  }, [navigationOpen, accountOpen]);
 
   useEffect(() => {
     const dialog = pwdDialogRef.current;
@@ -112,6 +138,7 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
   }, [authStatus]);
 
   const openPasswordDialog = () => {
+    setAccountOpen(false);
     setPwdUsername(subject.startsWith('oidc:') ? '' : subject);
     setCurrentPassword('');
     setNewPassword('');
@@ -179,6 +206,13 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
     void loadCompanySession().then((session) => {
       if (cancelled) return;
       if (session) {
+        if (session.token === '__session__' && pathname === '/upload') {
+          const target = consumeAdminLoginReturn();
+          if (target && target !== pathname + window.location.search) {
+            router.replace(target);
+            return;
+          }
+        }
         setSubject(session.subject);
         setAuthStatus('authenticated');
         return;
@@ -186,7 +220,7 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
       setSubject('');
       setAuthStatus('redirecting');
       const next = pathname && pathname.startsWith('/') && !pathname.startsWith('//') && pathname !== '/login'
-        ? `?next=${encodeURIComponent(pathname === '/' ? '/assets' : pathname)}`
+        ? `?next=${encodeURIComponent(pathname === '/' ? '/assets' : pathname + window.location.search)}`
         : '';
       router.replace(`/login${next}`);
     });
@@ -201,7 +235,7 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
       setSubject('');
       setAuthStatus('redirecting');
       const next = pathname && pathname.startsWith('/') && !pathname.startsWith('//') && pathname !== '/login'
-        ? `?next=${encodeURIComponent(pathname === '/' ? '/assets' : pathname)}`
+        ? `?next=${encodeURIComponent(pathname === '/' ? '/assets' : pathname + window.location.search)}`
         : '';
       router.replace(`/login${next}`);
     };
@@ -224,6 +258,8 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
         setHealth(res.ok ? { status: 'online', latencyMs: elapsed } : { status: 'offline', latencyMs: null });
       } catch {
         if (!cancelled) setHealth({ status: 'offline', latencyMs: null });
+      } finally {
+        if (!cancelled) setCheckedAt(new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' }));
       }
     };
     void probe();
@@ -252,7 +288,8 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
 
   return (
     <div className="zn-shell">
-      <aside className="zn-sidebar" aria-label="管理侧栏">
+      <a className="zn-skip-link" href="#admin-content">跳转主内容</a>
+      <aside id="admin-navigation" className="zn-sidebar" aria-label="管理侧栏" data-open={navigationOpen}>
         <div className="zn-brand">
           <span className="zn-brand-mark" aria-hidden="true">Z</span>
           <div className="zn-brand-copy">
@@ -261,37 +298,24 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
           </div>
         </div>
 
-        <p className="zn-workspace-label">工作台</p>
         <nav className="zn-nav" aria-label="控制台导航">
-          {ADMIN_NAV_ITEMS.map((item) => (
+          {(['资产', '发布', '平台管理', '工具'] as const).map(group => <div className="zn-nav-group" key={group}>
+          <p className="zn-workspace-label">{group}</p>
+          {[...ADMIN_NAV_ITEMS, ...ADMIN_TOOL_ITEMS].filter(item => item.group === group).map((item) => (
             <Link
               key={item.key}
               href={item.href}
               className="zn-nav-item"
               aria-current={activeKey === item.key ? 'page' : undefined}
+              onClick={() => setNavigationOpen(false)}
             >
               <ZnIcon name={item.icon} size={16} className="zn-nav-icon" color="currentColor" />
               <span>
-                <span className="zn-nav-order">{item.order}</span>
                 {item.label}
               </span>
             </Link>
           ))}
-        </nav>
-
-        <p className="zn-workspace-label" style={{ marginTop: 14 }}>工具</p>
-        <nav className="zn-nav" aria-label="辅助工具">
-          {ADMIN_TOOL_ITEMS.map((item) => (
-            <Link
-              key={item.key}
-              href={item.href}
-              className="zn-nav-item"
-              aria-current={activeKey === item.key ? 'page' : undefined}
-            >
-              <ZnIcon name={item.icon} size={15} className="zn-nav-icon" color="currentColor" />
-              <span>{item.label}</span>
-            </Link>
-          ))}
+          </div>)}
         </nav>
 
         <div className="zn-sidebar-spacer" />
@@ -314,18 +338,20 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
             <span className="zn-link-status">
               <span className="zn-live-dot" />
               <span className="zn-link-label">
-                {health.status === 'online' ? 'API ONLINE' : health.status === 'offline' ? 'API OFFLINE' : 'CHECKING'}
+                {health.status === 'online' ? 'API 可达' : health.status === 'offline' ? 'API 不可达' : '检查 API'}
               </span>
             </span>
             <span className="zn-link-latency">
               {health.status === 'online' && health.latencyMs !== null ? `${health.latencyMs}ms` : health.status === 'offline' ? '离线' : '…'}
             </span>
           </div>
+          {checkedAt ? <p className="zn-hint zn-health-time">连通性检查 {checkedAt}</p> : null}
         </div>
       </aside>
 
       <div className="zn-body">
         <header className="zn-topbar">
+          <button ref={navigationTrigger} type="button" className="zn-btn zn-nav-toggle" aria-expanded={navigationOpen} aria-controls="admin-navigation" onClick={() => setNavigationOpen(!navigationOpen)}>导航</button>
           <div className="zn-topbar-context">
             <span className="zn-topbar-section">管理平台</span>
             <ZnIcon name="chevron-right" size={13} color="currentColor" className="zn-topbar-divider" />
@@ -333,15 +359,19 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
           </div>
           <div className="zn-topbar-actions">
             <QuickSearch />
-            <div className="zn-topbar-user">
+            <div ref={accountRef} className="zn-topbar-user">
+              <button type="button" className="zn-account-trigger" aria-label="账户选项" aria-expanded={accountOpen} aria-controls="admin-account-options" onClick={() => setAccountOpen(!accountOpen)}>
               <span className="zn-avatar" title={subject || '未登录'} aria-hidden="true">
                 {subject ? initialsOf(subject) : 'ZN'}
               </span>
-              {subject ? <span className="zn-topbar-username">{subject}</span> : null}
+              <span className="zn-account-label">账户</span>
+              </button>
+              <div id="admin-account-options" className="zn-account-options" hidden={!accountOpen}>
+              <p className="zn-account-subject">{subject}</p>
               <button
                 type="button"
                 className="zn-btn"
-                onClick={openPasswordDialog}
+                onClick={() => requestAdminNavigation(openPasswordDialog)}
               >
                 <ZnIcon name="key-round" size={13} color="currentColor" />
                 修改密码
@@ -349,15 +379,16 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
               <button
                 type="button"
                 className="zn-btn zn-btn-logout"
-                onClick={() => logoutAndRedirect(router)}
+                onClick={() => requestAdminNavigation(() => logoutAndRedirect(router))}
               >
                 <ZnIcon name="log-out" size={13} color="currentColor" />
                 退出登录
               </button>
+              </div>
             </div>
           </div>
         </header>
-        <div className="zn-content">{children}</div>
+        <div className="zn-content" id="admin-content" tabIndex={-1}>{children}</div>
       </div>
 
       <dialog

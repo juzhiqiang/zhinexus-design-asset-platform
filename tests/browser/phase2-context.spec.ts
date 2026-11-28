@@ -24,6 +24,18 @@ import { expect, test, type Page } from '@playwright/test';
 const MATCH_URL = 'http://127.0.0.1:5177/match';
 const AUTH_KEY = 'zhinexus_console_auth';
 
+/** 从真实模式入口进入；未登录时保留登录门断言。 */
+async function openMatch(page: Page) {
+  const response = await page.goto(MATCH_URL);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(/组件匹配|管理员登录/);
+  if (await page.getByRole('tab', { name: '元数据检索', exact: true }).isVisible()) {
+    await page.getByRole('tab', { name: '元数据检索', exact: true }).click();
+    await page.getByText('项目环境（元数据检索与设计 ID 共用）', { exact: true }).click();
+  }
+  return response;
+}
+
+
 /** 复用控制台既有会话门：addInitScript 注入 localStorage 会话，避免 URL 传 JWT。 */
 async function seedConsoleSession(page: Page): Promise<void> {
   await page.addInitScript((key: string) => {
@@ -47,14 +59,14 @@ function trackForbiddenRequests(page: Page): string[] {
 test.describe('二期 /match 项目上下文本地表单', () => {
   test('控制台 /match 标记 noindex', async ({ page }) => {
     await seedConsoleSession(page);
-    const response = await page.goto(MATCH_URL);
+    const response = await openMatch(page);
     expect(response).not.toBeNull();
     expect(response!.status()).toBe(200);
     await expect(page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
   });
 
   test('未登录显示登录提示，不暴露上下文表单', async ({ page }) => {
-    const response = await page.goto(MATCH_URL);
+    const response = await openMatch(page);
     expect(response?.status()).toBe(200);
     await expect(page.getByRole('heading', { name: /登录后开放/ })).toBeVisible();
     await page.locator('details.zn-token-login summary').click();
@@ -64,7 +76,7 @@ test.describe('二期 /match 项目上下文本地表单', () => {
 
   test('会话门内：合法输入通过本地校验并显示成功状态', async ({ page }) => {
     await seedConsoleSession(page);
-    const response = await page.goto(MATCH_URL);
+    const response = await openMatch(page);
     expect(response?.status()).toBe(200);
 
     await expect(page.locator('#framework-select')).toBeVisible();
@@ -80,7 +92,7 @@ test.describe('二期 /match 项目上下文本地表单', () => {
 
   test('会话门内：非法输入显示字段错误且无成功状态', async ({ page }) => {
     await seedConsoleSession(page);
-    const response = await page.goto(MATCH_URL);
+    const response = await openMatch(page);
     expect(response?.status()).toBe(200);
 
     await page.locator('#framework-select').selectOption('vue');
@@ -94,7 +106,7 @@ test.describe('二期 /match 项目上下文本地表单', () => {
 
   test('需求可增删', async ({ page }) => {
     await seedConsoleSession(page);
-    const response = await page.goto(MATCH_URL);
+    const response = await openMatch(page);
     expect(response?.status()).toBe(200);
 
     await expect(page.locator('#requirements-list .requirement-row')).toHaveCount(0);
@@ -110,7 +122,7 @@ test.describe('二期 /match 项目上下文本地表单', () => {
 
   test('编辑输入撤销过期成功状态', async ({ page }) => {
     await seedConsoleSession(page);
-    const response = await page.goto(MATCH_URL);
+    const response = await openMatch(page);
     expect(response?.status()).toBe(200);
 
     await page.locator('#framework-select').selectOption('vue');
@@ -126,7 +138,7 @@ test.describe('二期 /match 项目上下文本地表单', () => {
 
   test('需求草稿编辑清除全部过期成功提示，校验不得遗漏未添加草稿', async ({ page }) => {
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await page.locator('#framework-select').selectOption('react');
     await page.locator('#framework-version-input').fill('19.3.1');
     await page.locator('#package-manager-select').selectOption('pnpm');
@@ -142,15 +154,17 @@ test.describe('二期 /match 项目上下文本地表单', () => {
 
   test('退出并切换身份清空项目输入', async ({ page }) => {
     await seedConsoleSession(page);
-    await page.goto(MATCH_URL);
+    await openMatch(page);
     await page.locator('#requirement-input').fill('上一身份的私有需求');
     await page.getByRole('button', { name: '添加需求' }).click();
+    await page.getByRole('button', { name: '账户选项', exact: true }).click();
     await page.getByRole('button', { name: '退出登录' }).click();
     const token = await page.evaluate(() => `test.${btoa(JSON.stringify({ sub: 'another-user' }))}.test`);
     await page.locator('details.zn-token-login summary').click();
     await page.locator('#token-input').fill(token);
     await page.getByRole('button', { name: '凭证登录' }).click();
-    await page.getByRole('navigation', { name: '辅助工具' }).getByRole('link', { name: '项目上下文匹配' }).click();
+    await page.getByRole('navigation', { name: '控制台导航' }).getByRole('link', { name: '组件匹配' }).click();
+    await page.getByText('项目环境（元数据检索与设计 ID 共用）', { exact: true }).click();
     await expect(page.getByRole('main').getByText('another-user', { exact: true })).toBeVisible();
     await expect(page.locator('#requirements-list .requirement-row')).toHaveCount(0);
     await expect(page.locator('#requirement-input')).toHaveValue('');
@@ -159,7 +173,7 @@ test.describe('二期 /match 项目上下文本地表单', () => {
   test('本地表单不发起检索/匹配网络请求', async ({ page }) => {
     await seedConsoleSession(page);
     const forbidden = trackForbiddenRequests(page);
-    const response = await page.goto(MATCH_URL);
+    const response = await openMatch(page);
     expect(response?.status()).toBe(200);
 
     await expect(page.locator('#framework-select')).toBeVisible();
@@ -188,8 +202,10 @@ test.describe('二期 /match 项目上下文本地表单', () => {
     await seedConsoleSession(page);
     for (const width of [1280, 360]) {
       await page.setViewportSize({ width, height: 900 });
-      await page.goto(MATCH_URL);
-      await expect(page.getByRole('navigation', { name: '辅助工具' }).getByRole('link', { name: '项目上下文匹配' })).toBeVisible();
+      await openMatch(page);
+      if (width <= 1023) await page.getByRole('button', { name: '导航', exact: true }).click();
+      await expect(page.getByRole('navigation', { name: '控制台导航' }).getByRole('link', { name: '组件匹配' })).toBeVisible();
+      if (width <= 1023) await page.getByRole('button', { name: '导航', exact: true }).click();
       await expect(page.locator('#framework-select')).toHaveValue('');
       await expect(page.locator('#framework-version-input')).toHaveValue('');
       await page.locator('#context-submit').click();

@@ -4,17 +4,11 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { companyLoginUrl, getStoredSession, loadCompanySession, platformApiOrigin, saveSession } from '../lib/auth';
 import { ZnIcon } from '../lib/design/icons';
-
-function safeNextTarget(value: string | undefined): string {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.startsWith('/login')) {
-    return '/assets';
-  }
-  return value;
-}
+import { consumeAdminLoginReturn, rememberAdminLoginReturn, safeAdminReturn } from '../lib/login-return';
 
 export function TokenLoginForm({ nextPath }: { nextPath?: string }) {
   const router = useRouter();
-  const target = safeNextTarget(nextPath);
+  const target = safeAdminReturn(nextPath);
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
@@ -25,6 +19,7 @@ export function TokenLoginForm({ nextPath }: { nextPath?: string }) {
   const [tokenError, setTokenError] = useState('');
 
   useEffect(() => {
+    consumeAdminLoginReturn();
     if (getStoredSession()) {
       router.replace(target);
       return;
@@ -64,7 +59,7 @@ export function TokenLoginForm({ nextPath }: { nextPath?: string }) {
       } | null;
       if (!response.ok) {
         if (response.status === 503 || payload?.code === 'INFRA_UNAVAILABLE') {
-          setPasswordError('账号服务暂时不可用，请检查 API 启动日志及身份服务配置。本地开发请完成基础设施启动和数据库迁移后重启 pnpm dev。');
+          setPasswordError('账号服务暂时不可用，请稍后重试或联系平台管理员。');
           return;
         }
         const firstLoginIssue = payload?.details?.find((item) => item.path === 'newPassword');
@@ -86,7 +81,7 @@ export function TokenLoginForm({ nextPath }: { nextPath?: string }) {
       }
       router.replace(target);
     } catch {
-      setPasswordError('无法连接到登录服务，请确认 API 服务已启动。');
+      setPasswordError('无法连接到登录服务，请检查网络后重试。');
     } finally {
       setSubmitting(false);
     }
@@ -168,13 +163,13 @@ export function TokenLoginForm({ nextPath }: { nextPath?: string }) {
         <span>或</span>
       </div>
 
-      <a className="zn-btn zn-btn-block zn-btn-tall" href={companyLoginUrl}>
+      <a className="zn-btn zn-btn-block zn-btn-tall" href={companyLoginUrl} onClick={() => rememberAdminLoginReturn(target)}>
         <ZnIcon name="shield-check" size={16} color="currentColor" />
-        账号登录
+        企业统一登录
       </a>
 
       <details className="zn-token-login">
-        <summary>使用已有 OIDC 凭证登录</summary>
+        <summary>高级登录：使用已有凭证</summary>
         {tokenError ? <p className="access-error" role="alert">{tokenError}</p> : null}
         <form className="zn-login-form" onSubmit={handleTokenSubmit}>
           <label className="zn-field" htmlFor="token-input">

@@ -185,21 +185,26 @@ test.describe('后台管理重构核心流程（资产管理 / 发布作业 / �
 
     // 2. 默认进入 /assets，顶栏展示用户名与退出登录，侧栏展示真实 API ONLINE
     await expect(page).toHaveURL(/\/assets$/);
-    await expect(page.locator('.zn-topbar-username')).toHaveText('admin');
-    await expect(page.locator('.zn-link-pulse')).toContainText('API ONLINE');
+    await page.getByRole('button', { name: '账户选项' }).click();
+    await expect(page.locator('.zn-account-subject')).toHaveText('admin');
+    await page.getByRole('button', { name: '账户选项' }).click();
+    await expect(page.locator('.zn-link-pulse')).toContainText('API 可达');
     await expect(page.getByRole('heading', { name: '资产管理' })).toBeVisible();
 
     // 3. 打开详情并验证状态分栏、组件可见性切换、基线 expectedRevision 更新、沙箱预览与废弃操作
-    await page.getByRole('button', { name: '管理' }).click();
+    await page.getByRole('link', { name: /Vue/ }).click();
+    await expect(page).toHaveURL(new RegExp('/assets/11111111-1111-4111-8111-111111111111'));
     await expect(page.locator('main')).toContainText('本地自动校验 (local-automatic)');
     await expect(page.locator('main')).toContainText('已索引');
 
     // 切换组件公开可见性
+    await page.locator('summary').filter({ hasText: '组件可见性' }).click();
     await page.getByPlaceholder('例如：已完成合规与视觉验收，对外公开').fill('验收通过公开');
     await page.getByRole('button', { name: '设为公开画廊可见' }).click();
     await expect(page.locator('main [role="status"]')).toContainText('组件已设为公开');
 
     // 二次更新视觉基线自动携带 expectedRevision
+    await page.locator('summary').filter({ hasText: '更新视觉基线' }).click();
     await page.getByPlaceholder('例如：首版基线确认通过 / 样式调整更新基线').fill('更新基线修订');
     await page.getByRole('button', { name: '更新视觉基线' }).click();
     await expect(page.locator('main [role="status"]')).toContainText('视觉基线已更新至新修订');
@@ -214,17 +219,19 @@ test.describe('后台管理重构核心流程（资产管理 / 发布作业 / �
     await expect(page.locator('iframe.zn-preview-frame')).toHaveAttribute('sandbox', 'allow-scripts');
 
     // 切回概览并执行版本废弃
-    await page.getByRole('tab', { name: '概览与运维' }).click();
+    await page.getByRole('tab', { name: '概览' }).click();
+    await page.locator('summary').filter({ hasText: '废弃' }).click();
     await page.getByPlaceholder('例如：已被新版本替代').fill('升级至 0.2.0');
     await page.getByRole('button', { name: '废弃此版本' }).click();
     await expect(page.locator('main [role="status"]')).toContainText('DEPRECATED');
 
     // 4. 切换到发布作业列表页
-    await page.getByRole('link', { name: /发布作业/ }).click();
+    await page.getByRole('link', { name: '发布任务', exact: true }).click();
     await expect(page).toHaveURL(/\/jobs$/);
     await expect(page.locator('main')).toContainText('@company/charts-vue@0.1.0');
 
     // 5. 全局退出登录返回 /login
+    await page.getByRole('button', { name: '账户选项' }).click();
     await page.getByRole('button', { name: '退出登录' }).click();
     await expect(page).toHaveURL(/\/login$/);
   });

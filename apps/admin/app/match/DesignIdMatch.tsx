@@ -228,22 +228,6 @@ export function DesignIdMatch({ session, contextCheck, reactDomVersion, requirem
 
       <div className="match-form">
         <div className="match-field">
-          <label className="match-label" htmlFor="design-mapping-input">设计规则 JSON（DesignIdMappingV1）</label>
-          <textarea
-            id="design-mapping-input"
-            className="match-control"
-            rows={8}
-            value={mappingText}
-            onChange={(e) => onMappingText(e.target.value)}
-            placeholder={'{\n  "schemaVersion": 1,\n  "ruleSetId": "design-library",\n  "revision": "draft-1",\n  "entries": [\n    { "designId": "图表/Line", "framework": "react", "variantReleaseId": "<发布 ID>" }\n  ]\n}'}
-            style={{ fontFamily: monoFont, fontSize: 12 }}
-          />
-          <span className="match-hint">
-            ID 为不透明字符串，按原值精确比较：不切分、不去空格、不转大小写，也不按正则或路径解释。
-          </span>
-        </div>
-
-        <div className="match-field">
           <label className="match-label" htmlFor="design-instance-input">元素清单（instanceId + designId）</label>
           <div className="match-requirement-add">
             <input
@@ -278,6 +262,24 @@ export function DesignIdMatch({ session, contextCheck, reactDomVersion, requirem
           </span>
         </div>
 
+        <details className="zn-card">
+          <summary>高级 JSON 配置</summary>
+        <div className="match-field">
+          <label className="match-label" htmlFor="design-mapping-input">设计规则 JSON（DesignIdMappingV1）</label>
+          <textarea
+            id="design-mapping-input"
+            className="match-control"
+            rows={8}
+            value={mappingText}
+            onChange={(e) => onMappingText(e.target.value)}
+            placeholder={'{\n  "schemaVersion": 1,\n  "ruleSetId": "design-library",\n  "revision": "draft-1",\n  "entries": [\n    { "designId": "图表/Line", "framework": "react", "variantReleaseId": "<发布 ID>" }\n  ]\n}'}
+            style={{ fontFamily: monoFont, fontSize: 12 }}
+          />
+          <span className="match-hint">
+            ID 为不透明字符串，按原值精确比较：不切分、不去空格、不转大小写，也不按正则或路径解释。
+          </span>
+        </div>
+
         <div className="match-field">
           <label className="match-label" htmlFor="design-bindings-input">绑定 JSON（可选，ElementBindings[]）</label>
           <textarea
@@ -293,6 +295,8 @@ export function DesignIdMatch({ session, contextCheck, reactDomVersion, requirem
             可留空。绑定的实例必须存在于元素清单，字段名在单条绑定内唯一；引用与说明仅作为数据，不执行。
           </span>
         </div>
+
+        </details>
 
         <div className="match-actions">
           <button

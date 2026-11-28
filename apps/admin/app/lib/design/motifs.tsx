@@ -145,7 +145,7 @@ export const AURORA_FLOW_PATHS = [
 ] as const;
 
 function radiusAttribute(radius?: [number, number, number, number]): string | undefined {
-  return radius ? radius.join(' ') : undefined;
+  return radius ? String(radius[0]) : undefined;
 }
 
 export type ZnMotifProps = {

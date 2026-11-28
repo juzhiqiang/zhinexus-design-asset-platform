@@ -5,10 +5,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { JobsApiError, listReleaseJobs, retryReleaseJob, type ReleaseJobSummary } from '../lib/jobs-client';
 import { ZnIcon } from '../lib/design/icons';
-import { COMMAND_MOTIFS, ZnCommandMotif } from '../lib/design/motifs';
+import { jobStateLabel, jobStageLabel } from './job-labels';
 import { ServiceUnavailableState } from '../lib/design/ServiceUnavailableState';
-
-const MOTIF = COMMAND_MOTIFS[1]!;
 
 const STATE_OPTIONS = ['ALL', 'UPLOADING', 'VALIDATING', 'PENDING', 'PUBLISHING', 'RETRY_WAIT', 'READY', 'REJECTED', 'CONFLICT'] as const;
 
@@ -37,7 +35,7 @@ export default function JobsListPage() {
     } catch (err) {
       setError({
         status: err instanceof JobsApiError ? err.status : undefined,
-        message: err instanceof Error ? err.message : '读取发布作业列表失败。',
+        message: err instanceof Error ? err.message : '读取发布任务列表失败。',
       });
     } finally {
       setLoading(false);
@@ -53,12 +51,12 @@ export default function JobsListPage() {
     setNotice(null);
     try {
       await retryReleaseJob(jobId);
-      setNotice(`作业 ${jobId} 已重新入队。`);
+      setNotice(`任务 ${jobId} 已重新入队。`);
       await loadJobs();
     } catch (err) {
       setError({
         status: err instanceof JobsApiError ? err.status : undefined,
-        message: err instanceof Error ? err.message : '重试作业失败。',
+        message: err instanceof Error ? err.message : '重试任务失败。',
       });
     } finally {
       setRetryingId(null);
@@ -69,11 +67,9 @@ export default function JobsListPage() {
     <main>
       <div className="zn-page-header access-heading">
         <div className="zn-header-copy">
-          <p className="eyebrow">03 / RELEASE JOBS</p>
-          <h1>发布作业</h1>
-          <p className="lead">查看 CLI 与网页通道提交的发布流水线记录，追踪三存储同步阶段并对可重试作业发起恢复。</p>
+          <h1>发布任务</h1>
+          <p className="lead">查看所选状态最近 50 条任务；更早记录可使用任务 ID 直达。</p>
         </div>
-        <ZnCommandMotif motif={MOTIF} className="zn-motif" />
         <div className="zn-header-actions">
           <Link href="/upload" className="filter-btn active">
             <ZnIcon name="upload" size={15} color="var(--zn-on-primary)" />
@@ -88,7 +84,7 @@ export default function JobsListPage() {
 
       {notice ? <p className="access-message" role="status">{notice}</p> : null}
 
-      <section className="zn-card" aria-label="作业筛选与直达">
+      <section className="zn-card" aria-label="任务筛选与直达">
         <div className="zn-card-head" style={{ marginBottom: 0 }}>
           <div className="zn-row" style={{ gap: 10 }}>
             <label className="zn-row" style={{ gap: 8 }}>
@@ -97,12 +93,12 @@ export default function JobsListPage() {
                 className="zn-input"
                 style={{ width: 160, height: 34 }}
                 value={stateFilter}
-                aria-label="作业状态筛选"
+                aria-label="任务状态筛选"
                 onChange={(e) => setStateFilter(e.target.value as (typeof STATE_OPTIONS)[number])}
               >
                 {STATE_OPTIONS.map((opt) => (
                   <option key={opt} value={opt}>
-                    {opt === 'ALL' ? '全部状态' : opt}
+                    {jobStateLabel(opt)}
                   </option>
                 ))}
               </select>
@@ -121,8 +117,8 @@ export default function JobsListPage() {
               className="zn-input zn-input-mono"
               style={{ width: 260, height: 34 }}
               value={jumpJobId}
-              placeholder="输入作业 ID 快速直达"
-              aria-label="输入作业 ID 快速直达"
+              placeholder="输入任务 ID 快速直达"
+              aria-label="输入任务 ID 快速直达"
               onChange={(e) => setJumpJobId(e.target.value)}
             />
             <button type="submit" className="filter-btn" disabled={!jumpJobId.trim()}>
@@ -135,39 +131,39 @@ export default function JobsListPage() {
       {error ? (
         <ServiceUnavailableState status={error.status} message={error.message} onRetry={() => void loadJobs()} />
       ) : (
-        <section className="zn-card" aria-label="发布作业列表">
-          <div className="zn-table-scroll">
+        <section className="zn-card" aria-label="发布任务列表">
+          <div className="zn-table-scroll" role="region" aria-label="最近发布任务" tabIndex={0}>
             <table className="zn-table">
               <thead>
                 <tr>
-                  <th>作业 ID</th>
-                  <th>状态</th>
-                  <th>推进阶段</th>
-                  <th>通道</th>
-                  <th>发布包</th>
-                  <th>操作者</th>
-                  <th>更新时间</th>
-                  <th>操作</th>
+                  <th scope="col">发布包 / 版本</th>
+                  <th scope="col">状态</th>
+                  <th scope="col">推进阶段</th>
+                  <th scope="col">通道</th>
+                  <th scope="col">任务 ID</th>
+                  <th scope="col">操作者</th>
+                  <th scope="col">更新时间</th>
+                  <th scope="col">操作</th>
                 </tr>
               </thead>
               <tbody>
                 {jobs.map((job) => (
                   <tr key={job.jobId}>
                     <td className="zn-table-cell-strong zn-table-cell-mono">
-                      <Link href={`/jobs/${encodeURIComponent(job.jobId)}`}>{job.jobId.slice(0, 14)}…</Link>
+                      <Link href={`/jobs/${encodeURIComponent(job.jobId)}`}>{job.packages.length ? job.packages.map(p => p.name + "@" + p.version).join(", ") : job.variantCount + " 个实现"}</Link>
                     </td>
                     <td>
                       <span className={`zn-badge ${badgeClass(job.state)}`}>
                         <span className="zn-badge-dot" />
-                        {job.state}
+                        {jobStateLabel(job.state)} <code>{job.state}</code>
                       </span>
                     </td>
-                    <td className="zn-table-cell-mono">{job.stage}</td>
+                    <td className="zn-table-cell-mono">{jobStageLabel(job.stage)}</td>
                     <td>{job.channel === 'cli' ? 'CLI 自动' : '网页手动'}</td>
                     <td className="zn-table-cell-mono">
-                      {job.packages.length ? job.packages.map((p) => `${p.name}@${p.version}`).join(', ') : `${job.variantCount} 个实现`}
+                      <details><summary>{job.jobId.slice(0, 14)}…</summary><code>{job.jobId}</code></details>
                     </td>
-                    <td>{job.subject}</td>
+                    <td><details><summary>查看操作者</summary><code>{job.subject}</code></details></td>
                     <td>{new Date(job.updatedAt).toLocaleString('zh-CN')}</td>
                     <td>
                       <div className="zn-row" style={{ gap: 6 }}>
@@ -190,7 +186,7 @@ export default function JobsListPage() {
                 ))}
                 {!jobs.length && (
                   <tr>
-                    <td colSpan={8}>{loading ? '正在读取发布作业…' : '暂无发布作业记录。'}</td>
+                    <td colSpan={8}>{loading ? '正在读取发布任务…' : '暂无发布任务记录。'}</td>
                   </tr>
                 )}
               </tbody>

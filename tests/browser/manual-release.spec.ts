@@ -33,6 +33,8 @@ async function devLogin(page: Page) {
   await summary.click();
   await page.locator('#token-input').fill(MOCK_AUTH_TOKEN);
   await page.getByRole('button', { name: '凭证登录' }).click();
+  await expect(page.getByRole('heading', { name: '上传发布', exact: true })).toBeVisible();
+  await page.getByText('技术信息与使用帮助 / 演练', { exact: true }).click();
 }
 
 test.describe('T08: 网页手动发布与逐实现截图必检', () => {
@@ -47,7 +49,7 @@ test.describe('T08: 网页手动发布与逐实现截图必检', () => {
     await expect(page.locator('h1')).toContainText('管理员登录');
     await expect(page.locator('h2')).toContainText('登录后开放');
     await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute('content', /noindex/);
-    await expect(page.getByRole('link', { name: '账号登录' })).toBeVisible();
+    await expect(page.getByRole('link', { name: '企业统一登录' })).toBeVisible();
   });
 
   test('模拟登录后展示发布工作区与逐实现必检清单', async ({ page }) => {
@@ -57,9 +59,9 @@ test.describe('T08: 网页手动发布与逐实现截图必检', () => {
     await devLogin(page);
 
     // 确认进入工作区（默认为空态，可一键加载 7 组件演示草稿）
-    await expect(page.getByRole('heading', { name: '资产发布工作区 (Manual Release)' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '上传发布' })).toBeVisible();
     await expect(page.locator('body')).toContainText('当前登录身份：web-developer-alice');
-    await expect(page.locator('body')).toContainText('逐实现截图关联与必检清单');
+    await expect(page.locator('body')).toContainText('补齐逐实现截图');
 
     await page.getByRole('button', { name: '加载 7 组件演示草稿' }).click();
 
@@ -80,7 +82,7 @@ test.describe('T08: 网页手动发布与逐实现截图必检', () => {
     // 页面醒目展示阻断警告与全部 14 项缺失
     const blockerAlert = page.locator('.blocker-alert');
     await expect(blockerAlert).toBeVisible();
-    await expect(blockerAlert).toContainText('阻断发布：存在未关联有效截图的组件实现');
+    await expect(blockerAlert).toContainText('阻断发布：截图关联或产物文件检查未通过');
     await expect(blockerAlert).toContainText('SCREENSHOT_REQUIRED');
     await expect(page.locator('.tag:has-text("未就绪")')).toContainText('缺图 14 项');
 
@@ -151,8 +153,8 @@ test.describe('T08: 网页手动发布与逐实现截图必检', () => {
     await page.route('**/v1/releases/job-web-manual-001', route => route.fulfill({ json: { jobId: 'job-web-manual-001', state: 'READY', stage: 'READY' } }));
     await page.goto('http://127.0.0.1:5177/jobs/job-web-manual-001');
 
-    await expect(page.getByRole('heading', { name: '发布作业流水线状态跟踪' })).toBeVisible();
-    await expect(page.locator('body')).toContainText('作业编号：job-web-manual-001');
+    await expect(page.getByRole('heading', { name: '发布任务详情' })).toBeVisible();
+    await expect(page.locator('body')).toContainText('任务编号：job-web-manual-001');
 
     // 验证包含 7 阶段 steps
     const steps = page.locator('.pipeline-step');

@@ -230,6 +230,12 @@ Turbo 负责仓库内开发任务；线上发布作业仍由 PostgreSQL 持久�
 
 2026-11-13 T08 联调修复范围：API 复用 `PLATFORM_GALLERY_ORIGIN` 作为精确 CORS 来源，允许网页 Bearer、JSON 与 Idempotency-Key 预检，保持现有身份/上传/幂等协议。缺配置不放行跨域；HTTPS 部署及显式本机 HTTP 开发例外分别验证。实施见 `docs/plans/2026-11-13-c-gallery-cors.md`，不扩大预览域权限或生产验收结论。
 
+## 2026-11-28 后台功能与排版整改范围
+
+用户确认按 [整理建议](docs/plans/2026-11-28-admin-function-layout-review.md) 完成第一、二批整改，实施见 [执行计划](docs/plans/2026-11-28-admin-layout-implementation.md)。本轮复用现有 API / contracts，调整导航、资产独立详情与列表状态、上传和任务流程、匹配模式、成员草稿保护、接入配置分组、分类弹窗及登录入口。第三批全局统计、统一审计和治理查询仍需单独定义查询口径及权限，本轮只标明当前页、当前筛选或最近 50 条的实际数据范围。
+
+该范围不改变管理端内网边界、逐实现手动截图、产物冻结摘要、独立可信度、修订门禁和服务端零执行约束。外部公司身份、生产隔离域及 G2 验收仍独立开放。
+
 ## 11. 自主管理账号与权限后台的范围决定
 
 2026-11-22 用户确认按 [自主管理账号设计](docs/specs/2026-11-22-self-managed-accounts-design.md) 全量实施，执行计划见 `docs/plans/2026-11-22-self-managed-accounts.md`，分支 `feat/self-managed-accounts-impl`。
