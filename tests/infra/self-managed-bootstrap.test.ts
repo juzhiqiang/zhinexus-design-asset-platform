@@ -117,7 +117,7 @@ describe('local administrator seed', () => {
     expect(audit).toBeDefined();
     expect(audit!.values[0]).toBe('deployment:self-managed-bootstrap-local');
     expect(audit!.values[1]).toBe('MANAGED_ACCOUNT_CREATE');
-    expect(audit!.values[2]).toBe(seed.username);
+    expect(audit!.values[2]).toBe(seed.id);
     expect(JSON.parse(String(audit!.values[3]))).toMatchObject({ username: seed.username, administrator: true });
   });
 });

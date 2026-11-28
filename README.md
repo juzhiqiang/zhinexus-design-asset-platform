@@ -100,6 +100,8 @@ pnpm dev
 
 未显式配置 OIDC 时，API 在非生产且绑定 `127.0.0.1` 的本地模式下使用真实 PostgreSQL 账号、成员权限与接入配置服务。首次启动创建 `admin` / `ZhinexusAdmin!2026`（可用 `PLATFORM_DEV_ADMIN_USERNAME` / `PLATFORM_DEV_ADMIN_PASSWORD` 预先指定），之后账号状态保留，不随重启重置。`PLATFORM_DEV_ADMIN=false` 关闭该入口，生产及 `0.0.0.0` 绑定拒绝启用。数据库凭证缺失时 `pnpm dev` 只发出警告、API 将因拿不到数据库地址而无法工作，`pnpm dev:infra-migrate` 会直接失败；迁移需显式运行。
 
+成员审计使用数据库事件创建时间；管理员初始化记录关联账号 ID，并在只读查询时兼容能唯一匹配账号的旧用户名记录，不改写历史审计。
+
 本地三存储已启动且 `.tools/g2-local/credentials.json` 齐全时，`pnpm dev` 会为 API 配置 PostgreSQL、MinIO 并初始化私有产物桶。发布联调需另开终端运行 `pnpm dev:worker`，该进程独立取得本地 Verdaccio 发布凭证并处理作业。缺少存储凭证时仍可开发其他功能，但启动会提示上传不可用。修改启动配置后须重启开发服务；`healthz` 只表示进程存活，不证明预览资源可读。
 
 若出现 `Port 5175 is already in use`，表示 React 示例端口被占用。用 `Get-NetTCPConnection -State Listen -LocalPort 5175 | Select-Object LocalAddress,LocalPort,OwningProcess` 查询 PID，再用 `Get-Process -Id <PID>` 确认进程并停止旧服务。

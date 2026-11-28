@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { platformHarness } from './http-support.js';
+import { validateManagedAccountAuditResponse } from '@company/contracts';
 
 const credentials = { username: 'admin', password: 'ZhinexusAdmin!2026' };
 
@@ -30,7 +31,15 @@ it('local development uses persistent accounts for login, member management and 
     const token = await login();
     const members = await h.request('/v1/managed-accounts?page=1&pageSize=20', undefined, token, 'GET');
     expect(members.status).toBe(200);
-    expect((await members.json()).items).toEqual(expect.arrayContaining([expect.objectContaining({ username: 'admin', administrator: true })]));
+    const directory = await members.json();
+    expect(directory.items).toEqual(expect.arrayContaining([expect.objectContaining({ username: 'admin', administrator: true })]));
+    const adminId = directory.items.find((account: { username: string }) => account.username === 'admin').id;
+    expect((await h.db.query("SELECT target_id,data FROM audit_events WHERE subject='deployment:local-development'")).rows).toEqual([
+      { target_id: adminId, data: { username: 'admin', result: 'passed', administrator: true } },
+    ]);
+    const audit = await h.request('/v1/managed-accounts/audit', undefined, token, 'GET');
+    expect(audit.status).toBe(200);
+    expect(validateManagedAccountAuditResponse(await audit.json()).ok).toBe(true);
     expect((await h.request('/v1/access-settings', undefined, token, 'GET')).status).toBe(200);
 
     await h.request('/identity/password', { username: 'admin', current_password: credentials.password, new_password: 'ChangedAdmin!2026' });

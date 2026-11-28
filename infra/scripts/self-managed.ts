@@ -71,11 +71,11 @@ async function registerAdministrator(issuer: string, subject: string, username: 
   const platform = new Platform({ ...environmentOptions(), databaseUrl: process.env['PLATFORM_DATABASE_URL']! });
   const digest = createHash('sha256').update(issuer + '\0' + subject).digest('hex');
   await platform.db!.transaction(async sql => {
-    await sql.query(`INSERT INTO managed_accounts(id,issuer,subject,platform_subject,username,display_name,roles,administrator,enabled,awaiting_activation,credentials_set,sync_state,desired_revision,access_epoch,version)
+    const registered = await sql.query<{ id: string }>(`INSERT INTO managed_accounts(id,issuer,subject,platform_subject,username,display_name,roles,administrator,enabled,awaiting_activation,credentials_set,sync_state,desired_revision,access_epoch,version)
       VALUES (gen_random_uuid(),$1,$2,$3,$4,$5,$6,true,true,false,true,'synced',1,0,1)
-      ON CONFLICT (issuer,subject) DO UPDATE SET administrator=true,enabled=true,awaiting_activation=false,credentials_set=true,sync_state='synced'`,
+      ON CONFLICT (issuer,subject) DO UPDATE SET administrator=true,enabled=true,awaiting_activation=false,credentials_set=true,sync_state='synced' RETURNING id`,
       [issuer, subject, 'oidc:' + digest, username, displayName, JSON.stringify(['reader'])]);
-    await sql.query('INSERT INTO audit_events(subject,event,target_id,data) VALUES ($1,$2,$3,$4)', ['deployment:self-managed-bootstrap', 'MANAGED_ACCOUNT_CREATE', username, JSON.stringify({ username, result: 'passed', administrator: true })]);
+    await sql.query('INSERT INTO audit_events(subject,event,target_id,data) VALUES ($1,$2,$3,$4)', ['deployment:self-managed-bootstrap', 'MANAGED_ACCOUNT_CREATE', registered.rows[0]!.id, JSON.stringify({ username, result: 'passed', administrator: true })]);
   });
   await platform.onApplicationShutdown();
 }
@@ -125,7 +125,7 @@ export async function seedLocalAdministrator(sql: SeedingSql, seed: LocalAdminis
     ON CONFLICT (account_id) DO UPDATE SET password_hash=EXCLUDED.password_hash,must_change=EXCLUDED.must_change,updated_at=clock_timestamp()`,
   [seed.id, seed.passwordHash, true]);
   await sql.query('INSERT INTO audit_events(subject,event,target_id,data) VALUES ($1,$2,$3,$4)',
-  ['deployment:self-managed-bootstrap-local', 'MANAGED_ACCOUNT_CREATE', seed.username, JSON.stringify({ username: seed.username, result: 'passed', administrator: true })]);
+  ['deployment:self-managed-bootstrap-local', 'MANAGED_ACCOUNT_CREATE', seed.id, JSON.stringify({ username: seed.username, result: 'passed', administrator: true })]);
 }
 
 export type SeededAdministrator = { created: true; username: string; temporaryPassword: string } | { created: false };

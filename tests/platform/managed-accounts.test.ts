@@ -3,6 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { platformHarness, type Harness } from './http-support.js';
 import type { IdentityAdapter, RemoteAccount } from '../../apps/api/dist/identity/adapter.js';
 import { managedPlatformSubject } from '../../apps/api/dist/accounts/service.js';
+import { validateManagedAccountAuditResponse } from '@company/contracts';
+import { seedLocalAdministrator } from '../../infra/scripts/self-managed.js';
 
 const issuer = 'https://issuer.t05.test';
 const adminSubject = 'platform-admin';
@@ -75,6 +77,66 @@ async function detail(response: Response, status = 200) {
 const row = async (h: Harness, id: string) => (await h.db.query('SELECT * FROM managed_accounts WHERE id=$1', [id])).rows[0] as { version: string; auth_time_floor: string; subject: string; platform_subject: string; desired_revision: string };
 const read = async (h: Harness, id: string, admin: string) => detail(await h.request(`/v1/managed-accounts/${id}`, undefined, admin, 'GET'));
 const drain = async (h: Harness) => h.platform().identityWorker!.tick();
+
+it('returns member audit timestamps from the persisted event creation time', async () => {
+  const h = await managedHarness(fakeIdentity());
+  try {
+    const accountId = (await h.db.query<{ id: string }>('SELECT id FROM managed_accounts WHERE subject=$1', ['intruder'])).rows[0]!.id;
+    const insert = (event: string, at: string, data: Record<string, unknown>, requestId: string | null) => h.db.query(
+      'INSERT INTO audit_events(subject,event,target_id,data,request_id,created_at) VALUES ($1,$2,$3,$4,$5,$6)',
+      ['audit-subject', event, accountId, JSON.stringify(data), requestId, at]);
+    await insert('MANAGED_ACCOUNT_CREATE', '2026-11-28T01:00:00.000Z', { username: 'audit.member', actor: 'deployment:admin', result: 'passed' }, 'audit-create');
+    await insert('MANAGED_ACCOUNT_SET_PASSWORD', '2026-11-28T02:00:00.000Z', { username: 'audit.member', result: 'failed' }, null);
+    await insert('AUTH_DENIED', '2026-11-28T03:00:00.000Z', {}, null);
+
+    const response = await h.request('/v1/managed-accounts/audit', undefined, await h.token(), 'GET');
+    const body = await response.json();
+    expect(response.status, JSON.stringify(body)).toBe(200);
+    expect(validateManagedAccountAuditResponse(body).ok).toBe(true);
+    expect(body.items).toEqual([
+      { at: '2026-11-28T02:00:00.000Z', actor: 'audit-subject', action: 'set-password', accountId, username: 'audit.member', result: 'failed' },
+      { at: '2026-11-28T01:00:00.000Z', actor: 'deployment:admin', action: 'create', accountId, username: 'audit.member', result: 'passed', requestId: 'audit-create' },
+    ]);
+    expect((await h.request('/v1/managed-accounts/audit', undefined, await h.token('intruder'), 'GET')).status).toBe(403);
+    expect((await h.request('/v1/managed-accounts/audit', undefined, undefined, 'GET')).status).toBe(401);
+  } finally { await h.close(); }
+});
+
+it('reads immutable legacy bootstrap audits using the uniquely matching directory account', async () => {
+  const h = await managedHarness(fakeIdentity());
+  try {
+    const accountId = (await h.db.query<{ id: string }>('SELECT id FROM managed_accounts WHERE subject=$1', ['intruder'])).rows[0]!.id;
+    for (const subject of ['deployment:local-development', 'deployment:self-managed-bootstrap', 'deployment:self-managed-bootstrap-local']) {
+      await h.db.query('INSERT INTO audit_events(subject,event,target_id,data) VALUES ($1,$2,$3,$4)',
+        [subject, 'MANAGED_ACCOUNT_CREATE', 'intruder', JSON.stringify({ administrator: true })]);
+    }
+    const response = await h.request('/v1/managed-accounts/audit', undefined, await h.token(), 'GET');
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(validateManagedAccountAuditResponse(body).ok).toBe(true);
+    expect(body.items).toHaveLength(3);
+    expect(body.items).toEqual(expect.arrayContaining([
+      expect.objectContaining({ accountId, username: 'intruder', action: 'create', actor: 'deployment:local-development' }),
+    ]));
+    expect((await h.db.query('SELECT target_id,data FROM audit_events')).rows).toEqual(Array.from({ length: 3 }, () => ({ target_id: 'intruder', data: { administrator: true } })));
+  } finally { await h.close(); }
+});
+
+it('stores self-managed administrator bootstrap audits with the directory account id', async () => {
+  const h = await managedHarness(fakeIdentity());
+  try {
+    const id = randomUUID();
+    await h.db.transaction(sql => seedLocalAdministrator(sql, {
+      id, subject: 'seed-admin', platformSubject: managedPlatformSubject(issuer, 'seed-admin'), issuer,
+      username: 'seed.admin', displayName: '初始化管理员', roles: ['reader'], passwordHash: 'test-only-digest',
+    }));
+    expect((await h.db.query('SELECT target_id,data FROM audit_events')).rows).toEqual([
+      { target_id: id, data: { username: 'seed.admin', result: 'passed', administrator: true } },
+    ]);
+    const response = await h.request('/v1/managed-accounts/audit', undefined, await h.token(), 'GET');
+    expect(validateManagedAccountAuditResponse(await response.json()).ok).toBe(true);
+  } finally { await h.close(); }
+});
 
 it('self-managed accounts revoke before the remote call, widen only after it confirms, and fail closed on every claim', async () => {
   const identity = fakeIdentity();

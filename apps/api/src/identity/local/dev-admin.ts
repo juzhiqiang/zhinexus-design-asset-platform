@@ -52,6 +52,6 @@ export async function bootstrapDevelopment(db: Database, config: DevAdminConfig)
       VALUES ($1,$2,$3,$4,$5,'本地管理员',$6,true,true,false,true,'synced',$7,1,0,1)`,
     [id, issuer, subject, managedPlatformSubject(issuer, subject), username, ['reader', 'publisher', 'maintainer'], id]);
     await sql.query('INSERT INTO local_credentials(account_id,password_hash,must_change) VALUES ($1,$2,false)', [id, await hashPassword(config.password)]);
-    await sql.query('INSERT INTO audit_events(subject,event,target_id,data) VALUES ($1,$2,$3,$4)', ['deployment:local-development', 'MANAGED_ACCOUNT_CREATE', username, JSON.stringify({ administrator: true })]);
+    await sql.query('INSERT INTO audit_events(subject,event,target_id,data) VALUES ($1,$2,$3,$4)', ['deployment:local-development', 'MANAGED_ACCOUNT_CREATE', id, JSON.stringify({ username, result: 'passed', administrator: true })]);
   });
 }
