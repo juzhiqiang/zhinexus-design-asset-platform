@@ -72,6 +72,36 @@ it('uses the service validators for Web callbacks, OIDC clients and outbound net
   ]) expect(validateDeployment(template, { ...env, ...change }).length).toBeGreaterThan(0);
 });
 
+it('rejects login rules that cannot reach the initial issuer or authorize its administrator', async () => {
+  const { productionPreflight } = await import('../../scripts/production-preflight.js');
+  for (const change of [
+    { PLATFORM_ACCESS_OUTBOUND: JSON.stringify([{ hostname: 'unrelated.example.com', port: 443, networks: ['192.0.2.0/24'] }]) },
+    { PLATFORM_ACCESS_OUTBOUND: JSON.stringify([{ hostname: 'identity.example.com', port: 444, networks: ['192.0.2.0/24'] }]) },
+    { PLATFORM_ACCESS_ADMINISTRATORS: JSON.stringify([{ issuer: 'https://other.example.com/realm', subject: 'deployment-admin' }]) },
+  ]) {
+    const report = productionPreflight(template, { ...environment(), ...change });
+    expect(report.environment.status).toBe('failed');
+    expect(report.exitCode).toBe(1);
+  }
+});
+
+it('requires referenced Web client secrets to be explicitly injected into the API', async () => {
+  const { productionPreflight } = await import('../../scripts/production-preflight.js');
+  const env = environment();
+  env.PLATFORM_ACCESS_INITIAL_OIDC = JSON.stringify({ ...JSON.parse(env.PLATFORM_ACCESS_INITIAL_OIDC!), secretRef: 'WEB' });
+  const secret = 'private-web-client-secret';
+  for (const values of [env, { ...env, PLATFORM_OIDC_SECRET_WEB: secret }]) {
+    const report = productionPreflight(template, values);
+    expect(report.environment.status).toBe('failed');
+    expect(report.exitCode).toBe(1);
+    expect(JSON.stringify(report)).not.toContain(secret);
+  }
+  const injected = structuredClone(template);
+  injected.services.api.environment.PLATFORM_OIDC_SECRET_WEB = '${PLATFORM_OIDC_SECRET_WEB:?Inject Web client secret}';
+  expect(productionPreflight(injected, env).exitCode).toBe(2);
+  expect(productionPreflight(injected, { ...env, PLATFORM_OIDC_SECRET_WEB: secret }).exitCode).toBe(0);
+});
+
 it('requires exact HTTPS admin origins in production', () => {
   for (const origin of ['http://127.0.0.1:5177', 'https://admin.example.com/', 'https://admin.example.com/path', 'https://*.example.com', 'https://user:password@admin.example.com']) {
     expect(validateDeployment(template, { ...environment(), PLATFORM_ADMIN_ORIGIN: origin })).toContain('Invalid PLATFORM_ADMIN_ORIGIN HTTPS origin');

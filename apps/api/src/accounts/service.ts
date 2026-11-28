@@ -203,7 +203,8 @@ export class ManagedAccountsService {
   async auditTrail(context: { principal: Principal; requestId: string }): Promise<{ items: ManagedAuditEntry[] }> {
     await this.requireAdministrator(context);
     // Older deployment bootstraps stored a username as the target. Resolve only unique matches,
-    // without changing immutable history or reassigning a current account id.
+    // without changing immutable history or reassigning a current account id. Unresolved
+    // usernames stay in audit_events rather than violating the member UUID contract.
     const rows = (await this.db.query<{ at: Date; subject: string | null; event: string; target_id: string; data: Record<string, unknown>; request_id: string | null; bootstrap_username: string | null }>(
       `SELECT e.created_at AS at,e.subject,e.event,COALESCE(legacy.id,e.target_id) AS target_id,e.data,e.request_id,legacy.username AS bootstrap_username
        FROM audit_events e
@@ -211,7 +212,9 @@ export class ManagedAccountsService {
          ON legacy.username=e.target_id AND e.event='MANAGED_ACCOUNT_CREATE'
          AND e.subject IN ('deployment:local-development','deployment:self-managed-bootstrap','deployment:self-managed-bootstrap-local')
          AND NOT EXISTS (SELECT 1 FROM managed_accounts current_account WHERE current_account.id::text=e.target_id)
-       WHERE e.event LIKE 'MANAGED_ACCOUNT_%' ORDER BY e.id DESC LIMIT 200`)).rows;
+       WHERE e.event LIKE 'MANAGED_ACCOUNT_%'
+         AND (legacy.id IS NOT NULL OR e.target_id ~ '^[a-f0-9]{8}-[a-f0-9]{4}-[1-8][a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$')
+       ORDER BY e.id DESC LIMIT 200`)).rows;
     return { items: rows.map(row => ({
       at: row.at.toISOString(),
       actor: String(row.data['actor'] ?? row.subject ?? ''),

@@ -122,6 +122,31 @@ it('reads immutable legacy bootstrap audits using the uniquely matching director
   } finally { await h.close(); }
 });
 
+it('keeps unresolvable legacy audit history without returning invalid or misassigned member ids', async () => {
+  const h = await managedHarness(fakeIdentity());
+  try {
+    const accountId = (await h.db.query<{ id: string }>('SELECT id FROM managed_accounts WHERE subject=$1', ['intruder'])).rows[0]!.id;
+    const otherIssuer = 'https://other-issuer.example.com';
+    await h.db.query(
+      'INSERT INTO managed_accounts(id,issuer,subject,platform_subject,username,display_name,roles) VALUES ($1,$2,$3,$4,$5,$5,$6)',
+      [randomUUID(), otherIssuer, 'other-member', managedPlatformSubject(otherIssuer, 'other-member'), 'intruder', ['reader']]);
+    const records = [
+      { target_id: accountId, data: { username: 'intruder', administrator: true } },
+      { target_id: 'intruder', data: { administrator: true } },
+      { target_id: 'missing.member', data: { administrator: true } },
+    ];
+    for (const record of records) await h.db.query(
+      'INSERT INTO audit_events(subject,event,target_id,data) VALUES ($1,$2,$3,$4)',
+      ['deployment:local-development', 'MANAGED_ACCOUNT_CREATE', record.target_id, JSON.stringify(record.data)]);
+    const response = await h.request('/v1/managed-accounts/audit', undefined, await h.token(), 'GET');
+    const body = await response.json();
+    expect(response.status).toBe(200);
+    expect(validateManagedAccountAuditResponse(body).ok, JSON.stringify(body)).toBe(true);
+    expect(body.items).toEqual([expect.objectContaining({ accountId })]);
+    expect((await h.db.query('SELECT target_id,data FROM audit_events ORDER BY id')).rows).toEqual(records);
+  } finally { await h.close(); }
+});
+
 it('stores self-managed administrator bootstrap audits with the directory account id', async () => {
   const h = await managedHarness(fakeIdentity());
   try {

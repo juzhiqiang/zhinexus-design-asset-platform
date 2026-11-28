@@ -5,7 +5,7 @@ import { parse } from 'yaml';
 import { previewConfigFromEnv } from '@company/contracts/preview';
 import { retentionPolicy } from '../apps/api/dist/operations/retention.js';
 import { OidcVerifier } from '../apps/api/dist/auth/oidc.js';
-import { validateAccessOptions } from '../apps/api/dist/access/service.js';
+import { validateAccessOptions, type AccessOptions } from '../apps/api/dist/access/service.js';
 import { validateAccessConfig } from '@company/contracts';
 
 const pinned = (value: unknown) => typeof value==='string' && /^(?:[a-zA-Z0-9./:_-]+@)?sha256:[a-f0-9]{64}$/.test(value);
@@ -63,14 +63,21 @@ export function validateDeployment(input: unknown, env?: Record<string,string|un
     try {
       const initialOidc = validateAccessConfig('oidc', JSON.parse(env.PLATFORM_ACCESS_INITIAL_OIDC ?? ''));
       if (!initialOidc.ok) throw new Error();
-      const access = {
+      const access: AccessOptions = {
         apiOrigin: env.PLATFORM_API_ORIGIN ?? '',
         administrators: JSON.parse(env.PLATFORM_ACCESS_ADMINISTRATORS ?? ''),
         outbound: JSON.parse(env.PLATFORM_ACCESS_OUTBOUND ?? ''),
         initialOidc: initialOidc.value,
       };
       validateAccessOptions(access);
-      if (!access.outbound.length) throw new Error();
+      const issuer = new URL(initialOidc.value.issuer);
+      if (!access.administrators.some(admin => admin.issuer === initialOidc.value.issuer) ||
+          !access.outbound.some(rule => rule.hostname === issuer.hostname && rule.port === Number(issuer.port || 443))) throw new Error();
+      if (initialOidc.value.secretRef) {
+        const binding = config.services.api.environment?.['PLATFORM_OIDC_SECRET_' + initialOidc.value.secretRef];
+        const reference = typeof binding === 'string' ? /^\$\{([A-Z][A-Z0-9_]*):\?[^}]+\}$/.exec(binding) : null;
+        if (!reference || !env[reference[1]!]?.trim()) throw new Error();
+      }
     } catch { errors.push('Invalid Web login administrators, outbound rules or initial OIDC configuration'); }
     const databaseRoles: string[] = [];
     for (const key of ['PLATFORM_DATABASE_URL','PREVIEW_DATABASE_URL']) {

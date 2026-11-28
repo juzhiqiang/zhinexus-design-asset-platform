@@ -14,7 +14,9 @@ API 部署以下变量；JSON 只包含非密钥字段：
 - `PLATFORM_OIDC_SECRET_<引用名>`：Web 客户端密钥。页面只存 `secretRef`；不得把密钥填写到 JSON、报告或 Git。可选公司 CA 由 `PLATFORM_ACCESS_CA_FILE` 指向部署挂载的 PEM 信任文件。
 - API、网关共同配置 `PLATFORM_PREVIEW_DEPLOYMENT_ID`，用于核对实际网关。此标识公开且不作为身份凭证。
 
-生产模板已传递非密钥设置变量。CA 文件和 `PLATFORM_OIDC_SECRET_*` 按公司的挂载/密钥注入方式增加到 API 容器。画廊的 `NEXT_PUBLIC_PLATFORM_API_URL` 指向 API 外部入口，CORS 只允许部署登记的画廊。Web session Cookie 为 Secure/HttpOnly；写操作检查画廊 Origin。平台令牌不会写入正常网页登录的浏览器存储。
+生产预检还要求首次 issuer 对应至少一位部署管理员，出站规则包含该身份主机的精确主机名和端口。真实 Discovery 返回的其他端点、DNS/CIDR、TLS 和账号权限仍需在线验证。
+
+生产模板已传递非密钥设置变量。CA 文件和 `PLATFORM_OIDC_SECRET_*` 按公司的挂载/密钥注入方式增加到 API 容器。首次配置带 `secretRef` 时，供预检的最终 Compose 模板须在 API `environment` 显式声明对应变量的必填注入，例如 `PLATFORM_OIDC_SECRET_WEB: ${PLATFORM_OIDC_SECRET_WEB:?Inject Web client secret}`，并在私有环境提供非空值；仅设置宿主变量不会传入容器。没有 `secretRef` 的公开 PKCE 客户端无需此项。画廊的 `NEXT_PUBLIC_PLATFORM_API_URL` 指向 API 外部入口，CORS 只允许部署登记的画廊。Web session Cookie 为 Secure/HttpOnly；写操作检查画廊 Origin。平台令牌不会写入正常网页登录的浏览器存储。
 
 Web 回调必须为 `${PLATFORM_API_ORIGIN}/v1/auth/oidc/callback`。CLI 公开客户端配置 HTTP `127.0.0.1` 的高位回环端口与非根回调路径，两客户端必须不同。Discovery 必须支持 code 和 S256；签名算法限制 RS256/ES256。Web 回调验证 state、浏览器绑定、nonce、issuer、audience、客户端、真实签名与同一 subject，兑换后仅服务端保存会话。
 
