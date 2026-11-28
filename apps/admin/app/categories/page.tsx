@@ -5,10 +5,7 @@ import type { ComponentCategory } from '@company/contracts';
 import { getStoredSession, loadCompanySession, notifySessionExpired, platformApiOrigin, type UserSession } from '../lib/auth';
 import { CategoryApiError, createComponentCategory, listComponentCategories, updateComponentCategory } from '../lib/categories-client';
 import { ZnIcon } from '../lib/design/icons';
-import { COMMAND_MOTIFS, ZnCommandMotif } from '../lib/design/motifs';
 import { ServiceUnavailableState } from '../lib/design/ServiceUnavailableState';
-
-const MOTIF = COMMAND_MOTIFS[3]!;
 
 export default function CategoriesConsole() {
   const [session, setSession] = useState<UserSession | null>(() => getStoredSession());
@@ -20,8 +17,10 @@ export default function CategoriesConsole() {
   const [refresh, setRefresh] = useState(0);
   const [draft, setDraft] = useState({ id: '', name: '' });
   const [editing, setEditing] = useState<ComponentCategory | null>(null);
+  const [editor, setEditor] = useState<'create' | 'edit' | null>(null);
   const [error, setError] = useState<{ status?: number; message: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const dialogRef = useRef<HTMLDialogElement | null>(null);
   const requestGeneration = useRef(0);
   const scope = useRef<{ apiUrl: string; session: UserSession | null }>({ apiUrl: platformApiOrigin, session: getStoredSession() });
 
@@ -29,6 +28,8 @@ export default function CategoriesConsole() {
     requestGeneration.current++;
     setItems([]);
     setAllowed(false);
+    dialogRef.current?.close();
+    setEditor(null);
     setEditing(null);
     setDraft({ id: '', name: '' });
     setNotice(null);
@@ -76,7 +77,6 @@ export default function CategoriesConsole() {
         if (!current()) return;
         setItems(value.items);
         setAllowed(true);
-        setEditing((cur) => (cur ? value.items.find((item) => item.id === cur.id) ?? null : null));
       })
       .catch((failure) => {
         if (!current()) return;
@@ -135,231 +135,90 @@ export default function CategoriesConsole() {
   };
 
   const connection = { apiUrl, token: session?.token };
+  const openEditor = (item?: ComponentCategory) => {
+    setEditing(item ?? null);
+    setDraft({ id: item?.id ?? '', name: item?.name ?? '' });
+    setEditor(item ? 'edit' : 'create');
+    setError(null);
+    setNotice(null);
+    dialogRef.current?.showModal();
+  };
 
   return (
     <main>
-      <div className="zn-page-header access-heading">
+      <div className="zn-page-header">
         <div className="zn-header-copy">
-          <p className="eyebrow">04 / CATEGORY REGISTRY</p>
           <h1>组件分类</h1>
-          <p className="lead">维护发布时使用的分类。分类 ID 创建后保持不变，重命名与启停使用当前修订，历史发布记录保持原样。</p>
-          {session ? <p className="zn-hint">当前身份：{session.subject} · 管理权限由 API 实际校验</p> : null}
+          <p className="lead">维护上传发布时可选的分类。停用后不再用于新发布，历史记录保留。</p>
         </div>
-        <ZnCommandMotif motif={MOTIF} className="zn-motif" />
         <div className="zn-header-actions">
-          <button type="button" className="filter-btn" disabled={busy} onClick={() => setRefresh((v) => v + 1)}>
-            <ZnIcon name="refresh-cw" size={15} color="var(--zn-muted)" />
-            刷新列表
+          <button type="button" className="zn-btn" disabled={busy} onClick={() => setRefresh((value) => value + 1)}>
+            <ZnIcon name="refresh-cw" size={15} color="currentColor" />刷新列表
           </button>
+          <button type="button" className="zn-btn zn-btn-primary" disabled={!allowed || busy} onClick={() => openEditor()}>新建分类</button>
         </div>
       </div>
-
-      {error?.status === 503 ? (
-        <ServiceUnavailableState status={503} message={error.message} onRetry={() => setRefresh((v) => v + 1)} />
+      {error?.status === 503 && !editor ? (
+        <ServiceUnavailableState status={503} message={error.message} onRetry={() => setRefresh((value) => value + 1)} />
       ) : (
         <>
-          {error ? <p className="access-error" role="alert">{error.message}</p> : null}
+          {error && !editor ? <p className="access-error" role="alert">{error.message}</p> : null}
           {notice ? <p className="access-message" role="status">{notice}</p> : null}
-
           <div className="zn-metrics">
-            <div className="zn-metric">
-              <span className="zn-metric-rail" />
-              <span className="zn-metric-copy">
-                <span className="zn-metric-label">分类总数</span>
-                <span className="zn-metric-value">{metrics.total}</span>
-                <span className="zn-hint">含停用分类</span>
-              </span>
-            </div>
-            <div className="zn-metric">
-              <span className="zn-metric-rail" />
-              <span className="zn-metric-copy">
-                <span className="zn-metric-label">启用中</span>
-                <span className="zn-metric-value">{metrics.enabled}</span>
-                <span className="zn-hint">发布可选</span>
-              </span>
-            </div>
-            <div className="zn-metric">
-              <span className="zn-metric-rail zn-metric-rail-gold" />
-              <span className="zn-metric-copy">
-                <span className="zn-metric-label">已停用</span>
-                <span className="zn-metric-value">{metrics.disabled}</span>
-                <span className="zn-hint">历史兼容保留</span>
-              </span>
-            </div>
-          </div>
-
-          <section className="zn-card" aria-label="创建分类">
-            <div className="zn-card-head">
-              <div>
-                <h2 className="zn-card-title">创建分类</h2>
-                <p className="zn-card-subtitle">ID 使用字母、数字、点、下划线或连字符，以字母或数字开头；名称最多 128 字符。</p>
+            {[['分类总数', metrics.total, '含停用分类'], ['启用中', metrics.enabled, '发布可选'], ['已停用', metrics.disabled, '保留历史记录']].map(([label, value, hint]) => (
+              <div className="zn-metric" key={label}>
+                <span className="zn-metric-rail" />
+                <span className="zn-metric-copy"><span className="zn-metric-label">{label}</span><span className="zn-metric-value">{allowed ? value : '—'}</span><span className="zn-hint">{hint}</span></span>
               </div>
-            </div>
-            <form
-              className="zn-field-row"
-              style={{ alignItems: 'flex-end' }}
-              onSubmit={(event) => {
-                event.preventDefault();
-                void act(
-                  () => createComponentCategory(connection, { id: draft.id.trim(), name: draft.name.trim() }),
-                  '分类已创建。',
-                ).then((success) => {
-                  if (success) setDraft({ id: '', name: '' });
-                });
-              }}
-            >
-              <label className="zn-field">
-                <span className="zn-field-label">分类 ID</span>
-                <input
-                  className="zn-input zn-input-mono"
-                  required
-                  maxLength={128}
-                  value={draft.id}
-                  disabled={!allowed || busy}
-                  placeholder="例如 charts"
-                  onChange={(event) => setDraft({ ...draft, id: event.target.value })}
-                />
-              </label>
-              <label className="zn-field">
-                <span className="zn-field-label">分类名称</span>
-                <input
-                  className="zn-input"
-                  required
-                  maxLength={128}
-                  value={draft.name}
-                  disabled={!allowed || busy}
-                  placeholder="例如 基础图表"
-                  onChange={(event) => setDraft({ ...draft, name: event.target.value })}
-                />
-              </label>
-              <button
-                type="submit"
-                className="filter-btn active"
-                style={{ height: 40 }}
-                disabled={!allowed || busy || !draft.id.trim() || !draft.name.trim()}
-              >
-                创建分类
-              </button>
-            </form>
-          </section>
-
+            ))}
+          </div>
           <section className="zn-card" aria-label="分类列表">
-            <div className="zn-table-scroll">
+            <div className="zn-table-scroll" role="region" aria-label="组件分类表" tabIndex={0}>
               <table className="zn-table">
-                <thead>
-                  <tr>
-                    <th>分类 ID</th>
-                    <th>名称</th>
-                    <th>状态</th>
-                    <th>修订</th>
-                    <th>操作</th>
-                  </tr>
-                </thead>
+                <thead><tr><th scope="col">分类 ID</th><th scope="col">名称</th><th scope="col">状态</th><th scope="col">修订</th><th scope="col">操作</th></tr></thead>
                 <tbody>
                   {items.map((item) => (
                     <tr key={item.id}>
-                      <td className="zn-table-cell-strong zn-table-cell-mono">{item.id}</td>
+                      <th scope="row" className="zn-table-cell-strong zn-table-cell-mono">{item.id}</th>
                       <td>{item.name}</td>
-                      <td>
-                        <span className={`zn-badge ${item.enabled ? 'zn-badge-success' : 'zn-badge-warning'}`}>
-                          <span className="zn-badge-dot" />
-                          {item.enabled ? '已启用' : '已停用'}
-                        </span>
-                      </td>
+                      <td><span className={`zn-badge ${item.enabled ? 'zn-badge-success' : 'zn-badge-warning'}`}><span className="zn-badge-dot" />{item.enabled ? '已启用' : '已停用'}</span></td>
                       <td className="zn-table-cell-mono">{item.revision}</td>
-                      <td>
-                        <div className="zn-row" style={{ gap: 8 }}>
-                          <button
-                            type="button"
-                            className="filter-btn"
-                            disabled={!allowed || busy}
-                            onClick={() => {
-                              setEditing(item);
-                              setNotice(null);
-                            }}
-                          >
-                            编辑
-                          </button>
-                          <button
-                            type="button"
-                            className="filter-btn"
-                            disabled={!allowed || busy}
-                            onClick={() =>
-                              void act(
-                                () =>
-                                  updateComponentCategory(connection, item.id, {
-                                    name: item.name,
-                                    enabled: !item.enabled,
-                                    expectedRevision: item.revision,
-                                  }),
-                                item.enabled ? '分类已停用，不再提供新的发布选择。' : '分类已启用。',
-                              )
-                            }
-                          >
-                            {item.enabled ? '停用' : '启用'}
-                          </button>
-                        </div>
-                      </td>
+                      <td><div className="zn-row">
+                        <button type="button" className="zn-btn" disabled={!allowed || busy} onClick={() => openEditor(item)}>编辑</button>
+                        <button type="button" className="zn-btn" disabled={!allowed || busy} onClick={() => void act(
+                          () => updateComponentCategory(connection, item.id, { name: item.name, enabled: !item.enabled, expectedRevision: item.revision }),
+                          item.enabled ? '分类已停用，不再提供新的发布选择。' : '分类已启用。',
+                        )}>{item.enabled ? '停用' : '启用'}</button>
+                      </div></td>
                     </tr>
                   ))}
-                  {!items.length && (
-                    <tr>
-                      <td colSpan={5}>
-                        {loading ? '正在读取分类…' : allowed ? '暂无分类' : '尚未取得分类管理权限。'}
-                      </td>
-                    </tr>
-                  )}
+                  {!items.length ? <tr><td colSpan={5}>{loading ? '正在读取分类…' : allowed ? '暂无分类，点击“新建分类”开始。' : '尚未取得分类管理权限。'}</td></tr> : null}
                 </tbody>
               </table>
             </div>
           </section>
-
-          {editing && allowed ? (
-            <section className="zn-card-raised" aria-label="编辑分类">
-              <div className="zn-card-head">
-                <div>
-                  <h2 className="zn-card-title">编辑分类 <code>{editing.id}</code></h2>
-                  <p className="zn-card-subtitle">稳定 ID：{editing.id} · 当前修订：{editing.revision}</p>
-                </div>
-              </div>
-              <form
-                className="zn-field-row"
-                style={{ alignItems: 'flex-end' }}
-                onSubmit={(event) => {
-                  event.preventDefault();
-                  void act(
-                    () =>
-                      updateComponentCategory(connection, editing.id, {
-                        name: editing.name.trim(),
-                        enabled: editing.enabled,
-                        expectedRevision: editing.revision,
-                      }),
-                    '分类已保存。',
-                  );
-                }}
-              >
-                <label className="zn-field">
-                  <span className="zn-field-label">编辑分类名称</span>
-                  <input
-                    className="zn-input"
-                    required
-                    maxLength={128}
-                    value={editing.name}
-                    disabled={busy}
-                    onChange={(event) => setEditing({ ...editing, name: event.target.value })}
-                  />
-                </label>
-                <button type="submit" className="filter-btn active" style={{ height: 40 }} disabled={busy || !editing.name.trim()}>
-                  保存分类
-                </button>
-                <button type="button" className="filter-btn" style={{ height: 40 }} disabled={busy} onClick={() => setEditing(null)}>
-                  取消编辑
-                </button>
-              </form>
-            </section>
-          ) : null}
         </>
       )}
+      <dialog ref={dialogRef} className="zn-dialog" aria-labelledby="category-editor-title" onCancel={(event) => { if (mutating) event.preventDefault(); }} onClose={() => { setEditor(null); setEditing(null); setDraft({ id: '', name: '' }); setError(null); }}>
+        <div className="zn-dialog-head"><div><h2 id="category-editor-title" className="zn-card-title">{editor === 'edit' ? '编辑分类' : '新建分类'}</h2><p className="zn-card-subtitle">分类 ID 创建后不可更改。</p></div></div>
+        <form className="zn-stack" onSubmit={async (event) => {
+          event.preventDefault();
+          if (!allowed || busy || !editor) return;
+          const success = await act(
+            () => editor === 'edit' && editing
+              ? updateComponentCategory(connection, editing.id, { name: draft.name.trim(), enabled: editing.enabled, expectedRevision: editing.revision })
+              : createComponentCategory(connection, { id: draft.id.trim(), name: draft.name.trim() }),
+            editor === 'edit' ? '分类已保存。' : '分类已创建。',
+          );
+          if (success) dialogRef.current?.close();
+        }}>
+          {error ? <p className="access-error" role="alert">{error.message}</p> : null}
+          <label className="zn-field" htmlFor="category-id"><span className="zn-field-label">分类 ID</span><input id="category-id" className="zn-input zn-input-mono" required maxLength={128} pattern="[A-Za-z0-9][A-Za-z0-9._-]*" value={draft.id} disabled={editor === 'edit' || mutating} placeholder="例如 charts" onChange={(event) => setDraft({ ...draft, id: event.target.value })} /><span className="zn-hint">使用字母、数字、点、下划线或连字符，以字母或数字开头。</span></label>
+          <label className="zn-field" htmlFor="category-name"><span className="zn-field-label">分类名称</span><input id="category-name" className="zn-input" autoFocus required maxLength={128} value={draft.name} disabled={mutating} placeholder="例如 基础图表" onChange={(event) => setDraft({ ...draft, name: event.target.value })} /></label>
+          {editing ? <p className="zn-hint">当前修订：{editing.revision}</p> : null}
+          <div className="zn-dialog-actions"><button type="button" className="zn-btn" disabled={mutating} onClick={() => dialogRef.current?.close()}>取消</button><button type="submit" className="zn-btn zn-btn-primary" disabled={!allowed || busy || !draft.id.trim() || !draft.name.trim()}>{mutating ? '正在保存…' : '保存分类'}</button></div>
+        </form>
+      </dialog>
     </main>
   );
 }

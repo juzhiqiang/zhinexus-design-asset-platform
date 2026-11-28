@@ -103,7 +103,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </>
         )}
       </section>
-      <p className="zn-login-footnote">支持本地管理员账号密码与企业 OIDC PKCE 统一认证</p>
+      <p className="zn-login-footnote">使用管理员账号或企业统一登录进入后台</p>
     </main>
   );
 }
