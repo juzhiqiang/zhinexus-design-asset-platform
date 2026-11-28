@@ -262,14 +262,13 @@ body {
   background-attachment: fixed;
   color: var(--ap-text);
   font-family: var(--ap-font-sans);
-  font-size: 13.5px;
+  font-size: 14px;
   line-height: 1.5;
   font-optical-sizing: auto;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
 }
 
 ::selection {
@@ -339,8 +338,8 @@ kbd {
   position: sticky;
   top: 0;
   z-index: 30;
-  flex: 0 0 244px;
-  width: 244px;
+  flex: 0 0 224px;
+  width: 224px;
   height: 100vh;
   overflow-y: auto;
   padding: 20px 14px 16px;
@@ -411,6 +410,12 @@ kbd {
   flex-direction: column;
   gap: 2px;
 }
+
+.zn-nav-group { display: grid; gap: 2px; margin-block-end: 8px; }
+.zn-nav-toggle { display: none; }
+.zn-skip-link { position: fixed; inset: 8px auto auto 8px; z-index: 100; padding: 8px 16px; background: var(--ap-surface-solid); transform: translateY(-160%); }
+.zn-skip-link:focus { transform: none; }
+.zn-health-time { padding-inline: 10px; font-size: 11px; }
 
 .zn-nav-item {
   display: flex;
@@ -566,8 +571,8 @@ kbd {
   align-items: center;
   justify-content: space-between;
   gap: 16px;
-  height: 56px;
-  padding: 0 32px;
+  min-height: 56px;
+  padding: 10px 24px;
   background: var(--ap-topbar-bg);
   backdrop-filter: blur(24px) saturate(190%);
   -webkit-backdrop-filter: blur(24px) saturate(190%);
@@ -579,6 +584,8 @@ kbd {
   align-items: center;
   gap: 6px;
   min-width: 0;
+  flex: 0 0 auto;
+  white-space: nowrap;
 }
 
 .zn-topbar-section {
@@ -603,6 +610,7 @@ kbd {
   display: flex;
   align-items: center;
   gap: 12px;
+  min-width: 0;
 }
 
 .zn-quick-search {
@@ -610,6 +618,7 @@ kbd {
   align-items: center;
   gap: 8px;
   width: 236px;
+  min-width: 160px;
   height: 34px;
   padding: 0 12px;
   border-radius: 999px;
@@ -659,9 +668,17 @@ kbd {
   border-radius: 5px;
   background: var(--ap-surface-solid);
   border: 1px solid var(--ap-border);
+  white-space: nowrap;
 }
 
+.zn-search-submit { display: grid; place-items: center; flex: 0 0 24px; min-height: 24px; padding: 0; border: 0; color: var(--ap-text-secondary); background: transparent; cursor: pointer; }
+.zn-account-trigger { display: flex; align-items: center; gap: 8px; min-height: 34px; border: 0; background: transparent; color: var(--ap-text); cursor: pointer; white-space: nowrap; }
+.zn-account-options { position: absolute; inset: calc(100% + 8px) 0 auto auto; width: min(280px, calc(100vw - 32px)); padding: 12px; border: 1px solid var(--ap-border); border-radius: 12px; background: var(--ap-surface-solid); box-shadow: var(--ap-shadow-raised); }
+.zn-account-options .zn-btn { width: 100%; justify-content: flex-start; margin-block-start: 8px; }
+.zn-account-subject { overflow-wrap: anywhere; font-size: 13px; color: var(--ap-text-secondary); padding: 4px; }
+
 .zn-topbar-user {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 8px;
@@ -705,15 +722,16 @@ kbd {
   flex: 1 1 auto;
   min-width: 0;
   width: 100%;
-  max-width: 1280px;
+  max-width: 1600px;
   margin: 0 auto;
   display: flex;
   flex-direction: column;
   gap: 24px;
-  padding: 32px 36px 56px;
+  padding: 24px 24px 48px;
 }
 
 .zn-content > main {
+  min-width: 0;
   display: flex;
   flex-direction: column;
   gap: 24px;
@@ -731,8 +749,8 @@ kbd {
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
   border: 1px solid var(--ap-border);
-  border-radius: 18px;
-  padding: 22px 24px;
+  border-radius: 12px;
+  padding: 20px;
   box-shadow: var(--ap-shadow-card);
 }
 
@@ -778,7 +796,7 @@ kbd {
 .zn-page-title,
 .access-heading h1,
 .access-panel h1 {
-  font-size: 32px;
+  font-size: 28px;
   font-weight: 700;
   line-height: 1.12;
   letter-spacing: -0.03em;
@@ -1065,8 +1083,8 @@ textarea.zn-input,
 .zn-metrics,
 .status-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 12px;
 }
 
 .zn-metric,
@@ -1076,8 +1094,8 @@ textarea.zn-input,
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 20px 22px;
-  border-radius: 18px;
+  padding: 14px 16px;
+  border-radius: 12px;
   background: var(--ap-surface);
   backdrop-filter: blur(20px) saturate(160%);
   -webkit-backdrop-filter: blur(20px) saturate(160%);
@@ -1119,7 +1137,7 @@ textarea.zn-input,
 
 .zn-metric-value,
 .status-card .value {
-  font-size: 32px;
+  font-size: 26px;
   font-weight: 700;
   line-height: 1.08;
   letter-spacing: -0.035em;
@@ -1209,7 +1227,9 @@ textarea.zn-input,
 
 .zn-table-scroll,
 .candidate-table {
-  overflow-x: auto;
+  overflow: auto;
+  max-inline-size: 100%;
+  max-block-size: 70vh;
   border-radius: 12px;
   border: 1px solid var(--ap-border);
   background: var(--ap-surface-solid);
@@ -1242,9 +1262,14 @@ textarea.zn-input,
 .candidate-table table,
 .access-audit table {
   width: 100%;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0;
   font-size: 13px;
 }
+
+.zn-table { min-inline-size: 600px; }
+.zn-table th { z-index: 1; }
+.zn-table-scroll:focus-visible, .candidate-table:focus-visible { outline: 2px solid var(--ap-accent); outline-offset: 3px; }
 
 .spec-table {
   min-width: 720px;
@@ -1319,9 +1344,14 @@ textarea.zn-input,
   border-radius: 11px;
   background: var(--ap-fill-subtle);
   align-self: flex-start;
+  max-inline-size: 100%;
+  overflow-x: auto;
+  flex-wrap: nowrap;
 }
 
 .zn-tab {
+  position: relative;
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   gap: 7px;
@@ -1338,6 +1368,9 @@ textarea.zn-input,
   box-shadow: none;
   transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
+
+.zn-tab[aria-selected='true']::after { content: ''; position: absolute; inset: auto 10px 0; border-block-end: 2px solid currentColor; }
+[role='tabpanel'][hidden] { display: none; }
 
 .zn-tab[aria-selected='true'] {
   background: var(--ap-surface-solid);
@@ -2003,6 +2036,20 @@ textarea.zn-input,
   align-items: start;
 }
 
+.zn-settings-workspace { grid-template-columns: minmax(300px, 0.85fr) minmax(0, 1.4fr); }
+.zn-settings-workspace > *, .zn-access-workspace > * { min-inline-size: 0; }
+.zn-change-summary { padding: 12px 16px; border-radius: 8px; background: var(--ap-fill-subtle); overflow-wrap: anywhere; }
+.zn-change-summary ul { margin: 8px 0 0; padding-inline-start: 20px; }
+.zn-access-workspace { display: grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap: 20px; align-items: start; }
+.access-effective { border-inline-start: 3px solid var(--ap-accent); }
+.access-workflow { position: sticky; top: 72px; z-index: 5; background: var(--ap-surface-solid); }
+.access-field-group { display: grid; gap: 16px; min-inline-size: 0; margin: 0; padding: 18px; border: 1px solid var(--ap-border); border-radius: 10px; }
+.access-field-group legend { padding-inline: 6px; font-weight: 600; }
+.access-secondary { padding: 16px 20px; border: 1px solid var(--ap-border); border-radius: 12px; background: var(--ap-surface); }
+.access-secondary > summary { cursor: pointer; font-weight: 600; }
+.access-secondary[open] > summary { margin-block-end: 16px; }
+details > summary:focus-visible { outline: 2px solid var(--ap-accent); outline-offset: 4px; border-radius: 3px; }
+
 .zn-member-list {
   display: flex;
   flex-direction: column;
@@ -2308,6 +2355,7 @@ textarea.zn-input,
   gap: 12px;
   padding-top: 14px;
   border-top: 1px solid var(--ap-border);
+  flex-wrap: wrap;
 }
 
 .zn-security-box {
@@ -2382,7 +2430,7 @@ dialog.zn-dialog::backdrop {
 }
 
 @media (max-width: 1180px) {
-  .zn-users-workspace {
+  .zn-users-workspace, .zn-settings-workspace, .zn-access-workspace {
     grid-template-columns: minmax(0, 1fr);
   }
   .zn-inspector {
@@ -2412,36 +2460,22 @@ dialog.zn-dialog::backdrop {
   }
 }
 
-@media (max-width: 960px) {
-  .zn-shell {
-    flex-direction: column;
-  }
-
+@media (max-width: 1023px) {
+  .zn-nav-toggle { display: inline-flex; }
   .zn-sidebar {
-    position: static;
-    flex: 0 0 auto;
-    width: 100%;
-    height: auto;
-    border-right: 0;
-    border-bottom: 1px solid var(--ap-border);
-    padding: 12px 16px;
-  }
-
-  .zn-sidebar-spacer,
-  .zn-sidebar-footer {
     display: none;
+    position: fixed;
+    inset: 56px auto 0 0;
+    width: min(280px, calc(100vw - 48px));
+    height: calc(100dvh - 56px);
+    padding: 16px;
+    background: var(--ap-surface-solid);
+    box-shadow: var(--ap-shadow-raised);
   }
-
-  .zn-nav {
-    flex-direction: row;
-    overflow-x: auto;
-    padding-bottom: 2px;
-  }
-
-  .zn-nav-item {
-    flex: 0 0 auto;
-  }
-
+  .zn-sidebar[data-open='true'] { display: flex; }
+  .zn-topbar { justify-content: flex-start; padding-inline: 16px; gap: 12px; }
+  .zn-topbar-actions { margin-inline-start: auto; }
+  .zn-topbar-section, .zn-topbar-divider { display: none; }
   .zn-content {
     padding: 20px 16px 36px;
   }
@@ -2452,26 +2486,39 @@ dialog.zn-dialog::backdrop {
     height: auto;
     min-height: 56px;
     padding: 10px 14px;
-    flex-wrap: wrap;
+    display: grid;
+    grid-template-columns: auto 1fr;
     gap: 10px;
   }
 
   .zn-topbar-actions {
+    display: contents;
     width: 100%;
     min-width: 0;
   }
 
   .zn-topbar-user {
-    min-width: 0;
-    flex: 1;
-    flex-wrap: wrap;
+    position: absolute;
+    top: 10px;
+    right: 14px;
   }
-
+  .zn-topbar-context { padding-inline-end: 88px; }
   .zn-quick-search {
-    width: 40px;
-    padding: 0 10px;
+    grid-column: 1 / -1;
+    width: 100%;
+    min-width: 0;
+    height: 36px;
+    padding: 0 12px;
   }
-
+  .zn-quick-search-input { width: 100%; min-inline-size: 100px; }
+  .access-workflow { position: static; }
+  .access-field-group { padding: 12px; }
+  .zn-dialog-actions { flex-wrap: wrap; }
+  .zn-account-label { display: none; }
+  .zn-sidebar { inset-block-start: 102px; height: calc(100dvh - 102px); }
+  .zn-metrics, .status-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .zn-metric, .status-card { padding: 12px; }
+  .zn-panel, .zn-card, .zn-card-raised, .access-panel { padding: 16px; }
   .zn-quick-search kbd {
     display: none;
   }

@@ -14,7 +14,7 @@ export function nextTabIndex(key: string, index: number, count: number): number 
 export function TabList<T extends string>({ id, label, value, onChange, tabs }: { id: string; label: string; value: T; onChange: (value: T) => void; tabs: readonly { value: T; label: string }[] }) {
   return <div className="zn-tabs" role="tablist" aria-label={label}>
     {tabs.map((tab, index) => <button
-      key={tab.value} type="button" role="tab" id={`${id}-tab-${tab.value}`}
+      key={tab.value} className="zn-tab" type="button" role="tab" id={`${id}-tab-${tab.value}`}
       aria-selected={value === tab.value} tabIndex={value === tab.value ? 0 : -1}
       onClick={() => onChange(tab.value)}
       onKeyDown={(event) => {
