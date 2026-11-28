@@ -13,6 +13,7 @@ import type {
 } from '@company/contracts';
 import {
   acceptVisualBaseline,
+  AssetApiError,
   deprecateVariantRelease,
   getVariantCompatibility,
   getVariantComponentApi,
@@ -26,10 +27,11 @@ import {
   type CompatibilityItem,
 } from '../lib/assets-client';
 import {
+  CategoryApiError,
   readComponentReleaseHistory,
   updateComponentVisibility,
 } from '../lib/categories-client';
-import { getStoredSession, platformApiOrigin, SESSION_EXPIRED_EVENT } from '../lib/auth';
+import { getStoredSession, platformApiOrigin, notifySessionExpired, SESSION_EXPIRED_EVENT } from '../lib/auth';
 import { ZnIcon } from '../lib/design/icons';
 
 type VariantDetail = ApiMessages['variantReleaseResponse'];
@@ -102,10 +104,53 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
 
   useEffect(() => () => revokeShotUrls(), [revokeShotUrls]);
 
+  const clearPrivateData = useCallback(() => {
+    requestRef.current++;
+    previewRequestRef.current++;
+    setDetail(null);
+    setCompat([]);
+    setReports([]);
+    setDocsText(null);
+    setComponentApi(null);
+    setHistoryItems([]);
+    setDetailLoading(false);
+    setMutating(false);
+    setBaselineOpen(false);
+    setBaselineShotId('');
+    setBaselineReason('');
+    setVisibilityReason('');
+    setDeprecateReason('');
+    setProbeJsonText('');
+    setProbeReason('');
+    setPreviewLoading(false);
+    setPreviewGrant(null);
+    setPreviewError(null);
+    setActionNotice(null);
+    setActionError(null);
+    revokeShotUrls();
+  }, [revokeShotUrls]);
+
+  const handleAccessError = useCallback((error: unknown, scope: 'read' | 'write') => {
+    if (!(error instanceof AssetApiError || error instanceof CategoryApiError)) return false;
+    if (error.status === 401) {
+      clearPrivateData();
+      setSessionExpired(true);
+      notifySessionExpired();
+      return true;
+    }
+    if (error.status === 403 && scope === 'read') {
+      clearPrivateData();
+      setActionError('当前账号已无权读取该资产，请返回列表。');
+      return true;
+    }
+    return false;
+  }, [clearPrivateData]);
+
   const loadDetail = useCallback(
     async (releaseId: string, preserveNotice = false) => {
       const request = ++requestRef.current;
       previewRequestRef.current++;
+      setPreviewLoading(false);
       setDetail(null);
       setCompat([]);
       setReports([]);
@@ -118,11 +163,15 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
       revokeShotUrls();
       if (!preserveNotice) setActionNotice(null);
       setActionError(null);
+      const optionalRead = <T,>(promise: Promise<T>, fallback: T): Promise<T> => promise.catch((err: unknown) => {
+        if (request === requestRef.current && handleAccessError(err, 'read')) throw err;
+        return fallback;
+      });
       try {
         const [rel, comp, rep] = await Promise.all([
           getVariantReleaseDetail(releaseId),
-          getVariantCompatibility(releaseId).catch(() => ({ variantReleaseId: releaseId, items: [] })),
-          getVariantReports(releaseId).catch(() => [] as CheckReportV1[]),
+          optionalRead(getVariantCompatibility(releaseId), { variantReleaseId: releaseId, items: [] }),
+          optionalRead(getVariantReports(releaseId), [] as CheckReportV1[]),
         ]);
         if (request !== requestRef.current) return;
         setDetail(rel);
@@ -133,12 +182,11 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
 
         const session = getStoredSession();
         const [docs, apiSpec, history] = await Promise.all([
-          rel.variant.docs?.path ? getVariantDocsText(releaseId, rel.variant.docs.path).catch(() => null) : Promise.resolve(null),
-          rel.variant.api?.path ? getVariantComponentApi(releaseId, rel.variant.api.path).catch(() => null) : Promise.resolve(null),
+          rel.variant.docs?.path ? optionalRead(getVariantDocsText(releaseId, rel.variant.docs.path), null) : Promise.resolve(null),
+          rel.variant.api?.path ? optionalRead(getVariantComponentApi(releaseId, rel.variant.api.path), null) : Promise.resolve(null),
           session
-            ? readComponentReleaseHistory({ apiUrl: platformApiOrigin, token: session.token }, rel.variant.componentId)
-                .then((h) => h.items)
-                .catch(() => [] as ComponentReleaseHistoryItem[])
+            ? optionalRead(readComponentReleaseHistory({ apiUrl: platformApiOrigin, token: session.token }, rel.variant.componentId)
+                .then((h) => h.items), [] as ComponentReleaseHistoryItem[])
             : Promise.resolve([] as ComponentReleaseHistoryItem[]),
         ]);
         if (request !== requestRef.current) return;
@@ -146,7 +194,7 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
         setComponentApi(apiSpec);
         setHistoryItems(history);
       } catch (err) {
-        if (request !== requestRef.current) return;
+        if (request !== requestRef.current || handleAccessError(err, 'read')) return;
         setDetail(null);
         setCompat([]);
         setReports([]);
@@ -158,7 +206,7 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
         if (request === requestRef.current) setDetailLoading(false);
       }
     },
-    [revokeShotUrls],
+    [revokeShotUrls, handleAccessError],
   );
 
   // 切换到「预览与截图」分区时按需加载受保护截图 Blob
@@ -167,6 +215,7 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
     const shots = detail.variant.screenshots ?? [];
     if (!shots.length) return;
     const controller = new AbortController();
+    const request = requestRef.current;
     let active = true;
     void Promise.all(
       shots.map(async (shot) => {
@@ -174,12 +223,13 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
         try {
           const url = await getVariantScreenshotBlobUrl(detail.variantReleaseId, shot.image.path, controller.signal);
           return [shot.id, url] as const;
-        } catch {
+        } catch (err) {
+          if (active && request === requestRef.current) handleAccessError(err, 'read');
           return null;
         }
       }),
     ).then((pairs) => {
-      if (!active) {
+      if (!active || request !== requestRef.current) {
         for (const pair of pairs) if (pair) URL.revokeObjectURL(pair[1]);
         return;
       }
@@ -197,7 +247,7 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
       controller.abort();
       revokeShotUrls();
     };
-  }, [inspectorTab, baselineOpen, detail, revokeShotUrls]);
+  }, [inspectorTab, baselineOpen, detail, revokeShotUrls, handleAccessError]);
 
   useEffect(() => {
     void loadDetail(releaseId);
@@ -206,24 +256,12 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
 
   useEffect(() => {
     const clear = () => {
-      requestRef.current++;
-      previewRequestRef.current++;
+      clearPrivateData();
       setSessionExpired(true);
-      setDetail(null);
-      setCompat([]);
-      setReports([]);
-      setDocsText(null);
-      setComponentApi(null);
-      setHistoryItems([]);
-      setPreviewGrant(null);
-      setPreviewError(null);
-      setActionNotice(null);
-      setActionError(null);
-      revokeShotUrls();
     };
     window.addEventListener(SESSION_EXPIRED_EVENT, clear);
     return () => window.removeEventListener(SESSION_EXPIRED_EVENT, clear);
-  }, [revokeShotUrls]);
+  }, [clearPrivateData]);
 
   const autoShots = detail?.variant.screenshots.filter((s) => s.source === 'local-automatic') ?? [];
   const selectedBaselineShot = autoShots.find((s) => s.id === baselineShotId) ?? autoShots[0];
@@ -243,7 +281,7 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
       const grant = await requestAdminPreviewGrant(detail.variantReleaseId);
       if (request === previewRequestRef.current) setPreviewGrant(grant);
     } catch (err) {
-      if (request !== previewRequestRef.current) return;
+      if (request !== previewRequestRef.current || handleAccessError(err, 'read')) return;
       setPreviewGrant(null);
       setPreviewError(err instanceof Error ? err.message : '申请短期预览授权失败。');
     } finally {
@@ -282,7 +320,7 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
       setActionNotice(nextPublic ? '组件已设为公开（画廊公开目录可见）。' : '组件已收回为内部私有（仅受授权账号可读）。');
       await loadDetail(detail.variantReleaseId, true);
     } catch (err) {
-      if (request !== requestRef.current) return;
+      if (request !== requestRef.current || handleAccessError(err, 'write')) return;
       setActionError(err instanceof Error ? err.message : '切换组件可见性失败。');
     } finally {
       setMutating(false);
@@ -303,7 +341,7 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
       setActionNotice('该版本已标记为废弃（DEPRECATED），已发布产物保持不可变。');
       await loadDetail(detail.variantReleaseId, true);
     } catch (err) {
-      if (request !== requestRef.current) return;
+      if (request !== requestRef.current || handleAccessError(err, 'write')) return;
       setActionError(err instanceof Error ? err.message : '废弃版本失败。');
     } finally {
       setMutating(false);
@@ -335,7 +373,7 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
       );
       await loadDetail(detail.variantReleaseId, true);
     } catch (err) {
-      if (request !== requestRef.current) return;
+      if (request !== requestRef.current || handleAccessError(err, 'write')) return;
       setActionError(err instanceof Error ? err.message : '确认视觉基线失败。');
     } finally {
       setMutating(false);
@@ -374,7 +412,7 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
       setActionNotice(`ECharts ${created.echartsVersion} 兼容实测证据已验收登记（${created.compatibilityId}）。`);
       await loadDetail(detail.variantReleaseId, true);
     } catch (err) {
-      if (request !== requestRef.current) return;
+      if (request !== requestRef.current || handleAccessError(err, 'write')) return;
       setActionError(err instanceof Error ? err.message : '登记兼容实测证据失败。');
     } finally {
       setMutating(false);
