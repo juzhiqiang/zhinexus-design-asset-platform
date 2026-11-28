@@ -168,7 +168,7 @@ pnpm test:browser
 | `pnpm test:platform` | 自建隔离三存储，验证上传、发布与恢复；需要 Docker 与本机锁定镜像 |
 | `pnpm rehearse:backup` / `pnpm rehearse:recovery` | 备份恢复与发布中断恢复演练 |
 | `pnpm infra:self-managed:up` / `:stop` / `:credentials` | 启停自管账号栈并查看凭证目录位置 |
-| `pnpm preflight:production` | 离线部署模板预检；输出不代表生产可用 |
+| `pnpm preflight:production` | 离线部署模板预检；公司 OIDC 模板必填管理员、出站规则与首次网页登录 JSON，输出不代表生产可用 |
 
 `build`、`typecheck` 使用本地缓存，画廊和管理端构建输出不进入 Turbo 缓存；测试、消费者安装、截图、发布和基线更新同样不进入 Turbo 缓存。平台测试与浏览器测试应顺序执行，避免重建产物相互影响。
 

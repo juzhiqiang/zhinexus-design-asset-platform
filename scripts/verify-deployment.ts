@@ -5,6 +5,8 @@ import { parse } from 'yaml';
 import { previewConfigFromEnv } from '@company/contracts/preview';
 import { retentionPolicy } from '../apps/api/dist/operations/retention.js';
 import { OidcVerifier } from '../apps/api/dist/auth/oidc.js';
+import { validateAccessOptions } from '../apps/api/dist/access/service.js';
+import { validateAccessConfig } from '@company/contracts';
 
 const pinned = (value: unknown) => typeof value==='string' && /^(?:[a-zA-Z0-9./:_-]+@)?sha256:[a-f0-9]{64}$/.test(value);
 const parameter = (value: unknown) => typeof value==='string' && /^\$\{[A-Z][A-Z0-9_]*:\?[^}]+\}$/.test(value);
@@ -58,6 +60,18 @@ export function validateDeployment(input: unknown, env?: Record<string,string|un
         webClientIds: clients('PLATFORM_OIDC_WEB_CLIENT_IDS'), cliClientIds: clients('PLATFORM_OIDC_CLI_CLIENT_IDS'),
       });
     } catch { errors.push('Invalid OIDC issuer, audience or distinct web/CLI clients'); }
+    try {
+      const initialOidc = validateAccessConfig('oidc', JSON.parse(env.PLATFORM_ACCESS_INITIAL_OIDC ?? ''));
+      if (!initialOidc.ok) throw new Error();
+      const access = {
+        apiOrigin: env.PLATFORM_API_ORIGIN ?? '',
+        administrators: JSON.parse(env.PLATFORM_ACCESS_ADMINISTRATORS ?? ''),
+        outbound: JSON.parse(env.PLATFORM_ACCESS_OUTBOUND ?? ''),
+        initialOidc: initialOidc.value,
+      };
+      validateAccessOptions(access);
+      if (!access.outbound.length) throw new Error();
+    } catch { errors.push('Invalid Web login administrators, outbound rules or initial OIDC configuration'); }
     const databaseRoles: string[] = [];
     for (const key of ['PLATFORM_DATABASE_URL','PREVIEW_DATABASE_URL']) {
       try {

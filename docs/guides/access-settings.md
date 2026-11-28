@@ -10,7 +10,7 @@ API 部署以下变量；JSON 只包含非密钥字段：
 
 - `PLATFORM_ACCESS_ADMINISTRATORS`：`[{"issuer":"https://公司身份入口","subject":"管理员 subject"}]`。切换 issuer 前，先在部署清单登记新 issuer 的真实管理员身份。
 - `PLATFORM_ACCESS_OUTBOUND`：`[{"hostname":"公司身份主机","port":443,"networks":["批准的 IPv4/IPv6 CIDR"]}]`。元数据、JWKS、令牌端点及预览入口必须在此清单。DNS 返回的所有地址必须被批准；请求固定到核验地址，不跟随重定向。预览允许单级 `*.预览注册域` 主机规则。
-- `PLATFORM_ACCESS_INITIAL_OIDC`：可选的首次网页登录配置，结构同 `OidcAccessConfig`。包含 issuer、audience、独立 Web/CLI client ID、Web 回调、CLI 回环、roleClaim 和 reader/publisher/maintainer 映射。
+- `PLATFORM_ACCESS_INITIAL_OIDC`：首次网页登录配置，结构同 `OidcAccessConfig`。包含 issuer、audience、独立 Web/CLI client ID、Web 回调、CLI 回环、roleClaim 和 reader/publisher/maintainer 映射。公司 OIDC 生产模板要求显式提供此配置、非空管理员列表与非空出站规则；缺少配置时预检报告未配置，JSON、网络规则或回调非法时报告失败。其他由运维预置活动配置的运行方式仍按 API 现有规则处理。
 - `PLATFORM_OIDC_SECRET_<引用名>`：Web 客户端密钥。页面只存 `secretRef`；不得把密钥填写到 JSON、报告或 Git。可选公司 CA 由 `PLATFORM_ACCESS_CA_FILE` 指向部署挂载的 PEM 信任文件。
 - API、网关共同配置 `PLATFORM_PREVIEW_DEPLOYMENT_ID`，用于核对实际网关。此标识公开且不作为身份凭证。
 

@@ -8,7 +8,7 @@ API每次响应输出HTTP_COMPLETED，使用服务端生成的requestId、status
 
 ## 部署准备
 
-先执行 `pnpm preflight:production`：离线检查模板，输出必填变量名和待验收项目，不连接 OIDC 或部署服务。当前无公司资源时报告为 `environment.status=unconfigured`、`exitCode=2`。准备好私有环境变量后使用 `preflight:production --environment`；空白参数、非法 OIDC 客户端组合、非 HTTPS 地址和 API/预览复用数据库身份都会拒绝。报告只包含变量名与固定错误，不输出变量值。
+先执行 `pnpm preflight:production`：离线检查模板，输出必填变量名和待验收项目，不连接 OIDC 或部署服务。当前无公司资源时报告为 `environment.status=unconfigured`、`exitCode=2`。准备好私有环境变量后使用 `preflight:production --environment`；空白参数、非法 OIDC 客户端组合、非 HTTPS 地址和 API/预览复用数据库身份都会拒绝。公司 OIDC 模板还要求 `PLATFORM_ACCESS_ADMINISTRATORS`、`PLATFORM_ACCESS_OUTBOUND`、`PLATFORM_ACCESS_INITIAL_OIDC` 三项 JSON：管理员与出站规则非空，首次登录配置使用服务端同一套校验，Web 回调必须精确绑定 API origin。报告只包含变量名与固定错误，不输出变量值。
 
 报告的退出码含义：`0` 为请求的准备检查通过，`1` 为模板或配置非法，`2` 为资源未配置。pnpm 的脚本和 exec 包装会将子进程的 `2` 归一成外层 `1`；CI 若要区分未配置与非法配置，应读取 JSON 的 `exitCode`，或在服务构建后以固定 Node 直接调用 `node node_modules/tsx/dist/cli.mjs scripts/production-preflight.ts`。所有状态均保留 `productionAcceptance:false`，真实登录/撤权、DNS/TLS/浏览器隔离、镜像与最小权限、告警送达、等量备份容量和双业务试点需要另行验收。
 

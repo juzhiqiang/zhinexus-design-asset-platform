@@ -16,6 +16,13 @@ function environment(): Record<string, string> {
     PLATFORM_OIDC_ISSUER: 'https://identity.example.com/realm', PLATFORM_OIDC_AUDIENCE: 'platform',
     PLATFORM_OIDC_JWKS_URI: 'https://identity.example.com/realm/keys',
     PLATFORM_OIDC_WEB_CLIENT_IDS: 'gallery', PLATFORM_OIDC_CLI_CLIENT_IDS: 'component-cli',
+    PLATFORM_ACCESS_ADMINISTRATORS: JSON.stringify([{ issuer: 'https://identity.example.com/realm', subject: 'deployment-admin' }]),
+    PLATFORM_ACCESS_OUTBOUND: JSON.stringify([{ hostname: 'identity.example.com', port: 443, networks: ['192.0.2.0/24'] }]),
+    PLATFORM_ACCESS_INITIAL_OIDC: JSON.stringify({
+      issuer: 'https://identity.example.com/realm', audience: 'platform', webClientId: 'gallery', cliClientId: 'component-cli',
+      webRedirectUri: 'https://api.example.com/v1/auth/oidc/callback', cliRedirectUri: 'http://127.0.0.1:43129/callback',
+      roleClaim: 'roles', roleMapping: { reader: 'reader', publisher: 'publisher', maintainer: 'maintainer' },
+    }),
     PLATFORM_GALLERY_ORIGIN: 'https://gallery.example.com', PLATFORM_API_ORIGIN: 'https://api.example.com',
     PLATFORM_ADMIN_ORIGIN: 'https://admin.example.com',
     PLATFORM_PREVIEW_ORIGIN: 'https://preview.example-assets.net',
@@ -25,6 +32,45 @@ function environment(): Record<string, string> {
     MINIO_USER_FILE: '/private/minio-user', MINIO_PASSWORD_FILE: '/private/minio-password',
   };
 }
+
+it.each(['PLATFORM_ACCESS_ADMINISTRATORS', 'PLATFORM_ACCESS_OUTBOUND', 'PLATFORM_ACCESS_INITIAL_OIDC'])(
+  'does not pass preparation when the Web login dependency %s is missing', async key => {
+    const { productionPreflight } = await import('../../scripts/production-preflight.js');
+    for (const value of [undefined, '', '   ']) {
+      const report = productionPreflight(template, { ...environment(), [key]: value });
+      expect(report.environment.status).toBe('unconfigured');
+      expect(report.missingVariables).toContain(key);
+      expect(report.exitCode).toBe(2);
+    }
+    expect(validateDeployment(template, { ...environment(), [key]: undefined }).length).toBeGreaterThan(0);
+  },
+);
+
+it('rejects malformed, empty or unusable Web login JSON without leaking its values', async () => {
+  const { productionPreflight } = await import('../../scripts/production-preflight.js');
+  const secret = 'private-input-must-not-be-logged';
+  for (const key of ['PLATFORM_ACCESS_ADMINISTRATORS', 'PLATFORM_ACCESS_OUTBOUND', 'PLATFORM_ACCESS_INITIAL_OIDC']) {
+    for (const value of [secret, 'null', '{}', '[]']) {
+      const report = productionPreflight(template, { ...environment(), [key]: value });
+      expect(report.environment.status, `${key}: ${value}`).toBe('failed');
+      expect(report.exitCode).toBe(1);
+      expect(JSON.stringify(report)).not.toContain(secret);
+      expect(report.productionAcceptance).toBe(false);
+    }
+  }
+});
+
+it('uses the service validators for Web callbacks, OIDC clients and outbound network rules', () => {
+  const env = environment();
+  const oidc = JSON.parse(env.PLATFORM_ACCESS_INITIAL_OIDC!);
+  for (const change of [
+    { PLATFORM_ACCESS_INITIAL_OIDC: JSON.stringify({ ...oidc, webRedirectUri: 'https://other.example.com/v1/auth/oidc/callback' }) },
+    { PLATFORM_ACCESS_INITIAL_OIDC: JSON.stringify({ ...oidc, cliClientId: 'gallery' }) },
+    { PLATFORM_ACCESS_INITIAL_OIDC: JSON.stringify({ ...oidc, issuer: 'http://identity.example.com/realm' }) },
+    { PLATFORM_ACCESS_OUTBOUND: JSON.stringify([{ hostname: 'identity.example.com', port: 443, networks: ['192.0.2.0/999'] }]) },
+    { PLATFORM_ACCESS_ADMINISTRATORS: JSON.stringify([{ issuer: 'http://identity.example.com/realm', subject: 'admin' }]) },
+  ]) expect(validateDeployment(template, { ...env, ...change }).length).toBeGreaterThan(0);
+});
 
 it('requires exact HTTPS admin origins in production', () => {
   for (const origin of ['http://127.0.0.1:5177', 'https://admin.example.com/', 'https://admin.example.com/path', 'https://*.example.com', 'https://user:password@admin.example.com']) {
@@ -102,6 +148,7 @@ it('selects the opt-in same-IP HTTPS preview port in both services and preflight
     ...environment(), PLATFORM_PREVIEW_MODE: 'ip-port',
     PLATFORM_GALLERY_ORIGIN: 'https://192.0.2.13', PLATFORM_API_ORIGIN: 'https://192.0.2.13:8444',
     PLATFORM_PREVIEW_ORIGIN: 'https://192.0.2.13:8443',
+    PLATFORM_ACCESS_INITIAL_OIDC: JSON.stringify({ ...JSON.parse(environment().PLATFORM_ACCESS_INITIAL_OIDC!), webRedirectUri: 'https://192.0.2.13:8444/v1/auth/oidc/callback' }),
   };
   expect(validateDeployment(template, env)).toEqual([]);
   const { productionPreflight } = await import('../../scripts/production-preflight.js');
