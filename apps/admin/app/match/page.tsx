@@ -10,9 +10,10 @@ import { CandidateResults } from './CandidateResults';
 import { ComponentQuery } from './ComponentQuery';
 import { DesignIdMatch } from './DesignIdMatch';
 import { ZnIcon } from '../lib/design/icons';
-import { COMMAND_MOTIFS, ZnCommandMotif } from '../lib/design/motifs';
+import { TabList, TabPanel } from '../lib/design/tabs';
 
-const MOTIF = COMMAND_MOTIFS[5]!;
+const MATCH_MODES = [{ value: 'metadata', label: '元数据检索' }, { value: 'exact', label: '精确发布查询' }, { value: 'design', label: '设计 ID 匹配' }] as const;
+type MatchMode = typeof MATCH_MODES[number]['value'];
 
 /**
  * 顶栏 ⌘K 检索入口落地同步：外壳把查询放到 `/match?q=`，这里读取并预填检索框。
@@ -57,6 +58,7 @@ type SearchState =
 
 export default function ProjectContextMatchPage() {
   const router = useRouter();
+  const [mode, setMode] = useState<MatchMode>('metadata');
   const [session, setSession] = useState<UserSession | null>(() => getStoredSession());
 
   const [framework, setFramework] = useState('');
@@ -300,14 +302,12 @@ export default function ProjectContextMatchPage() {
 
       <div className="zn-page-header access-heading">
         <div className="zn-header-copy">
-          <p className="eyebrow">06 / PROJECT INTELLIGENCE</p>
-          <h1>项目上下文匹配</h1>
+          <h1>组件匹配</h1>
           <p className="lead">结合框架、版本与设计规则，在授权范围内定位可用组件资产。</p>
           <p className="lead">
             当前登录身份：<strong>{session.subject}</strong> · 渠道: <code>{session.channel}</code>
           </p>
         </div>
-        <ZnCommandMotif motif={MOTIF} className="zn-motif" />
       </div>
 
       <div className="zn-notice" role="note">
@@ -323,12 +323,12 @@ export default function ProjectContextMatchPage() {
         </span>
       </div>
 
-      <div className="match-banner" role="note">
-        文本检索仅覆盖已发布元数据（组件、实现、导出名、包名、分类），不提供用途/视觉评分；检索结果不构成兼容性证明。
-      </div>
+      <TabList id="match-mode" label="匹配方式" value={mode} tabs={MATCH_MODES} onChange={value => { clearOutcome(); setMode(value); }} />
 
       {/* 项目上下文登记 */}
-      <section className="zn-card-raised" aria-label="项目上下文登记">
+      <details className="zn-card-raised">
+        <summary>项目环境（元数据检索与设计 ID 共用）</summary>
+        <section aria-label="项目上下文登记">
         <div className="zn-card-head">
           <div>
             <h2 className="zn-card-title">项目上下文登记</h2>
@@ -341,6 +341,18 @@ export default function ProjectContextMatchPage() {
         </div>
 
         <div className="match-form">
+          <div className="match-field">
+            <label className="match-label" htmlFor="react-dom-version-input">React DOM 版本（可选）</label>
+            <input
+              id="react-dom-version-input"
+              className="match-control"
+              type="text"
+              value={reactDomVersion}
+              onChange={(e) => onReactDomVersion(e.target.value)}
+              placeholder="例如 19.3.1；留空表示不提供"
+            />
+            <span className="match-hint">须为精确语义化版本；不能由 React 版本推断，未提供则不发送。</span>
+          </div>
           <div className="match-field">
             <label className="match-label" htmlFor="framework-select">目标框架</label>
             <select
@@ -460,13 +472,19 @@ export default function ProjectContextMatchPage() {
           </div>
         )}
       </section>
+      </details>
 
       {/* B3：文本检索（独立按钮，只有显式点击才 POST） */}
-      <section className="zn-card-raised" aria-label="文本检索">
+      <TabPanel id="match-mode" value="metadata" active={mode === 'metadata'}>
+      {mode === 'metadata' && <section className="zn-card-raised" aria-label="元数据检索">
+      <div className="match-banner" role="note">
+        文本检索仅覆盖已发布元数据（组件、实现、导出名、包名、分类），不提供用途/视觉评分；检索结果不构成兼容性证明。
+      </div>
+
         <div className="zn-card-head">
           <div>
-            <h2 className="zn-card-title">自然语言候选检索</h2>
-            <p className="zn-card-subtitle">先按自然语言召回候选，再进行版本与权限判断。</p>
+            <h2 className="zn-card-title">元数据候选检索</h2>
+            <p className="zn-card-subtitle">按组件、实现、导出名、包名与分类查询已发布元数据。</p>
           </div>
           <button
             type="button"
@@ -493,18 +511,6 @@ export default function ProjectContextMatchPage() {
             <span className="match-hint">仅检索已发布元数据，不做文档全文或语义检索。</span>
           </div>
 
-          <div className="match-field">
-            <label className="match-label" htmlFor="react-dom-version-input">React DOM 版本（可选）</label>
-            <input
-              id="react-dom-version-input"
-              className="match-control"
-              type="text"
-              value={reactDomVersion}
-              onChange={(e) => onReactDomVersion(e.target.value)}
-              placeholder="例如 19.3.1；留空表示不提供"
-            />
-            <span className="match-hint">须为精确语义化版本；不能由 React 版本推断，未提供则不发送。</span>
-          </div>
         </div>
 
         {searchState.kind === 'loading' && <p id="search-loading" className="match-hint" style={{ marginTop: 12 }}>正在检索…</p>}
@@ -534,24 +540,27 @@ export default function ProjectContextMatchPage() {
             <CandidateResults response={searchState.response} />
           </div>
         )}
-      </section>
+      </section>}
+      </TabPanel>
 
       {/* 精确匹配区：A 组件标识精确查询 + B 设计规则解析引擎 */}
-      <div className="zn-grid-2">
-        <ComponentQuery
+      <TabPanel id="match-mode" value="exact" active={mode === 'exact'}>
+        {mode === 'exact' && <ComponentQuery
           session={session}
           apiUrl={DEFAULT_API_ORIGIN}
           onSessionExpired={invalidateSession}
-        />
-        <DesignIdMatch
+        />}
+      </TabPanel>
+      <TabPanel id="match-mode" value="design" active={mode === 'design'}>
+        {mode === 'design' && <DesignIdMatch
           session={session}
           contextCheck={contextCheck}
           reactDomVersion={reactDomVersion}
           requirementDraft={requirementInput}
           apiUrl={DEFAULT_API_ORIGIN}
           onSessionExpired={invalidateSession}
-        />
-      </div>
+        />}
+      </TabPanel>
     </main>
   );
 }

@@ -24,14 +24,10 @@ import {
   buildPublishingManifest,
 } from '../lib/uploads/manifest-form';
 import { ZnIcon } from '../lib/design/icons';
-import { COMMAND_MOTIFS, ZnCommandMotif } from '../lib/design/motifs';
 
 const LOCAL_STORAGE_WEB_RELEASE = 'zhinexus_web_release_session';
 const LOCAL_STORAGE_PENDING_RELEASE = 'zhinexus_pending_release';
 const LOCAL_STORAGE_ACTIVE_SESSION = 'zhinexus_active_session_id';
-
-/** 画板 01 的 Command Motif（INGEST ORBIT / 01）。 */
-const MOTIF = COMMAND_MOTIFS[0]!;
 
 const EMPTY_WEB_MANIFEST: ReleaseManifestV1 = {
   schemaVersion: 1,
@@ -58,6 +54,17 @@ export default function WebUploadConsole() {
     for (const path of paths) fileReads.current.set(path, operation);
     return (path: string) => generation === draftGeneration.current && fileReads.current.get(path) === operation;
   };
+  const [variantFilter, setVariantFilter] = useState('all');
+  const [locateTarget, setLocateTarget] = useState('');
+  useEffect(() => {
+    if (!locateTarget) return;
+    const row = document.getElementById('variant-' + locateTarget);
+    row?.scrollIntoView({ block: 'center' });
+    row?.focus();
+    setLocateTarget('');
+  }, [locateTarget, variantFilter]);
+  const locateVariant = (id: string) => { setVariantFilter('all'); setLocateTarget(id); };
+
   const [selectedVariantIds, setSelectedVariantIds] = useState<string[]>([]);
   const [publishingOptions, setPublishingOptions] = useState<PublishingOptionsResponse | null>(null);
   const [optionsError, setOptionsError] = useState('');
@@ -329,7 +336,6 @@ export default function WebUploadConsole() {
     const nextMap = new Map<string, Uint8Array>();
     const screenshots = new Map<string, VariantRef['screenshots']>();
     const newFilesMap = new Map<string, ReleaseManifestV1['files'][number]>();
-
 
     for (const { file, variant: v } of matches) {
       const arrayBuffer = await file.arrayBuffer();
@@ -613,7 +619,7 @@ export default function WebUploadConsole() {
 
       setActiveJobId(result.jobId);
       setPendingResumeKey(null);
-      setStatusMessage(`作业已成功创建 (${result.jobId})，正在持续轮询状态机...`);
+      setStatusMessage(`任务已成功创建 (${result.jobId})，正在持续轮询状态机...`);
     } catch (err: any) {
       // 核心要求：上传或核验失败必须停止并报错，严禁吞错继续
       setStatusMessage(`发布失败: ${err?.message || String(err)}`);
@@ -622,69 +628,76 @@ export default function WebUploadConsole() {
     }
   };
 
-  const canSubmit =
+  const checksPassed =
     selection.ok &&
     validation.ok &&
     fileIssues.length === 0 &&
     manifest.variants.length > 0 &&
     manifest.files.length > 0 &&
-    !isValidatingFiles &&
-    !isSubmitting;
+    !isValidatingFiles;
+  const canSubmit = checksPassed && !isSubmitting;
+
+  const variantPaths = (variant: VariantRef) => {
+    const pkg = manifest.packages.find(item => item.name === variant.packageName && item.version === variant.packageVersion);
+    return [pkg?.tarball.path, variant.api.path, variant.docs.path, ...variant.screenshots.map(shot => shot.image.path), ...variant.examples.flatMap(example => example.previewFiles.map(file => file.path))];
+  };
+  const variantHasError = (variant: VariantRef) => {
+    return validation.issues.some(issue => issue.variantId === variant.variantId)
+      || fileIssues.some(issue => variantPaths(variant).includes(issue.path))
+      || (!selection.ok && selection.issues.some(issue => issue.message.includes(variant.variantId) || issue.message.includes(variant.componentId)));
+  };
+  const visibleVariants = manifest.variants.filter(variant => variantFilter === 'missing' ? !variant.screenshots.length : variantFilter === 'error' ? variantHasError(variant) : true);
 
   return (
     <main>
       <div className="zn-page-header access-heading">
         <div className="zn-header-copy">
-          <p className="eyebrow">02 / RELEASE MANIFEST</p>
-          <h1>资产发布工作区 (Manual Release)</h1>
-          <p className="lead">导入本地冻结产物清单与双框架截图，校验通过后创建不可变发布作业。</p>
+          <h1>上传发布</h1>
+          <p className="lead">导入本地冻结产物清单与双框架截图，校验通过后创建不可变发布任务。</p>
+        </div>
+      </div>
+
+      {/* 导入外部 Manifest 与本地预构建产物操作栏 */}
+      <div className="zn-card zn-row" style={{ padding: '14px 18px' }}>
+        <div className="zn-stack-sm" style={{ gap: 2 }}>
+          <h2 className="zn-card-title">1. 导入冻结产物</h2>
+          <p className="zn-card-subtitle">先导入发布清单，再选择同一份本地冻结产物目录；页面不会重新打包。</p>
+        </div>
+        <div className="zn-row" style={{ marginLeft: 'auto' }}>
+          <label className="filter-btn upload-file-control" style={{ cursor: 'pointer' }}>
+            <ZnIcon name="upload" size={15} color="var(--zn-muted)" />导入发布清单
+            <input aria-label="导入发布清单" id="import-manifest-input" type="file" accept=".json,application/json" className="upload-file-input" disabled={isSubmitting} onChange={handleImportManifest} />
+          </label>
+          <label className="filter-btn upload-file-control" style={{ cursor: 'pointer' }}>
+            <ZnIcon name="package" size={15} color="var(--zn-muted)" />导入产物目录
+            <input
+              aria-label="导入产物目录"
+              id="import-files-input"
+              type="file"
+              multiple
+              {...({ webkitdirectory: '', directory: '' } as any)}
+              className="upload-file-input" disabled={isSubmitting}
+              onChange={handleImportFiles}
+            />
+          </label>
+
+        </div>
+      </div>
+
+      <details className="zn-card">
+        <summary>技术信息与使用帮助 / 演练</summary>
           {session ? (
             <p className="lead">
               当前登录身份：<strong>{session.subject}</strong> · 权限: <code>{session.roles.join(', ') || '未配置'}</code> · 渠道: <code>{session.channel}</code> · API 服务: <code id="active-api-url">{apiUrl}</code>
             </p>
           ) : null}
-        </div>
-        <ZnCommandMotif motif={MOTIF} className="zn-motif" />
-        <div className="zn-header-actions">
-          <button type="button" className="filter-btn" disabled={isSubmitting} onClick={handleLoadDemoDraft}>
-            加载 7 组件演示草稿
-          </button>
-        </div>
-      </div>
-
-      <div className="zn-metrics">
-        <div className="zn-metric">
-          <span className="zn-metric-rail" />
-          <span className="zn-metric-copy">
-            <span className="zn-metric-value">{filesMap.size}</span>
-            <span className="zn-metric-label">已装配文件</span>
-          </span>
-        </div>
-        <div className="zn-metric">
-          <span className="zn-metric-rail" />
-          <span className="zn-metric-copy">
-            <span className="zn-metric-value">{manifest.variants.length - validation.missingVariantIds.length} / {manifest.variants.length}</span>
-            <span className="zn-metric-label">有效截图</span>
-          </span>
-        </div>
-        <div className="zn-metric">
-          <span className="zn-metric-rail zn-metric-rail-gold" />
-          <span className="zn-metric-copy">
-            <span className="zn-metric-value">{validation.missingVariantIds.length}</span>
-            <span className="zn-metric-label">待补充</span>
-          </span>
-        </div>
-        <div className="zn-metric">
-          <span className="zn-metric-rail" />
-          <span className="zn-metric-copy">
-            <span className="zn-metric-value zn-metric-value-sm">manual-upload</span>
-            <span className="zn-metric-label">来源渠道</span>
-          </span>
-        </div>
-      </div>
+        <p className="match-hint">演示草稿用于操作演练，不是可直接发布的真实冻结产物。</p>
+        <button type="button" className="filter-btn" disabled={isSubmitting} onClick={handleLoadDemoDraft}>加载 7 组件演示草稿</button>
+        {manifest.packages.map(pkg => <p key={pkg.name} className="match-note">{pkg.name}@{pkg.version} · tarball SHA-256：<code>{pkg.tarball.sha256}</code></p>)}
+      </details>
 
       <section className="catalog-toolbar" aria-label="发布实现与分类选择" style={{ display: 'block' }}>
-        <h2 style={{ fontSize: 16 }}>选择实际框架实现与分类</h2>
+        <h2 style={{ fontSize: 16 }}>2. 核对实现与分类</h2>
         <p className="match-hint">只选择当前清单中已有的实现。框架由预构建产物、API 与截图确定；发布另一框架请导入它的真实产物。</p>
         <p className="match-note">同一冻结包的全部实现一起选择，保留 tarball 与导出的完整对应关系。</p>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', flexWrap: 'wrap' }}>
@@ -739,101 +752,86 @@ export default function WebUploadConsole() {
         </div>
       )}
 
-      {/* 导入外部 Manifest 与本地预构建产物操作栏 */}
-      <div className="zn-card zn-row" style={{ padding: '14px 18px' }}>
-        <div className="zn-stack-sm" style={{ gap: 2 }}>
-          <h2 className="zn-card-title">实现截图清单</h2>
-          <p className="zn-card-subtitle">每个逻辑组件的 Vue / React 实现必须分别关联有效截图</p>
+      {/* 逐实现截图关联必检区域（动态覆盖全部 7 组件 14 实现） */}
+      <section className="spec-table-container" aria-label="逐实现截图关联检查">
+        <div style={{ padding: '16px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div>
+            <h2>3. 补齐逐实现截图 ({new Set(validationManifest.variants.map(variant => variant.componentId)).size} 组件 {validationManifest.variants.length} 实现)</h2>
+            <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--zn-subtle)' }}>
+              每个待发布逻辑组件的每个框架实现（Vue / React）至少关联一张有效截图；文件大小与真实哈希严格匹配；来源强制固定为 manual-upload。
+            </p>
+          </div>
+          <span className={`tag ${checksPassed ? 'tag-ready' : 'tag'}`} style={{ fontSize: '12px' }}>
+            {manifest.variants.length === 0 ? '先导入发布清单' : isValidatingFiles ? '正在核对文件与截图…' : checksPassed ? `全部 ${validationManifest.variants.length} 实现就绪` : `未就绪: 缺图 ${validation.missingVariantIds.length} 项 / 异常 ${validation.issues.length + fileIssues.length} 项`}
+          </span>
         </div>
-        <div className="zn-row" style={{ marginLeft: 'auto' }}>
-          <label className="filter-btn" style={{ cursor: 'pointer' }}>
-            <ZnIcon name="upload" size={15} color="var(--zn-muted)" />导入 Manifest
-            <input id="import-manifest-input" type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={handleImportManifest} />
-          </label>
-          <label className="filter-btn" style={{ cursor: 'pointer' }}>
-            <ZnIcon name="package" size={15} color="var(--zn-muted)" />批量导入
-            <input
-              id="import-files-input"
-              type="file"
-              multiple
-              {...({ webkitdirectory: '', directory: '' } as any)}
-              style={{ display: 'none' }}
-              onChange={handleImportFiles}
-            />
-          </label>
-          <label className="filter-btn active" style={{ cursor: 'pointer' }}>
+
+        <div className="zn-row" style={{ padding: '0 18px 16px', flexWrap: 'wrap' }}>
+          <label className="filter-btn active upload-file-control" style={{ cursor: 'pointer' }}>
             <ZnIcon name="plus" size={15} color="var(--zn-on-primary)" />选择截图
             <input
+              aria-label="批量选择截图"
               id="import-screenshots-input"
               type="file"
               multiple
               {...({ webkitdirectory: '', directory: '' } as any)}
               accept="image/png,image/jpeg"
-              style={{ display: 'none' }}
+              className="upload-file-input" disabled={isSubmitting}
               onChange={handleBatchScreenshots}
             />
           </label>
-        </div>
-      </div>
-
-      {/* 逐实现截图关联必检区域（动态覆盖全部 7 组件 14 实现） */}
-      <section className="spec-table-container" aria-label="逐实现截图关联检查">
-        <div style={{ padding: '16px 18px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <div>
-            <h2>逐实现截图关联与必检清单 ({new Set(validationManifest.variants.map(variant => variant.componentId)).size} 组件 {validationManifest.variants.length} 实现)</h2>
-            <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--zn-subtle)' }}>
-              每个待发布逻辑组件的每个框架实现（Vue / React）至少关联一张有效截图；文件大小与真实哈希严格匹配；来源强制固定为 manual-upload。
-            </p>
-          </div>
-          <span className={`tag ${canSubmit ? 'tag-ready' : 'tag'}`} style={{ fontSize: '12px' }}>
-            {canSubmit ? `全部 ${validationManifest.variants.length} 实现就绪` : `未就绪: 缺图 ${validation.missingVariantIds.length} 项 / 异常 ${validation.issues.length + fileIssues.length} 项`}
-          </span>
+          <label>显示实现 <select className="zn-input" value={variantFilter} onChange={event => setVariantFilter(event.target.value)}>
+            <option value="all">全部实现</option><option value="missing">只看缺图</option><option value="error">只看异常</option>
+          </select></label>
+          <button type="button" className="filter-btn" disabled={!manifest.variants.some(v => !v.screenshots.length)} onClick={() => { const first = manifest.variants.find(v => !v.screenshots.length); if (first) locateVariant(first.variantId); }}>定位首个缺图</button>
         </div>
 
         {/* 缺图与错配报警区 (仅在已导入清单后展示，空工作台保持克制) */}
         {manifest.variants.length > 0 && (!validation.ok || fileIssues.length > 0) && (
           <div id="missing-screenshots-alert" className="blocker-alert">
-            <strong>阻断发布：存在未关联有效截图的组件实现 (SCREENSHOT_REQUIRED / 框架错配):</strong>
+            <strong>阻断发布：截图关联或产物文件检查未通过 (SCREENSHOT_REQUIRED / 框架错配 / 文件异常):</strong>
             <ul>
               {validation.issues.map((issue, idx) => (
                 <li key={`v-${idx}`} style={{ marginBottom: '4px' }}>
-                  <strong>[{issue.code}]</strong> {issue.message}
+                  <strong>[{issue.code}]</strong> {issue.message} {manifest.variants.some(v => v.variantId === issue.variantId) && <button type="button" className="filter-btn" onClick={() => locateVariant(issue.variantId)}>定位实现</button>}
                 </li>
               ))}
               {fileIssues.map((issue, idx) => (
                 <li key={`f-${idx}`} style={{ marginBottom: '4px' }}>
                   <strong>[{issue.code}]</strong> {issue.message}
+                  {manifest.variants.filter(variant => variantPaths(variant).includes(issue.path)).map(variant => <button key={variant.variantId} type="button" className="filter-btn" onClick={() => locateVariant(variant.variantId)}>定位 {variant.variantId}</button>)}
                 </li>
               ))}
             </ul>
           </div>
         )}
 
-        <div style={{ overflowX: 'auto' }}>
+        <div role="region" aria-label="实现核对表" tabIndex={0} style={{ overflowX: 'auto' }}>
           <table className="spec-table">
             <thead>
               <tr>
-                <th>逻辑组件</th>
-                <th>分类</th>
-                <th>框架实现</th>
-                <th>关联包与版本</th>
-                <th>截图状态与摘要</th>
-                <th>操作与替换</th>
+                <th scope="col">逻辑组件</th>
+                <th scope="col">分类</th>
+                <th scope="col">框架实现</th>
+                <th scope="col">关联包与版本</th>
+                <th scope="col">截图状态与摘要</th>
+                <th scope="col">操作与替换</th>
               </tr>
             </thead>
             <tbody>
               {manifest.variants.length === 0 && (
                 <tr>
                   <td colSpan={6} style={{ textAlign: 'center', padding: '28px 16px', color: 'var(--zn-muted)' }}>
-                    尚未导入冻结发布清单。请点击上方「导入 Manifest」与「批量导入」加载本地预构建产物，或点击右上角「加载 7 组件演示草稿」。
+                    尚未导入冻结发布清单。请使用「导入发布清单」与「导入产物目录」加载本地预构建产物。演示入口位于「技术信息与使用帮助 / 演练」。
                   </td>
                 </tr>
               )}
-              {manifest.variants.map((v) => {
+              {manifest.variants.length > 0 && visibleVariants.length === 0 && <tr><td colSpan={6}>当前筛选没有匹配的实现；筛选不会移除待发布实现。</td></tr>}
+              {visibleVariants.map((v) => {
                 const hasShot = v.screenshots && v.screenshots.length > 0;
                 const shot = v.screenshots?.[0];
                 return (
-                  <tr key={v.variantId} className="variant-shot-card">
+                  <tr key={v.variantId} id={"variant-" + v.variantId} tabIndex={-1} className="variant-shot-card">
                     <td>
                       <label style={{ marginRight: '8px' }}>
                         <input
@@ -905,31 +903,34 @@ export default function WebUploadConsole() {
                           <button
                             type="button"
                             className="filter-btn"
+                            aria-label={"删除截图 " + v.variantId}
                             data-remove-shot={v.variantId}
                             style={{ color: 'var(--zn-danger)' }}
                             onClick={() => handleRemoveScreenshot(v.variantId)}
                           >
                             删除截图
                           </button>
-                          <label className="filter-btn" style={{ cursor: 'pointer' }}>
+                          <label className="filter-btn upload-file-control" style={{ cursor: 'pointer' }}>
                             替换截图
                             <input
                               type="file"
                               accept="image/png,image/jpeg"
+                              aria-label={"上传有效截图 " + v.variantId}
                               data-upload-shot={v.variantId}
-                              style={{ display: 'none' }}
+                              className="upload-file-input" disabled={isSubmitting}
                               onChange={(e) => handleFileChange(v.variantId, e)}
                             />
                           </label>
                         </div>
                       ) : (
-                        <label className="filter-btn active" style={{ cursor: 'pointer' }}>
+                        <label className="filter-btn active upload-file-control" style={{ cursor: 'pointer' }}>
                           上传有效截图
                           <input
                             type="file"
                             accept="image/png,image/jpeg"
-                            data-upload-shot={v.variantId}
-                            style={{ display: 'none' }}
+                            aria-label={"上传有效截图 " + v.variantId}
+                              data-upload-shot={v.variantId}
+                            className="upload-file-input" disabled={isSubmitting}
                             onChange={(e) => handleFileChange(v.variantId, e)}
                           />
                         </label>
@@ -943,19 +944,20 @@ export default function WebUploadConsole() {
         </div>
       </section>
 
+      <h2 className="zn-card-title">4. 最终检查并提交</h2>
       {/* 发布前检查结论与提交操作区 */}
-      <div className="zn-notice zn-notice-block" style={validation.ok && fileIssues.length === 0 ? { background: 'var(--zn-success-soft)', borderLeftColor: 'var(--zn-success)', color: 'var(--zn-success)' } : undefined}>
-        <ZnIcon name={validation.ok && fileIssues.length === 0 ? 'circle-check-big' : 'triangle-alert'} size={17} color="var(--zn-warning)" className="zn-notice-icon" />
+      <div className={manifest.variants.length === 0 ? "zn-card zn-row" : "zn-notice zn-notice-block"} style={checksPassed ? { background: 'var(--zn-success-soft)', borderLeftColor: 'var(--zn-success)', color: 'var(--zn-success)' } : undefined}>
+        <ZnIcon name={manifest.variants.length === 0 || isValidatingFiles ? 'info' : checksPassed ? 'circle-check-big' : 'triangle-alert'} size={17} color={manifest.variants.length === 0 ? "var(--zn-muted)" : checksPassed ? "var(--zn-success)" : "var(--zn-warning)"} className="zn-notice-icon" />
         <div className="zn-stack-sm" style={{ gap: 2, flex: '1 1 auto' }}>
           <strong style={{ fontFamily: 'var(--zn-font-mono)', fontSize: 12 }}>
-            {validation.ok && fileIssues.length === 0 ? '发布前检查已通过' : '发布前检查未通过'}
+            {manifest.variants.length === 0 ? '先导入发布清单' : isValidatingFiles ? '正在检查发布产物…' : checksPassed ? '发布前检查已通过' : '发布前检查未通过'}
           </strong>
           <span style={{ fontSize: 11 }}>
             {manifest.variants.length === 0
               ? '请先导入冻结的 Manifest 清单与预构建产物文件。'
-              : validation.ok && fileIssues.length === 0
-                ? `全部 ${validationManifest.variants.length} 个实现均已关联有效截图，可以创建不可变发布作业。`
-                : `请补充${validation.missingVariantIds.map(id => manifest.variants.find(v => v.variantId === id)?.componentId).filter(Boolean).join('、') || '缺失'}的截图，然后重新运行校验。`}
+              : isValidatingFiles ? '正在核对文件尺寸与 SHA-256，检查完成前不能提交。' : canSubmit
+                ? `全部 ${validationManifest.variants.length} 个实现均已关联有效截图，可以创建不可变发布任务。`
+                : !selection.ok ? selection.issues.map(issue => issue.message).join('；') : '仍有截图或文件检查未通过，请定位修正。'}
           </span>
         </div>
         <button
@@ -975,7 +977,7 @@ export default function WebUploadConsole() {
 
       {/* 进度条展示 */}
       {uploadProgress !== null && (
-        <div className="zn-progress" role="progressbar" aria-valuenow={uploadProgress} aria-valuemin={0} aria-valuemax={100}>
+        <div className="zn-progress" role="progressbar" aria-label="冻结产物上传进度" aria-valuenow={uploadProgress} aria-valuemin={0} aria-valuemax={100}>
           <span className="zn-progress-value" style={{ width: `${uploadProgress}%` }} />
         </div>
       )}
@@ -984,6 +986,7 @@ export default function WebUploadConsole() {
       {statusMessage && (
         <div
           id="upload-status-message"
+          role="status"
           className="access-message"
         >
           {statusMessage}
@@ -994,35 +997,13 @@ export default function WebUploadConsole() {
       {activeJobId && (
         <section className="spec-table-container" style={{ padding: '20px' }}>
           <div className="zn-row zn-row-between" style={{ marginBottom: '16px' }}>
-            <h2 style={{ margin: 0, fontSize: '18px' }}>发布作业轮询状态机</h2>
+            <h2 style={{ margin: 0, fontSize: '18px' }}>发布任务已创建</h2>
             <Link href={`/jobs/${activeJobId}`} className="filter-btn">
-              在新页面打开跟踪 →
+              查看任务 →
             </Link>
           </div>
 
-          <div className="status-grid" style={{ marginBottom: '20px' }}>
-            <div className="status-card">
-              <span className="label">当前作业编号</span>
-              <span className="value" style={{ fontSize: '13px', fontFamily: 'var(--zn-font-mono)' }}>
-                {activeJobId}
-              </span>
-            </div>
-            <div className="status-card">
-              <span className="label">状态机状态 (State)</span>
-              <span className={`value ${jobState?.state === 'READY' ? 'ready' : ''}`}>
-                {jobState?.state || 'POLLING...'}
-              </span>
-            </div>
-            <div className="status-card">
-              <span className="label">流水线阶段 (Stage)</span>
-              <span className="value">{jobState?.stage || 'INITIALIZING'}</span>
-            </div>
-            <div className="status-card">
-              <span className="label">重试次数</span>
-              <span className="value">{jobState?.attempt ?? 0}</span>
-            </div>
-          </div>
-
+          <p>任务编号：<code>{activeJobId}</code> · 状态：{jobState?.state || '正在读取…'}</p>
           {jobState?.state === 'READY' && (
             <div className="access-message" style={{ marginBottom: 12 }}>
               <strong>发布成功！</strong> 版本状态已原子写入 Ready。可前往组件画廊或通过注册表安装使用。
