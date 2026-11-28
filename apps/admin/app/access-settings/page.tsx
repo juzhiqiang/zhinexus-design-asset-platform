@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ACCESS_CHECKS,
   validateAccessConfig,
@@ -77,6 +77,23 @@ export default function AccessSettingsPage() {
   const [message, setMessage] = useState('');
   const [error, setError] = useState<{ status?: number; message: string } | null>(null);
 
+  const accessDeniedRef = useRef(false);
+  const accessEpochRef = useRef(0);
+  const handleFailure = (failure: unknown, fallback: string) => {
+    const status = failure instanceof AccessSettingsError ? failure.status : undefined;
+    if (status === 401 || status === 403) {
+      accessDeniedRef.current = true;
+      accessEpochRef.current += 1;
+      setView(null);
+      setOidc(emptyOidc);
+      setPreview({ mode: 'ip-port', previewOrigin: '' });
+      setDirtySections({ oidc: false, preview: false });
+      setSection('oidc');
+      setMessage('');
+    }
+    setError({ status, message: failure instanceof Error ? failure.message : fallback });
+  };
+
   const dirty = dirtySections[section];
   const setDirty = (value: boolean) => setDirtySections((old) => ({ ...old, [section]: value }));
 
@@ -89,17 +106,18 @@ export default function AccessSettingsPage() {
   };
 
   const reload = async () => {
+    const epoch = accessEpochRef.current;
     setBusy(true);
     setError(null);
     try {
-      install(await accessSettings());
+      const next = await accessSettings();
+      if (epoch !== accessEpochRef.current) return;
+      accessDeniedRef.current = false;
+      install(next);
     } catch (e) {
-      setError({
-        status: e instanceof AccessSettingsError ? e.status : undefined,
-        message: e instanceof Error ? e.message : '接入服务暂时不可用。',
-      });
+      if (epoch === accessEpochRef.current) handleFailure(e, '接入服务暂时不可用。');
     } finally {
-      setBusy(false);
+      if (epoch === accessEpochRef.current || accessDeniedRef.current) setBusy(false);
     }
   };
 
@@ -108,7 +126,8 @@ export default function AccessSettingsPage() {
   }, []);
 
   const mutate = async (action: AccessAction, revision?: string) => {
-    if (!view) return;
+    if (!view || accessDeniedRef.current) return;
+    const epoch = accessEpochRef.current;
     setBusy(true);
     setError(null);
     setMessage('');
@@ -125,6 +144,7 @@ export default function AccessSettingsPage() {
           ? { expectedGeneration: state.generation, expectedRevision: state.draft?.id ?? null, config }
           : { expectedGeneration: state.generation, revision: revision ?? state.draft?.id },
       );
+      if (accessDeniedRef.current || epoch !== accessEpochRef.current) return;
       install(next, true);
       setMessage(
         action === 'draft'
@@ -136,12 +156,9 @@ export default function AccessSettingsPage() {
               : '已恢复此前版本，并生成新的活动代数。',
       );
     } catch (e) {
-      setError({
-        status: e instanceof AccessSettingsError ? e.status : undefined,
-        message: e instanceof Error ? e.message : '操作失败。',
-      });
+      if (epoch === accessEpochRef.current) handleFailure(e, '操作失败。');
     } finally {
-      setBusy(false);
+      if (epoch === accessEpochRef.current || accessDeniedRef.current) setBusy(false);
     }
   };
 
@@ -160,16 +177,17 @@ export default function AccessSettingsPage() {
   };
 
   const beginLogin = async (revision: string) => {
+    if (accessDeniedRef.current) return;
+    const epoch = accessEpochRef.current;
     setBusy(true);
     setError(null);
     try {
-      window.location.assign(await startCandidateWebLogin(revision));
+      const url = await startCandidateWebLogin(revision);
+      if (accessDeniedRef.current || epoch !== accessEpochRef.current) return;
+      window.location.assign(url);
     } catch (e) {
-      setError({
-        status: e instanceof AccessSettingsError ? e.status : undefined,
-        message: e instanceof Error ? e.message : '验证入口暂时不可用。',
-      });
-      setBusy(false);
+      if (epoch === accessEpochRef.current) handleFailure(e, '验证入口暂时不可用。');
+      if (epoch === accessEpochRef.current || accessDeniedRef.current) setBusy(false);
     }
   };
 
@@ -204,7 +222,7 @@ export default function AccessSettingsPage() {
       </div>
 
       {!view && error ? (
-        <ServiceUnavailableState status={error.status} message={error.message} onRetry={() => void reload()} />
+        <ServiceUnavailableState status={error.status} title={error.status === 401 ? '登录已失效' : undefined} message={error.message} onRetry={() => void reload()} />
       ) : !view ? (
         <section className="access-panel">
           <h2>正在读取接入配置…</h2>
@@ -215,7 +233,7 @@ export default function AccessSettingsPage() {
           {error ? <p role="alert" className="access-error">{error.message}</p> : null}
           {message ? <p role="status" className="access-message">{message}</p> : null}
 
-          <TabList id="access-section" label="接入配置分区" value={section} onChange={setSection} tabs={meta.tabs.map(([value, label]) => ({ value, label }))} />
+          <TabList id="access-section" label="接入配置分区" value={section} onChange={(next) => { if (!accessDeniedRef.current) setSection(next); }} tabs={meta.tabs.map(([value, label]) => ({ value, label }))} />
           <TabPanel id="access-section" value={section} active>
           <section className="access-panel access-effective" aria-label="当前生效来源">
             <h2>当前生效来源</h2>
