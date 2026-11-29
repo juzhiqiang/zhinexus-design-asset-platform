@@ -3,6 +3,9 @@
   "version": "0.0.15",
   "private": true,
   "type": "module",
+  "imports": {
+    "#uploads/*": "./app/lib/uploads/*.ts"
+  },
   "scripts": {
     "build": "next build",
     "typecheck": "tsc -p tsconfig.json --noEmit",
