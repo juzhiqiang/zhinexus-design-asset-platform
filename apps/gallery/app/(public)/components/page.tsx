@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { getCatalogComponents } from '../../lib/catalog';
+import { getCatalogResult } from '../../lib/catalog';
 import { CatalogViewer } from './CatalogViewer';
 
 export const metadata: Metadata = {
@@ -8,11 +8,11 @@ export const metadata: Metadata = {
 };
 
 export default async function CatalogPage() {
-  const initialItems = await getCatalogComponents();
+  const catalog = await getCatalogResult();
 
   return (
     <main>
-      <CatalogViewer initialItems={initialItems} />
+      <CatalogViewer initialItems={catalog.items} initialStatus={catalog.status} />
     </main>
   );
 }

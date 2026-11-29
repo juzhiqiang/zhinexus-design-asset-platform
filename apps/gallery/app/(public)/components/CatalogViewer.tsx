@@ -1,13 +1,78 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import type { CatalogResult } from '../../lib/catalog';
 import type { ComponentCatalogItem } from '../../lib/types';
+
+function CatalogThumbnail({ item, variant }: { item: ComponentCatalogItem; variant: ComponentCatalogItem['defaultVariant'] }) {
+  if (!variant.thumbnail) {
+    return (
+      <div className="card-thumbnail-frame card-thumbnail-placeholder" role="img" aria-label={item.chineseName + '暂无预览图'}>
+        暂无预览图
+      </div>
+    );
+  }
+
+  return (
+    <CatalogThumbnailImage key={variant.variantReleaseId + ':' + variant.thumbnail.url} item={item} variant={variant} />
+  );
+}
+
+function CatalogThumbnailImage({ item, variant }: { item: ComponentCatalogItem; variant: ComponentCatalogItem['defaultVariant'] }) {
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const thumbnail = variant.thumbnail!;
+  const imageRef = useRef<HTMLImageElement>(null);
+
+  useEffect(() => {
+    // A server-rendered image can fail before React attaches its error handler.
+    if (imageRef.current?.complete && imageRef.current.naturalWidth === 0) {
+      setFailed(true);
+    }
+  }, [attempt, thumbnail.url]);
+
+  return (
+    <div className="card-thumbnail-frame">
+      {failed ? (
+        <div className="card-thumbnail-fallback" role="status">
+          <span>预览图暂时无法加载</span>
+          <button
+            type="button"
+            className="card-thumbnail-retry"
+            onClick={() => {
+              setAttempt((value) => value + 1);
+              setFailed(false);
+            }}
+          >
+            重试预览图
+          </button>
+        </div>
+      ) : (
+        <img
+          key={attempt}
+          ref={imageRef}
+          className="card-thumbnail"
+          src={thumbnail.url}
+          alt={item.chineseName + '（' + variant.frameworkName + '）预览图'}
+          width={thumbnail.width}
+          height={thumbnail.height}
+          loading="lazy"
+          decoding="async"
+          referrerPolicy="no-referrer"
+          onError={() => setFailed(true)}
+        />
+      )}
+    </div>
+  );
+}
 
 export function CatalogViewer({
   initialItems,
+  initialStatus = initialItems.length > 0 ? 'ready' : 'empty',
 }: {
   initialItems: ComponentCatalogItem[];
+  initialStatus?: CatalogResult['status'];
 }) {
   const [selectedFramework, setSelectedFramework] = useState<'all' | 'vue' | 'react'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -37,14 +102,14 @@ export function CatalogViewer({
           <h1>Vue 与 React 组件目录</h1>
           <p className="lead">浏览组件能力、API、示例、版本和验证信息。</p>
         </div>
-        {initialItems.length > 0 && (
+        {initialStatus === 'ready' && (
           <div className="session-bar">
             <span className="tag">{filteredItems.length} / {initialItems.length} 项公开资产</span>
           </div>
         )}
       </header>
 
-      {initialItems.length > 0 && (
+      {initialStatus === 'ready' && (
         <div className="catalog-toolbar">
           <div className="framework-filters" role="tablist" aria-label="按框架筛选">
             <button
@@ -87,7 +152,33 @@ export function CatalogViewer({
         </div>
       )}
 
-      {filteredItems.length > 0 ? (
+      {initialStatus === 'error' ? (
+        <section className="empty-state" role="alert">
+          <p className="empty-state__eyebrow">PUBLIC REGISTRY · TEMPORARILY UNAVAILABLE</p>
+          <h2>公开目录暂时不可用</h2>
+          <p>目录服务暂时没有响应，请稍后重试。</p>
+          <div className="empty-state-actions">
+            <button
+              type="button"
+              className="titanium-btn"
+              onClick={() => window.location.reload()}
+            >
+              重试加载目录
+            </button>
+          </div>
+        </section>
+      ) : initialStatus === 'empty' ? (
+        <section className="empty-state" aria-live="polite">
+          <p className="empty-state__eyebrow">PUBLIC REGISTRY · READY ONLY</p>
+          <h2>暂无公开组件</h2>
+          <p>目前没有已批准公开并可检索的 Ready 组件资产。</p>
+          <div className="empty-state-actions">
+            <Link href="/library" className="titanium-btn">
+              前往「我的资产库」查看已授权内部组件 →
+            </Link>
+          </div>
+        </section>
+      ) : filteredItems.length > 0 ? (
         <div className="components-grid">
           {filteredItems.map((item) => {
             const variant = selectedFramework === 'all'
@@ -95,18 +186,7 @@ export function CatalogViewer({
               : item.variants.find((entry) => entry.framework === selectedFramework)!;
             return (
               <article key={item.id} className="component-card">
-                {variant.thumbnail && (
-                  <img
-                    className="card-thumbnail"
-                    src={variant.thumbnail.url}
-                    alt={`${item.chineseName}（${variant.frameworkName}）预览图`}
-                    width={variant.thumbnail.width}
-                    height={variant.thumbnail.height}
-                    loading="lazy"
-                    decoding="async"
-                    referrerPolicy="no-referrer"
-                  />
-                )}
+                <CatalogThumbnail item={item} variant={variant} />
                 <div className="card-header">
                   <div>
                     <h2 className="card-title">{item.chineseName}</h2>
@@ -141,13 +221,16 @@ export function CatalogViewer({
         </div>
       ) : (
         <section className="empty-state" aria-live="polite">
-          <p className="empty-state__eyebrow">PUBLIC REGISTRY · READY ONLY</p>
-          <h2>公开组件目录正在建设中</h2>
-          <p>目前没有已批准公开并可检索的 Ready 组件资产。</p>
+          <p className="empty-state__eyebrow">PUBLIC REGISTRY · FILTERED RESULTS</p>
+          <h2>没有找到匹配的组件</h2>
+          <p>尝试调整搜索词或选择其他框架。</p>
           <div className="empty-state-actions">
-            <Link href="/library" className="titanium-btn">
-              前往「我的资产库」查看已授权内部组件 →
-            </Link>
+            <button type="button" className="titanium-btn" onClick={() => {
+              setSearchQuery('');
+              setSelectedFramework('all');
+            }}>
+              清除搜索与筛选
+            </button>
           </div>
         </section>
       )}

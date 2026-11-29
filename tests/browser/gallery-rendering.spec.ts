@@ -10,7 +10,7 @@ test('public gallery content and metadata are present in the initial HTML withou
   const html = await response!.text();
 
   expect(html).toContain('Zhinexus 组件资产平台');
-  expect(html).toContain('公开组件目录正在建设中');
+  expect(html).toMatch(/暂无公开组件|公开目录暂时不可用/);
   expect(html).not.toContain('浏览官方预置资产规范');
   expect(html).not.toContain('/upload');
   expect(html).not.toContain('/access-settings');

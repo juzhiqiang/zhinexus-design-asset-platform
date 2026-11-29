@@ -2,6 +2,8 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: './browser',
+  // This suite owns an isolated API fixture and production gallery build.
+  testIgnore: '**/gallery-resilience.spec.ts',
   fullyParallel: true,
   workers: 2,
   use: { browserName: 'chromium', headless: true, baseURL: 'http://127.0.0.1:5177' },

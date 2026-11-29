@@ -1,6 +1,6 @@
 # Zhinexus 设计资产平台 — 文档索引
 
-本文件是 `docs/` 的总索引与阅读入口。2026-11-26 第五轮精简后及后续修复收口，`docs/` 当前保留**现行有效**的 78 篇文档（另有本索引，共 79 篇）：面向操作者的指南、仍然成立的契约与边界、当前功能的用法文档、验证汇编、AGENTS.md 指定的基线文档，以及索引本身。已完成任务的过程稿（35 篇历史实施计划、6 篇 phase2/3 设计稿、4 篇当日验证记录、T11 合成预演、画廊首页四版迭代记录、二期观测交接）已从工作树移除，全部可经 git 历史恢复。2026-11-26 晚些时候合入 `fix/juz-component-development`（juz CLI 工作台修复）时又带入 2 篇，已计入下列篇数。2026-11-28 新增后台整理建议、已确认实施计划、独立验证记录与上线差距检查；2026-11-29 新增前两项缺陷修复计划、验证记录与主分支合并验证记录。
+本文件是 `docs/` 的总索引与阅读入口。2026-11-26 第五轮精简后及后续修复收口，`docs/` 当前保留**现行有效**的 80 篇文档（另有本索引，共 81 篇）：面向操作者的指南、仍然成立的契约与边界、当前功能的用法文档、验证汇编、AGENTS.md 指定的基线文档，以及索引本身。已完成任务的过程稿（35 篇历史实施计划、6 篇 phase2/3 设计稿、4 篇当日验证记录、T11 合成预演、画廊首页四版迭代记录、二期观测交接）已从工作树移除，全部可经 git 历史恢复。2026-11-26 晚些时候合入 `fix/juz-component-development`（juz CLI 工作台修复）时又带入 2 篇，已计入下列篇数。2026-11-28 新增后台整理建议、已确认实施计划、独立验证记录与上线差距检查；2026-11-29 新增前两项缺陷修复计划、验证记录与主分支合并验证记录，以及画廊浏览韧性修复计划与独立验证记录。
 
 ## 目录结构
 
@@ -14,11 +14,11 @@ docs/
 ├── phases/
 │   ├── phase2/                   二期用法与评估规范（6 篇）
 │   └── phase3/                   三期本地接入用法（4 篇）
-├── plans/                        实施计划与整理建议（15 篇，其中 3 篇 AGENTS.md 指定为准）
+├── plans/                        实施计划与整理建议（16 篇，其中 3 篇 AGENTS.md 指定为准）
 ├── design/                       .pen 设计稿说明（2 篇，设计稿本体在同目录）
 ├── acceptance/                   验收材料（2 篇）
 └── verification/
-    ├── *.md                      26 篇：8 篇主题汇编 + 3 篇专题汇编 + 当日修复与检查记录
+    ├── *.md                      27 篇：8 篇主题汇编 + 3 篇专题汇编 + 当日修复与检查记录
     └── evidence/                 历史日志、JSON 证据与视觉验收截图素材（勿修改）
 ```
 
@@ -40,6 +40,7 @@ docs/
 | SDK 兼容性策略与 ECharts 升级 | `guides/echarts-upgrade.md` + `verification/sdk-release.md` |
 | 平台上传/发布/预览行为 | `verification/platform-services.md` + `guides/operations.md` |
 | 已发布组件的目录截图与本地预览排查 | `verification/2026-11-27-gallery-published-preview.md` |
+| 画廊窄屏布局、目录状态与截图重试 | [修复计划](plans/2026-11-29-gallery-resilience.md) + [验证记录](verification/2026-11-29-gallery-resilience.md) |
 | 从真实项目发布组件 | `guides/project-publishing.md` + `verification/project-publishing.md` |
 | CLI 上传恢复、私有 CA 与冻结分发修复 | `plans/2026-11-27-cli-release-reliability.md` + `verification/2026-11-27-cli-release-reliability.md` |
 | juz 本地工作台 | `guides/juz-workbench.md` |

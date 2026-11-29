@@ -15,8 +15,6 @@ import {
  * 编号 01–08 与「TITANIUM / 08」均为设计示意。
  */
 
-const WIDTH = 482;
-
 type Tone = 'blue' | 'iris';
 
 type Column = { x: number; y: number; height: number; tone: Tone; accent: boolean; label: string };
@@ -131,7 +129,7 @@ const CONTACT_SHADOW: GradientStop[] = [
 
 const ETCH_X = [44, 91, 138, 185, 232, 279, 326, 373, 410];
 
-const overlay = (x: number): string => `${(x / WIDTH) * 100}%`;
+const overlay = (x: number): string => `calc(${x} / var(--home-window-design-width, 482) * 100%)`;
 
 export function StructureWindow() {
   return (
@@ -262,7 +260,7 @@ export function StructureWindow() {
   );
 }
 
-/** 艺术窗内的等宽字体注记：位置按设计稿 x 坐标占窗宽的比例换算，随窗缩放。 */
+/** 艺术窗注记：按各自设计稿的宽高定位，字体随图窗缩放并保留可读下限。 */
 export function WindowNote({
   x,
   y,
@@ -287,12 +285,12 @@ export function WindowNote({
       className="home-window__note"
       style={{
         left: overlay(x),
-        top: y,
+        top: `${(y / 328) * 100}%`,
         width: width === undefined ? undefined : overlay(width),
         textAlign: align,
         color,
-        fontSize: size,
-        letterSpacing: tracking === undefined ? undefined : `${tracking}px`,
+        fontSize: `clamp(${Math.max(7, size / 2.5) / 16}rem, calc(${size} / var(--home-window-design-width, 482) * 100cqi), ${size / 16}rem)`,
+        letterSpacing: tracking === undefined ? undefined : `calc(${tracking} / var(--home-window-design-width, 482) * 100cqi)`,
       }}
     >
       {children}

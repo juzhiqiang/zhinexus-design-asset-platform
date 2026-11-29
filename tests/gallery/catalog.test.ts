@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { getCatalogComponents, getComponentDetail } from '../../apps/gallery/app/lib/catalog.js';
+import { getCatalogComponents, getCatalogResult, getComponentDetail } from '../../apps/gallery/app/lib/catalog.js';
 
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
@@ -81,6 +81,14 @@ describe('public catalog real API source of truth', () => {
 
     const throwFetcher: typeof fetch = async () => { throw new Error('ECONNREFUSED'); };
     expect(await getCatalogComponents({ apiUrl: 'http://api.test', fetcher: throwFetcher })).toEqual([]);
+  });
+
+  it('distinguishes an empty published catalog from an unavailable catalog API', async () => {
+    const emptyFetcher: typeof fetch = async () => jsonResponse({ items: [], page: 1, pageSize: 20, total: 0 });
+    const unavailableFetcher: typeof fetch = async () => jsonResponse({ code: 'INFRA_UNAVAILABLE' }, 503);
+
+    expect(await getCatalogResult({ apiUrl: 'http://api.test', fetcher: emptyFetcher })).toEqual({ status: 'empty', items: [] });
+    expect(await getCatalogResult({ apiUrl: 'http://api.test', fetcher: unavailableFetcher })).toEqual({ status: 'error', items: [] });
   });
 
   it('returns null for /components/line when public API has no published asset (no static bypass)', async () => {

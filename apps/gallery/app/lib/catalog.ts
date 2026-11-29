@@ -89,6 +89,11 @@ export type CatalogRequestOptions = {
   signal?: AbortSignal;
 };
 
+export type CatalogResult = {
+  status: 'ready' | 'empty' | 'error';
+  items: ComponentCatalogItem[];
+};
+
 function defaultExportName(componentId: string): string {
   return `${componentId.charAt(0).toUpperCase()}${componentId.slice(1)}Chart`;
 }
@@ -186,17 +191,16 @@ function releaseThumbnail(
 }
 
 /**
- * 获取公开组件目录：完全由真实公开 API 决定资产与版本；空结果或 API 故障返回空数组，不造假数据。
+ * 获取公开目录及加载状态：资产与版本完全由真实公开 API 决定，不造假数据。
  */
-export async function getCatalogComponents(
+export async function getCatalogResult(
   options: CatalogRequestOptions = {},
-): Promise<ComponentCatalogItem[]> {
+): Promise<CatalogResult> {
   const apiData = await fetchComponentsFromApi(options);
-  if (!apiData || apiData.items.length === 0) {
-    return [];
-  }
+  if (!apiData) return { status: 'error', items: [] };
+  if (apiData.items.length === 0) return { status: 'empty', items: [] };
 
-  return Promise.all(apiData.items.filter((item) => item.variants.length > 0).map(async (item) => {
+  const items = await Promise.all(apiData.items.filter((item) => item.variants.length > 0).map(async (item) => {
     const display = getDisplayEnhancement(item.componentId);
     const variants: ComponentVariantMeta[] = await Promise.all(item.variants.map(async (summary) => {
       const exportName = display?.name ?? defaultExportName(item.componentId);
@@ -231,6 +235,13 @@ export async function getCatalogComponents(
       variants,
     };
   }));
+  return { status: items.length > 0 ? 'ready' : 'empty', items };
+}
+
+export async function getCatalogComponents(
+  options: CatalogRequestOptions = {},
+): Promise<ComponentCatalogItem[]> {
+  return (await getCatalogResult(options)).items;
 }
 
 /**
