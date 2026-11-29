@@ -32,7 +32,10 @@ import {
   updateComponentVisibility,
 } from '../lib/categories-client';
 import { getStoredSession, platformApiOrigin, notifySessionExpired, SESSION_EXPIRED_EVENT } from '../lib/auth';
-import { ZnIcon } from '../lib/design/icons';
+import { AssetOverviewPanel } from './AssetOverviewPanel';
+import { AssetPreviewPanel } from './AssetPreviewPanel';
+import { AssetDocsPanel } from './AssetDocsPanel';
+import { AssetReportsPanel } from './AssetReportsPanel';
 
 type VariantDetail = ApiMessages['variantReleaseResponse'];
 type InspectorTab = 'overview' | 'preview' | 'docs' | 'reports';
@@ -513,345 +516,62 @@ export default function AssetDetail({ releaseId, returnTo }: { releaseId: string
 
                   {/* 面板 1：概览与运维 */}
                   <TabPanel id="asset" value="overview" active={inspectorTab === 'overview'}>
-                    <div className="zn-stack">
-                      <div className="zn-detail-kv">
-                        <div className="zn-detail-kv-item">
-                          <span className="zn-detail-kv-label">导出名 / 分类</span>
-                          <span className="zn-detail-kv-value">{detail.variant.exportName} · {categoryText}</span>
-                        </div>
-                        <div className="zn-detail-kv-item">
-                          <span className="zn-detail-kv-label">Tarball SHA-256（{detail.package.tarball.bytes} 字节）</span>
-                          <span className="zn-detail-kv-value zn-row" style={{ gap: 6, flexWrap: 'wrap' }}>
-                            <code style={{ wordBreak: 'break-all', fontSize: 11 }}>{detail.package.tarball.sha256}</code>
-                            <button type="button" className="zn-btn" onClick={() => void handleCopySha()}>
-                              {copiedDigest ? '已复制' : '复制摘要'}
-                            </button>
-                          </span>
-                        </div>
-                      </div>
-
-                      {detail.isPublic !== undefined && (
-                        <details className="zn-details-card zn-stack-sm"><summary>修改组件可见性</summary><p className="zn-hint">作用范围：逻辑组件 · {detail.variant.componentId}</p><form className="zn-stack-sm" onSubmit={handleVisibilityToggle}>
-                          <h3 className="zn-field-label">
-                            组件可见性（当前：{detail.isPublic ? '公开画廊可见' : '内部私有，仅授权账号可读'}）
-                          </h3>
-                          <div className="zn-field-row">
-                            <label className="zn-field">
-                              <span className="zn-hint">变更审计理由</span>
-                              <input
-                                className="zn-input"
-                                value={visibilityReason}
-                                placeholder={detail.isPublic ? '例如：收回内部评估' : '例如：已完成合规与视觉验收，对外公开'}
-                                required
-                                onChange={(e) => setVisibilityReason(e.target.value)}
-                              />
-                            </label>
-                          </div>
-                          <button type="submit" className="filter-btn" disabled={mutating || !visibilityReason.trim()}>
-                            {detail.isPublic ? '收回为内部私有' : '设为公开画廊可见'}
-                          </button>
-                        </form></details>
-                      )}
-
-                      {autoShots.length > 0 && (
-                        <details className="zn-details-card zn-stack-sm" onToggle={(event) => setBaselineOpen(event.currentTarget.open)}><summary>确认或更新视觉基线</summary><p className="zn-hint">作用范围：当前框架实现 · {detail.variant.variantId} · {detail.package.version}</p><form className="zn-stack-sm" onSubmit={handleBaseline}>
-                          {selectedBaselineShot && <div className="zn-stack-sm">
-                            <p className="zn-hint">候选：{selectedBaselineShot.exampleId} / {selectedBaselineShot.environmentKey}</p>
-                            {shotUrls[selectedBaselineShot.id] ? <img className="zn-shot-img" src={shotUrls[selectedBaselineShot.id]} alt={selectedBaselineShot.exampleId + ' 视觉基线候选截图'} /> : <p className="zn-hint">展开后读取受保护候选截图。</p>}
-                          </div>}
-                          <h3 className="zn-field-label">
-                            {existingBaselineHead
-                              ? `更新视觉基线（当前修订 ${existingBaselineHead.revisionId.slice(0, 8)}…）`
-                              : '确认视觉基线（仅限 local-automatic 截图）'}
-                          </h3>
-                          <div className="zn-field-row">
-                            <label className="zn-field">
-                              <span className="zn-hint">选择候选截图</span>
-                              <select className="zn-input" value={baselineShotId} onChange={(e) => setBaselineShotId(e.target.value)}>
-                                {autoShots.map((shot) => (
-                                  <option key={shot.id} value={shot.id}>
-                                    {shot.exampleId} / {shot.environmentKey} ({shot.id})
-                                  </option>
-                                ))}
-                              </select>
-                            </label>
-                            <label className="zn-field">
-                              <span className="zn-hint">确认理由</span>
-                              <input
-                                className="zn-input"
-                                value={baselineReason}
-                                placeholder="例如：首版基线确认通过 / 样式调整更新基线"
-                                required
-                                onChange={(e) => setBaselineReason(e.target.value)}
-                              />
-                            </label>
-                          </div>
-                          <button type="submit" className="filter-btn" disabled={mutating || !baselineReason.trim()}>
-                            {existingBaselineHead ? '更新视觉基线' : '确认视觉基线'}
-                          </button>
-                        </form></details>
-                      )}
-
-                      {detail.availability === 'Ready' && (
-                        <details className="zn-details-card zn-stack-sm"><summary>废弃当前版本</summary><p className="zn-hint">作用范围：当前实现版本 · {detail.variant.variantId} · {detail.package.version}</p><form className="zn-stack-sm" onSubmit={handleDeprecate}>
-                          <h3 className="zn-field-label">废弃此版本（不可变，不删除历史包）</h3>
-                          <div className="zn-field-row">
-                            <label className="zn-field">
-                              <span className="zn-hint">废弃原因</span>
-                              <input
-                                className="zn-input"
-                                value={deprecateReason}
-                                placeholder="例如：已被新版本替代"
-                                required
-                                onChange={(e) => setDeprecateReason(e.target.value)}
-                              />
-                            </label>
-                          </div>
-                          <button type="submit" className="zn-btn zn-btn-danger" disabled={mutating || !deprecateReason.trim()}>
-                            废弃此版本
-                          </button>
-                        </form></details>
-                      )}
-                    </div>
+                    <AssetOverviewPanel
+                      detail={detail}
+                      categoryText={categoryText}
+                      copiedDigest={copiedDigest}
+                      visibilityReason={visibilityReason}
+                      autoShots={autoShots}
+                      selectedBaselineShot={selectedBaselineShot}
+                      existingBaselineHead={existingBaselineHead}
+                      shotUrls={shotUrls}
+                      baselineShotId={baselineShotId}
+                      baselineReason={baselineReason}
+                      deprecateReason={deprecateReason}
+                      mutating={mutating}
+                      onCopySha={() => void handleCopySha()}
+                      onVisibilityReasonChange={setVisibilityReason}
+                      onVisibilityToggle={handleVisibilityToggle}
+                      onBaselineOpenChange={setBaselineOpen}
+                      onBaselineShotIdChange={setBaselineShotId}
+                      onBaselineReasonChange={setBaselineReason}
+                      onBaselineSubmit={handleBaseline}
+                      onDeprecateReasonChange={setDeprecateReason}
+                      onDeprecateSubmit={handleDeprecate}
+                    />
                   </TabPanel>
 
                   {/* 面板 2：预览与截图 */}
                   <TabPanel id="asset" value="preview" active={inspectorTab === 'preview'}>
-                    <div className="zn-stack">
-                      <div className="zn-stack-sm">
-                        <div className="zn-row zn-row-between">
-                          <div>
-                            <h3 className="zn-field-label">隔离沙箱在线预览</h3>
-                            <p className="zn-hint">通过短期 preview-grant 在独立源沙箱（仅 allow-scripts）内只读渲染，不共享管理端凭证。</p>
-                          </div>
-                          <button
-                            type="button"
-                            className="filter-btn active"
-                            disabled={previewLoading || detail.availability !== 'Ready'}
-                            onClick={() => void handleRequestPreview()}
-                          >
-                            {previewLoading ? '正在申请授权…' : previewGrant ? '刷新预览授权' : '启动沙箱预览'}
-                          </button>
-                        </div>
-                        {previewError ? <p className="access-error" role="alert">{previewError}</p> : null}
-                        {previewGrant ? (
-                          <div>
-                            <p className="zn-hint" style={{ marginBottom: 6 }}>
-                              隔离模式：<code>{previewGrant.isolation}</code>
-                            </p>
-                            <iframe
-                              title={`${detail.variant.variantId} 隔离预览`}
-                              className="zn-preview-frame"
-                              sandbox="allow-scripts"
-                              referrerPolicy="no-referrer"
-                              src={previewGrant.url}
-                            />
-                          </div>
-                        ) : (
-                          <p className="zn-hint">
-                            {detail.availability === 'Ready'
-                              ? '点击「启动沙箱预览」按当前身份申请一次性短期预览票据。'
-                              : '已废弃版本不再签发新的在线预览授权。'}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="zn-stack-sm">
-                        <h3 className="zn-field-label">已归档展示截图（{detail.variant.screenshots.length}）</h3>
-                        {detail.variant.screenshots.length > 0 ? (
-                          <div className="zn-shot-grid">
-                            {detail.variant.screenshots.map((shot) => (
-                              <div className="zn-shot-card" key={shot.id}>
-                                {shotUrls[shot.id] ? (
-                                  <img
-                                    className="zn-shot-img"
-                                    src={shotUrls[shot.id]}
-                                    alt={`${shot.variantId} ${shot.exampleId}`}
-                                  />
-                                ) : (
-                                  <span className="zn-hint">正在读取受保护截图图像…</span>
-                                )}
-                                <div className="zn-hint">
-                                  <strong>{shot.exampleId}</strong> · <code>{shot.source}</code>
-                                </div>
-                                <div className="zn-hint">
-                                  <code>{shot.image.sha256.slice(0, 14)}…</code> · {shot.image.bytes} B
-                                </div>
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="zn-hint">该实现暂无展示截图记录。</p>
-                        )}
-                      </div>
-                    </div>
+                    <AssetPreviewPanel
+                      detail={detail}
+                      previewGrant={previewGrant}
+                      previewLoading={previewLoading}
+                      previewError={previewError}
+                      shotUrls={shotUrls}
+                      onRequestPreview={() => void handleRequestPreview()}
+                    />
                   </TabPanel>
 
                   {/* 面板 3：文档与契约 */}
                   <TabPanel id="asset" value="docs" active={inspectorTab === 'docs'}>
-                    <div className="zn-stack">
-                      <div className="zn-stack-sm">
-                        <h3 className="zn-field-label">快速安装与 ESM 导入</h3>
-                        <pre className="zn-code-block">
-                          {`pnpm add ${detail.package.name}@${detail.package.version}\nimport { ${detail.variant.exportName} } from '${
-                            detail.variant.exportPath === '.'
-                              ? detail.package.name
-                              : `${detail.package.name}/${detail.variant.exportPath.replace(/^\.\//, '')}`
-                          }';`}
-                        </pre>
-                      </div>
-
-                      <div className="zn-stack-sm">
-                        <h3 className="zn-field-label">组件 API 参数与事件契约（{detail.variant.api.path}）</h3>
-                        {componentApi ? (
-                          <div className="zn-stack-sm">
-                            <span className="zn-hint">
-                              属性（{componentApi.props.length}）· 事件（{componentApi.events.length}）
-                              {componentApi.styleExport ? ` · 样式导出 ${componentApi.styleExport}` : ''}
-                            </span>
-                            {componentApi.props.length > 0 && (
-                              <div className="zn-table-scroll" role="region" aria-label="组件 API 属性表" tabIndex={0}>
-                                <table className="zn-table">
-                                  <thead>
-                                    <tr>
-                                      <th>属性名</th>
-                                      <th>类型</th>
-                                      <th>必填</th>
-                                      <th>Schema / 编辑器提示</th>
-                                    </tr>
-                                  </thead>
-                                  <tbody>
-                                    {componentApi.props.map((prop) => (
-                                      <tr key={prop.name}>
-                                        <td className="zn-table-cell-mono zn-table-cell-strong">{prop.name}</td>
-                                        <td className="zn-table-cell-mono">{prop.type}</td>
-                                        <td>{prop.required ? '是' : '否'}</td>
-                                        <td className="zn-table-cell-mono">
-                                          {prop.schema ? JSON.stringify(prop.schema) : prop.editor ? JSON.stringify(prop.editor) : '—'}
-                                        </td>
-                                      </tr>
-                                    ))}
-                                  </tbody>
-                                </table>
-                              </div>
-                            )}
-                            {componentApi.events.length > 0 && (
-                              <div className="zn-checks">
-                                {componentApi.events.map((ev) => (
-                                  <div className="zn-check" key={ev.name}>
-                                    <span className="zn-check-label">
-                                      事件 <code>{ev.name}</code>
-                                    </span>
-                                    <span className="zn-hint">
-                                      载荷：<code>{ev.payload}</code>
-                                    </span>
-                                  </div>
-                                ))}
-                              </div>
-                            )}
-                          </div>
-                        ) : (
-                          <p className="zn-hint">未能读取或解析组件 API 描述文件。</p>
-                        )}
-                      </div>
-
-                      <div className="zn-stack-sm">
-                        <h3 className="zn-field-label">组件文档（{detail.variant.docs.path}）</h3>
-                        {docsText ? (
-                          <pre className="zn-code-block">{docsText}</pre>
-                        ) : (
-                          <p className="zn-hint">暂无可显示的文档正文。</p>
-                        )}
-                      </div>
-                    </div>
+                    <AssetDocsPanel detail={detail} componentApi={componentApi} docsText={docsText} />
                   </TabPanel>
 
                   {/* 面板 4：报告与兼容 */}
                   <TabPanel id="asset" value="reports" active={inspectorTab === 'reports'}>
-                    <div className="zn-stack">
-                      <div className="zn-stack-sm">
-                        <h3 className="zn-field-label">本地自动检查报告（{reports.length}）</h3>
-                        {reports.length > 0 ? (
-                          <div className="zn-checks">
-                            {reports.map((rep) => (
-                              <div className="zn-check" key={rep.id}>
-                                <span className="zn-check-group">
-                                  <ZnIcon name="circle-check-big" size={14} color="var(--zn-success)" />
-                                  <span className="zn-check-label">
-                                    <code>{rep.id}</code> · 示例 <code>{rep.exampleId}</code> · {rep.environment.renderer} / {rep.environment.theme}
-                                  </span>
-                                </span>
-                                <span className="zn-hint">
-                                  基线：{rep.baselineResult} · 检查项 {rep.checks.filter((c) => c.status === 'passed').length}/{rep.checks.length} 通过
-                                </span>
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="zn-hint">当前版本无本地自动检查报告（如网页手动上传渠道）。</p>
-                        )}
-                      </div>
-
-                      <div>
-                        <h3 className="zn-field-label" style={{ marginBottom: 8 }}>已验收 ECharts 兼容实测记录（{compat.length}）</h3>
-                        {compat.length ? (
-                          <div className="zn-checks">
-                            {compat.map((item) => (
-                              <div className="zn-check" key={item.compatibilityId}>
-                                <span className="zn-check-group">
-                                  <ZnIcon name="shield-check" size={14} color="var(--zn-success)" />
-                                  <span className="zn-check-label">
-                                    {item.framework} {item.frameworkVersion} · ECharts {item.echartsVersion}
-                                  </span>
-                                </span>
-                                <span className="zn-check-status" style={{ color: 'var(--zn-success)' }}>{item.status}</span>
-                              </div>
-                            ))}
-                          </div>
-                        ) : (
-                          <p className="zn-hint">暂无额外登记的 ECharts 兼容实测证据。</p>
-                        )}
-                      </div>
-
-                      {detail.availability === 'Ready' && (
-                        <details className="zn-details-card zn-stack-sm"><summary>登记兼容实测证据</summary><p className="zn-hint">作用范围：当前实现版本 · {detail.variant.variantId} · {detail.package.version}</p><form className="zn-stack-sm" onSubmit={handleSubmitCompatibility}>
-                          <div className="zn-row zn-row-between">
-                            <h3 className="zn-field-label">登记 ECharts 兼容实测证据（a-t10-sdk-probe）</h3>
-                            <label className="zn-btn" style={{ cursor: 'pointer' }}>
-                              导入探测 JSON
-                              <input type="file" accept=".json,application/json" style={{ display: 'none' }} onChange={handleProbeFileImport} />
-                            </label>
-                          </div>
-                          <label className="zn-field">
-                            <span className="zn-hint">探测证据 JSON 内容（服务端将严格核验包摘要、双框架消费者与环境键，不执行代码）</span>
-                            <textarea
-                              className="zn-input zn-input-mono"
-                              rows={4}
-                              value={probeJsonText}
-                              placeholder='粘贴 {"schemaVersion":1,"kind":"a-t10-sdk-probe",...}'
-                              onChange={(e) => setProbeJsonText(e.target.value)}
-                            />
-                          </label>
-                          <label className="zn-field">
-                            <span className="zn-hint">验收说明</span>
-                            <input
-                              className="zn-input"
-                              value={probeReason}
-                              placeholder="例如：本地双框架 ECharts 6.1.0 实测通过"
-                              required
-                              onChange={(e) => setProbeReason(e.target.value)}
-                            />
-                          </label>
-                          <button
-                            type="submit"
-                            className="filter-btn active"
-                            disabled={mutating || !probeJsonText.trim() || !probeReason.trim()}
-                          >
-                            提交兼容实测证据
-                          </button>
-                        </form></details>
-                      )}
-                    </div>
+                    <AssetReportsPanel
+                      detail={detail}
+                      reports={reports}
+                      compat={compat}
+                      probeJsonText={probeJsonText}
+                      probeReason={probeReason}
+                      mutating={mutating}
+                      onProbeFileImport={handleProbeFileImport}
+                      onProbeJsonTextChange={setProbeJsonText}
+                      onProbeReasonChange={setProbeReason}
+                      onSubmitCompatibility={handleSubmitCompatibility}
+                    />
                   </TabPanel>
                 </div>
               )}
