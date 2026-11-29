@@ -14,3 +14,4 @@ test-results/
 .superpowers/
 .playwright-mcp/
 next-env.d.ts
+packages/component-cli/src/contracts/
