@@ -5,7 +5,7 @@ const origin = process.env.GALLERY_TEST_ORIGIN ?? 'http://127.0.0.1:5173';
 
 async function mockSources(page: Page, options: { officialFailure?: boolean; measuredFailure?: boolean; empty?: boolean } = {}) {
   await page.addInitScript(() => {
-    localStorage.setItem('zhinexus_console_auth', JSON.stringify({ token: 'compat-reader', subject: 'reader', roles: ['reader'], channel: 'web' }));
+    localStorage.setItem('zhinexus_gallery_auth', JSON.stringify({ token: 'compat-reader', subject: 'reader', roles: ['reader'], channel: 'web' }));
   });
   await page.route('https://registry.npmjs.org/echarts/latest', (route) =>
     route.fulfill({ status: options.officialFailure ? 503 : 200, json: officialFixture() }),

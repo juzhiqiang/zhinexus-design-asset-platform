@@ -46,6 +46,22 @@ describe('independent gallery and admin auth helpers', () => {
     expect(parsed.searchParams.get('target')).toBe('admin');
   });
 
+  it('isolates gallery and admin localStorage session keys', () => {
+    const storage = createMemoryStorage();
+    (globalThis as { window?: unknown }).window = {};
+    (globalThis as { localStorage?: unknown }).localStorage = storage;
+    const makeJwt = (sub: string) =>
+      `eyJhbGciOiJFUzI1NiJ9.${Buffer.from(JSON.stringify({ sub, roles: ['reader'] })).toString('base64url')}.sig`;
+
+    galleryAuth.saveSession(makeJwt('gallery-user'));
+    adminAuth.saveSession(makeJwt('admin-user'));
+
+    expect(storage.getItem('zhinexus_gallery_auth')).toContain('gallery-user');
+    expect(storage.getItem('zhinexus_console_auth')).toContain('admin-user');
+    expect(galleryAuth.getStoredSession()?.subject).toBe('gallery-user');
+    expect(adminAuth.getStoredSession()?.subject).toBe('admin-user');
+  });
+
   for (const [label, auth] of [['gallery', galleryAuth], ['admin', adminAuth]] as const) {
     it(`${label}: concurrent callers receive the same verified company session`, async () => {
       (globalThis as { window?: unknown }).window = {};

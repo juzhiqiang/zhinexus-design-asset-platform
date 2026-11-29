@@ -11,7 +11,7 @@ const domainHost = 'r-release-vue.preview.example.test';
 async function mockLibraryDetail(page: Page, signedIn = true) {
   if (signedIn) {
     await page.addInitScript((token) => {
-      localStorage.setItem('zhinexus_console_auth', JSON.stringify({ token, subject: 'gallery-reader', roles: ['read'], channel: 'web' }));
+      localStorage.setItem('zhinexus_gallery_auth', JSON.stringify({ token, subject: 'gallery-reader', roles: ['read'], channel: 'web' }));
     }, bearer);
   }
   await page.route('**/v1/auth/oidc/session', (route) =>

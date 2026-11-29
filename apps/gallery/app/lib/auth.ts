@@ -98,7 +98,7 @@ export function parseTokenPayload(token: string): { sub: string; roles: string[]
   }
 }
 
-const STORAGE_KEY = 'zhinexus_console_auth';
+const STORAGE_KEY = 'zhinexus_gallery_auth';
 
 export function getStoredSession(): UserSession | null {
   if (typeof window === 'undefined') return null;
