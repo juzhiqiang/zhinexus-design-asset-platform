@@ -16,13 +16,18 @@ const api = vi.hoisted(() => ({ read: vi.fn(), mutate: vi.fn(), list: vi.fn() })
 vi.mock('../../apps/admin/app/lib/managed-accounts-client', async (original) => ({ ...await original<any>(), readManagedAccount: api.read, mutateManagedAccount: api.mutate, listManagedAccounts: api.list }));
 import { ManagedAccountApiError } from '../../apps/admin/app/lib/managed-accounts-client';
 import Members from '../../apps/admin/app/users/page';
+import { MemberDirectoryCard } from '../../apps/admin/app/users/MemberDirectoryCard';
+import { MemberInspectorCard } from '../../apps/admin/app/users/MemberInspectorCard';
+import { CreateMemberDialog, MemberAuditCard, UnsavedChangesDialog } from '../../apps/admin/app/users/MemberDialogs';
 import Access from '../../apps/admin/app/access-settings/page';
 import { TabList } from '../../apps/admin/app/lib/design/tabs';
+const STATELESS_CHILDREN = new Set<unknown>([MemberDirectoryCard, MemberInspectorCard, MemberAuditCard, UnsavedChangesDialog, CreateMemberDialog]);
 const member = { id: 'alice', username: 'alice', displayName: 'Alice', roles: ['reader'], componentGrants: [], packageGrants: [], enabled: true, credentialState: 'set', syncState: 'synced', desiredRevision: 1, updatedAt: '2026-11-28T00:00:00Z' };
 let tree: any;
 function render(component = Members) { harness.cursor = 0; harness.effects = []; tree = component(); return tree; }
-function nodes(node: any): any[] { return node && typeof node === 'object' ? [node, ...[node.props?.children].flat(Infinity).flatMap(nodes)] : []; }
-function textOf(node: any): string { return Array.isArray(node) ? node.map(textOf).join('') : node && typeof node === 'object' ? textOf(node.props?.children) : node == null ? '' : String(node); }
+function expand(node: any): any { return node && typeof node === 'object' && STATELESS_CHILDREN.has(node.type) ? node.type(node.props) : node; }
+function nodes(node: any): any[] { const cur = expand(node); return cur && typeof cur === 'object' ? [cur, ...[cur.props?.children].flat(Infinity).flatMap(nodes)] : []; }
+function textOf(node: any): string { const cur = expand(node); return Array.isArray(cur) ? cur.map(textOf).join('') : cur && typeof cur === 'object' ? textOf(cur.props?.children) : cur == null ? '' : String(cur); }
 function button(label: string) { const found = nodes(tree).find(n => n.type === 'button' && textOf(n) === label); expect(found, label).toBeTruthy(); return found; }
 function tab(value: string) { const found = nodes(tree).find(n => n.type === TabList && n.props.tabs.some((t: any) => t.value === value)); expect(found).toBeTruthy(); found.props.onChange(value); render(); }
 async function setupDirty() {
