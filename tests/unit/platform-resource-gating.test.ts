@@ -7,7 +7,7 @@ async function platformWithDatabase() {
   const database = {
     query: async (sql: string) => {
       statements.push(sql);
-      if (sql.includes('SELECT generation FROM access_active')) return { rows: [{ generation: '0' }], rowCount: 1 };
+      if (sql.includes('FROM access_active')) return { rows: [{ generation: '0', disabled: false, denied_roles: [] }], rowCount: 1 };
       return { rows: [], rowCount: 0 };
     },
     close: async () => {},
