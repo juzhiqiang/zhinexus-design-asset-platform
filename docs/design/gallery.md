@@ -2,7 +2,28 @@
 
 用 pen.dev / Pencil 打开同目录的 [gallery.pen](gallery.pen)。画廊使用独立设计文件；管理后台的六张画板仍在 [management-api.pen](management-api.pen)，见 [管理控制台设计说明](management-api.md)。
 
+## 2026-11-30 玻璃视觉加强版
+
+用户要求继续遵循 Gemini Frontend Design，并明确希望更亮眼、允许一定磨砂玻璃感。本版直接迭代六张 `Gemini ·` 画板，采用「冰青玻璃 + 午夜蓝」：首页主标题 72px，桌面页面标题 64px，手机标题 40px；亮色趋势预览与深色图表形成主次，导航、搜索和公司入口使用半透明材质。目录仍直接进入搜索与组件，不增加全屏营销区。
+
+| 画板 | 节点 | 当前尺寸 | 原生预览 | 浏览器预览 |
+| --- | --- | --- | --- | --- |
+| Gemini · 画廊首页 | kK4kf | 1440 × 1454 | [首页](previews/2026-11-30-gemini-glass/kK4kf.png) | [首页 HTML](previews/2026-11-30-gemini-glass/home.html) |
+| Gemini · 公开组件画廊 | evcDH | 1440 × 1331 | [目录](previews/2026-11-30-gemini-glass/evcDH.png) | [目录 HTML](previews/2026-11-30-gemini-glass/catalog.html) |
+| Gemini · 组件详情 | kOAkB | 1440 × 1289 | [详情](previews/2026-11-30-gemini-glass/kOAkB.png) | [详情 HTML](previews/2026-11-30-gemini-glass/detail.html) |
+| Gemini · 公司组件登录态 | ul7kG | 1440 × 925 | [公司入口](previews/2026-11-30-gemini-glass/ul7kG.png) | [公司入口 HTML](previews/2026-11-30-gemini-glass/company.html) |
+| Gemini · 手机组件画廊 | jB5sY | 390 × 2508 | [手机目录](previews/2026-11-30-gemini-glass/jB5sY.png) | [手机目录 HTML](previews/2026-11-30-gemini-glass/mobile.html) |
+| Gemini · 手机组件详情 | O2PVAp | 390 × 1365 | [手机详情](previews/2026-11-30-gemini-glass/O2PVAp.png) | [手机详情 HTML](previews/2026-11-30-gemini-glass/mobile-detail.html) |
+
+主要令牌：背景 `#080F1F`、正文 `#F3F5FA`、辅助文字 `#B1C2D3`、强调 `#84EEE5`。亮色图表采用冰青至雾蓝的半透明渐变，坐标文字 `#234554`，主线 `#064954`，对比虚线 `#2F4D61`。正文维持 14 / 16 / 18px 和 Geist、Noto Sans SC 两套字体。采用少量边缘高光、局部软阴影和面积渐隐，没有循环动效、装饰徽章或嵌套卡片。所有图表仍是可编辑原生图层。
+
+HTML 为静态设计预览。配套 `preview.css` 修正导出器盒模型、填充宽度及圆角渐变边框，提供不支持 backdrop-filter、减少透明度、高对比度的材质兜底；CSS 渐变显式使用 oklab。字体通过 Google Fonts 加载，PNG 可离线查看。六页的桌面 1440×900 / 手机 390×844 首屏与滚动截图保存在同目录。控件仍为视觉示意，不代表真实搜索、认证或复制功能。
+
+第一版快照和验证保留在下节；既有 00–03 画板保持不变，产品代码与原始架构文档未改。详细检查见[玻璃版独立验证](../verification/2026-11-30-gallery-gemini-glass.md)。
+
 ## 2026-11-30 Gemini 视觉优化提案
+
+本节记录首版快照；六张同名画板已迭代为上方玻璃版，下表尺寸及预览按首版历史状态保留。
 
 用户指定 Gemini Frontend Design skill，并确认本轮优化画廊。新增六张以 `Gemini ·` 开头的可编辑画板，位于旧稿下方；00–03 保留为已实现页面的历史参照，以下原第四版说明及验证记录按当时状态保留。
 
