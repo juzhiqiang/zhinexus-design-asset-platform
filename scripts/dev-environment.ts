@@ -1,7 +1,29 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { parseEnv } from 'node:util';
 
 type LocalCredentials = { postgresPassword?: unknown };
+
+/** Local overrides belong to this checkout, never to production or a different deployment. */
+export function resolveLocalPlatformEnvironment(
+  root: string,
+  environment: NodeJS.ProcessEnv,
+  options: { worker?: boolean } = {},
+): NodeJS.ProcessEnv {
+  if (environment.NODE_ENV === 'production') return {};
+  let local: NodeJS.ProcessEnv;
+  try { local = parseEnv(readFileSync(join(root, '.env.local'), 'utf8')); }
+  catch (error) {
+    if ((error as NodeJS.ErrnoException).code === 'ENOENT') return {};
+    throw new Error('Local platform environment could not be read');
+  }
+  const explicitGroups = ['PLATFORM_S3_', 'PLATFORM_REGISTRY_'].filter(prefix =>
+    Object.keys(environment).some(key => key.toUpperCase().startsWith(prefix) && environment[key] !== undefined));
+  return Object.fromEntries(Object.entries(local).filter(([key]) =>
+    key.startsWith('PLATFORM_') && environment[key] === undefined &&
+    (key !== 'PLATFORM_REGISTRY_TOKEN' || options.worker) &&
+    !explicitGroups.some(prefix => key.startsWith(prefix))));
+}
 
 export function requirePlatformDatabaseUrlForMigration(
   environment: Partial<Pick<NodeJS.ProcessEnv, 'NODE_ENV' | 'PLATFORM_DATABASE_URL'>>,

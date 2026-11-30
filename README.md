@@ -104,6 +104,8 @@ pnpm dev
 
 本地三存储已启动且 `.tools/g2-local/credentials.json` 齐全时，`pnpm dev` 会为 API 配置 PostgreSQL、MinIO 并初始化私有产物桶。发布联调需另开终端运行 `pnpm dev:worker`，该进程独立取得本地 Verdaccio 发布凭证并处理作业。缺少存储凭证时仍可开发其他功能，但启动会提示上传不可用。修改启动配置后须重启开发服务；`healthz` 只表示进程存活，不证明预览资源可读。
 
+使用另一套已有本机存储时，将完整的 `PLATFORM_S3_*` 连接配置保存在根目录 `.env.local`（已被 Git 忽略）。`pnpm dev`、`pnpm dev:worker` 和显式迁移入口仅在非生产环境读取其中的 `PLATFORM_*` 变量；文件中的 `PLATFORM_REGISTRY_TOKEN` 仅由独立 `dev:worker` 加载。已有进程变量优先；只要进程显式设置了任一 S3 或注册表配置，就不再从文件补入该组变量，避免把本机密钥混入另一套设施。原基础设施仍须先启动，已有发布数据必须连接原桶；不要重新发布或切换空桶来修复预览。排查步骤与本轮验证见[预览运行环境修复记录](docs/verification/2026-11-30-gallery-preview-runtime.md)。
+
 若出现 `Port 5175 is already in use`，表示 React 示例端口被占用。用 `Get-NetTCPConnection -State Listen -LocalPort 5175 | Select-Object LocalAddress,LocalPort,OwningProcess` 查询 PID，再用 `Get-Process -Id <PID>` 确认进程并停止旧服务。
 
 ### 公开面与内网面分离

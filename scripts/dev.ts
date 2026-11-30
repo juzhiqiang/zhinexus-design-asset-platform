@@ -1,5 +1,5 @@
 import { spawn } from 'node:child_process';
-import { requirePlatformDatabaseUrlForMigration, resolveLocalPlatformDatabaseUrl } from './dev-environment.js';
+import { requirePlatformDatabaseUrlForMigration, resolveLocalPlatformDatabaseUrl, resolveLocalPlatformEnvironment } from './dev-environment.js';
 import { ensureLocalArtifactBucket, resolveLocalPlatformStorageEnvironment, resolveLocalRegistryToken } from './dev-storage.js';
 
 function runPnpm(args: string[]): Promise<number> {
@@ -28,6 +28,7 @@ if (mode && !['migrate', 'worker'].includes(mode)) {
   process.exitCode = 2;
 } else {
   try {
+    Object.assign(process.env, resolveLocalPlatformEnvironment(process.cwd(), process.env, { worker: mode === 'worker' }));
     const localUrl = resolveLocalPlatformDatabaseUrl(process.cwd(), process.env);
     if (localUrl) process.env.PLATFORM_DATABASE_URL = localUrl;
     else if (!process.env.PLATFORM_DATABASE_URL && process.env.NODE_ENV !== 'production') {
