@@ -85,3 +85,9 @@
 | `git diff --check` / `git diff --cached --check` | 通过 |
 
 原始架构 SHA-256 仍为上述基线值。本次只补充本地集成回归，仍未运行完整 `pnpm test:browser`，不声明生产部署、OIDC / DNS / TLS、G2 或真实冻结产物视觉验收；没有远程推送或创建 tag。
+
+## 2026-11-30 版本收尾
+
+集成回归与记录已提交为 `69f730af848216a0ecd8423dfa076bf8c6a75980`。在该源码基线上，整体版本由 0.2.20 升至 0.2.21，画廊由 0.1.5 升至 0.1.6，追加 CHANGELOG 修复摘要；其余成员版本及锁文件不变。本节与版本元数据独立提交，不混入源码改动。
+
+升版后实际执行 `pnpm verify:workspace`、`pnpm verify:docs`、`pnpm verify:release` 及 `git diff --check`，均退出 0。工作区仍为 11 个成员；文档仍为 64 篇现行、24 篇操作性文档；根 0.2.21 与 CHANGELOG 首节一致，升版声明和未推送区间唯一性检查通过。源码回归沿用上一节本次集成后完整成功结果。
