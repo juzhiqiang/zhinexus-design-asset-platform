@@ -6,7 +6,7 @@ Zhinexus 用于集中管理、预览、发布和复用企业图表与组件资�
 
 界面实现遵循[前端界面设计规范](design.md)。公开画廊当前的深蓝钛金属视觉风格来自 [gallery.pen](docs/design/gallery.md) 的「介绍首页 · 科技朋克」画板，管理端画板见 [management-api.pen](docs/design/management-api.md)。
 
-2026-11-30 按 Gemini Frontend Design 规范整理的[画廊优化稿](docs/design/gallery.md#2026-11-30-玻璃视觉加强版)已迭代为冰青玻璃视觉，包含桌面与手机六张画板；它是静态设计提案，产品实现仍以上述既有页面为准。
+2026-11-30 按 Gemini Frontend Design 规范整理的[画廊优化稿](docs/design/gallery.md#2026-11-30-参考站点校准版)已参考成熟站点统一为石墨灰与青绿色图表，包含桌面与手机六张画板；它是静态设计提案，产品实现仍以上述既有页面为准。
 
 ## 主要功能
 

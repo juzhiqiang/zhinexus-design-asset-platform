@@ -1,0 +1,436 @@
+{
+  "date": "2026-11-30",
+  "browser": "158.0.8127.88",
+  "pages": [
+    {
+      "name": "home",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "clientWidth": 1425,
+      "scrollWidth": 1425,
+      "scrollHeight": 1306,
+      "overflow": [],
+      "textClipped": [],
+      "fontsReady": "loaded",
+      "fonts": [
+        "Geist, system-ui, sans-serif",
+        "\"Noto Sans SC\", system-ui, sans-serif"
+      ],
+      "minTextSize": 14,
+      "navHeight": 80,
+      "navTopAtBottom": 0
+    },
+    {
+      "name": "catalog",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "clientWidth": 1425,
+      "scrollWidth": 1425,
+      "scrollHeight": 1234,
+      "overflow": [],
+      "textClipped": [],
+      "fontsReady": "loaded",
+      "fonts": [
+        "Geist, system-ui, sans-serif",
+        "\"Noto Sans SC\", system-ui, sans-serif"
+      ],
+      "minTextSize": 14,
+      "navHeight": 80,
+      "navTopAtBottom": 0
+    },
+    {
+      "name": "detail",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "clientWidth": 1425,
+      "scrollWidth": 1425,
+      "scrollHeight": 1198,
+      "overflow": [],
+      "textClipped": [],
+      "fontsReady": "loaded",
+      "fonts": [
+        "Geist, system-ui, sans-serif",
+        "\"Noto Sans SC\", system-ui, sans-serif"
+      ],
+      "minTextSize": 14,
+      "navHeight": 80,
+      "navTopAtBottom": 0
+    },
+    {
+      "name": "company",
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "clientWidth": 1440,
+      "scrollWidth": 1440,
+      "scrollHeight": 900,
+      "overflow": [],
+      "textClipped": [],
+      "fontsReady": "loaded",
+      "fonts": [
+        "Geist, system-ui, sans-serif",
+        "\"Noto Sans SC\", system-ui, sans-serif"
+      ],
+      "minTextSize": 14,
+      "navHeight": 80,
+      "navTopAtBottom": 0
+    },
+    {
+      "name": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "clientWidth": 375,
+      "scrollWidth": 375,
+      "scrollHeight": 2479,
+      "overflow": [],
+      "textClipped": [],
+      "fontsReady": "loaded",
+      "fonts": [
+        "Geist, system-ui, sans-serif",
+        "\"Noto Sans SC\", system-ui, sans-serif"
+      ],
+      "minTextSize": 14,
+      "navHeight": 72,
+      "navTopAtBottom": 0
+    },
+    {
+      "name": "mobile-detail",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "clientWidth": 375,
+      "scrollWidth": 375,
+      "scrollHeight": 1295,
+      "overflow": [],
+      "textClipped": [],
+      "fontsReady": "loaded",
+      "fonts": [
+        "Geist, system-ui, sans-serif",
+        "\"Noto Sans SC\", system-ui, sans-serif"
+      ],
+      "minTextSize": 14,
+      "navHeight": 72,
+      "navTopAtBottom": 0
+    }
+  ],
+  "preferences": [
+    {
+      "mode": "reduced-transparency",
+      "reducedTransparency": true,
+      "contrast": false,
+      "forcedColors": false,
+      "navBackground": "rgb(16, 19, 21)",
+      "navBlur": "none",
+      "navBorder": "rgb(37, 42, 45)"
+    },
+    {
+      "mode": "high-contrast",
+      "reducedTransparency": false,
+      "contrast": true,
+      "forcedColors": false,
+      "navBackground": "rgba(16, 19, 21, 0.9)",
+      "navBlur": "blur(10px)",
+      "navBorder": "rgb(131, 146, 140)"
+    },
+    {
+      "mode": "forced-colors",
+      "reducedTransparency": false,
+      "contrast": false,
+      "forcedColors": true,
+      "navBackground": "rgb(0, 0, 0)",
+      "navBlur": "none",
+      "navBorder": "rgb(255, 255, 255)",
+      "pattern": [
+        {
+          "name": "对比系列虚线",
+          "fill": "rgb(255, 255, 255)"
+        },
+        {
+          "name": "主要系列实线",
+          "fill": "rgb(255, 255, 255)"
+        }
+      ]
+    }
+  ],
+  "pageErrors": [],
+  "failedLocalResponses": [],
+  "native": {
+    "boards": [
+      {
+        "id": "kK4kf",
+        "bounds": {
+          "x": 0,
+          "y": 3356,
+          "width": 1440,
+          "height": 1307
+        },
+        "count": 109,
+        "unnamed": [],
+        "placeholders": [],
+        "smallText": [],
+        "fonts": [
+          "Geist",
+          "Noto Sans SC"
+        ],
+        "sizes": [
+          24,
+          16,
+          14,
+          48,
+          18
+        ],
+        "problems": []
+      },
+      {
+        "id": "evcDH",
+        "bounds": {
+          "x": -1520,
+          "y": 3356,
+          "width": 1440,
+          "height": 1235
+        },
+        "count": 211,
+        "unnamed": [],
+        "placeholders": [],
+        "smallText": [],
+        "fonts": [
+          "Geist",
+          "Noto Sans SC"
+        ],
+        "sizes": [
+          24,
+          16,
+          14,
+          48,
+          18
+        ],
+        "problems": []
+      },
+      {
+        "id": "kOAkB",
+        "bounds": {
+          "x": 1520,
+          "y": 3356,
+          "width": 1440,
+          "height": 1201
+        },
+        "count": 96,
+        "unnamed": [],
+        "placeholders": [],
+        "smallText": [],
+        "fonts": [
+          "Geist",
+          "Noto Sans SC"
+        ],
+        "sizes": [
+          24,
+          16,
+          14,
+          48,
+          18
+        ],
+        "problems": []
+      },
+      {
+        "id": "ul7kG",
+        "bounds": {
+          "x": 3040,
+          "y": 3356,
+          "width": 1440,
+          "height": 813
+        },
+        "count": 30,
+        "unnamed": [],
+        "placeholders": [],
+        "smallText": [],
+        "fonts": [
+          "Geist",
+          "Noto Sans SC"
+        ],
+        "sizes": [
+          24,
+          16,
+          14,
+          48,
+          18
+        ],
+        "problems": []
+      },
+      {
+        "id": "jB5sY",
+        "bounds": {
+          "x": 4560,
+          "y": 3356,
+          "width": 390,
+          "height": 2480
+        },
+        "count": 198,
+        "unnamed": [],
+        "placeholders": [],
+        "smallText": [],
+        "fonts": [
+          "Geist",
+          "Noto Sans SC"
+        ],
+        "sizes": [
+          24,
+          32,
+          16,
+          14,
+          18
+        ],
+        "problems": []
+      },
+      {
+        "id": "O2PVAp",
+        "bounds": {
+          "x": 5030,
+          "y": 3356,
+          "width": 390,
+          "height": 1297
+        },
+        "count": 58,
+        "unnamed": [],
+        "placeholders": [],
+        "smallText": [],
+        "fonts": [
+          "Geist",
+          "Noto Sans SC"
+        ],
+        "sizes": [
+          24,
+          14,
+          32,
+          16,
+          18
+        ],
+        "problems": []
+      }
+    ],
+    "original": [
+      {
+        "id": "I0RAl",
+        "fnv32": "46986ba7"
+      },
+      {
+        "id": "oBjp6",
+        "fnv32": "1adab62e"
+      },
+      {
+        "id": "BTiJR",
+        "fnv32": "ff6ccf1e"
+      },
+      {
+        "id": "VyIbV",
+        "fnv32": "b920ea47"
+      }
+    ],
+    "variables": {
+      "variables": {}
+    }
+  },
+  "contrast": [
+    {
+      "label": "正文",
+      "foreground": "#F2F4F3",
+      "background": "#0C0E10",
+      "ratio": 17.51
+    },
+    {
+      "label": "次要文字",
+      "foreground": "#A3A8AE",
+      "background": "#1A1D20",
+      "ratio": 7.07
+    },
+    {
+      "label": "主线",
+      "foreground": "#82D6BB",
+      "background": "#16191B",
+      "ratio": 10.33
+    },
+    {
+      "label": "对比线",
+      "foreground": "#8C9E98",
+      "background": "#16191B",
+      "ratio": 6.27
+    },
+    {
+      "label": "次要柱",
+      "foreground": "#638B7C",
+      "background": "#16191B",
+      "ratio": 4.64
+    },
+    {
+      "label": "搜索边界",
+      "foreground": "#63716F",
+      "background": "#1A1D20",
+      "ratio": 3.32
+    }
+  ],
+  "forcedTabs": [
+    {
+      "name": "公开组件范围",
+      "border": "rgb(26, 235, 255)",
+      "width": "1.6px"
+    },
+    {
+      "name": "公司组件范围",
+      "border": "rgb(255, 255, 255)",
+      "width": "0px"
+    }
+  ],
+  "forcedColorCharts": [
+    {
+      "name": "catalog",
+      "colors": [
+        [
+          "占比底环",
+          "rgb(255, 255, 255)"
+        ],
+        [
+          "主要占比",
+          "rgb(26, 235, 255)"
+        ],
+        [
+          "示例柱 1 系列1",
+          "rgb(255, 255, 255)"
+        ],
+        [
+          "示例柱 1 系列2",
+          "rgb(26, 235, 255)"
+        ]
+      ]
+    },
+    {
+      "name": "mobile",
+      "colors": [
+        [
+          "占比底环",
+          "rgb(255, 255, 255)"
+        ],
+        [
+          "主要占比",
+          "rgb(26, 235, 255)"
+        ],
+        [
+          "示例柱 1 系列1",
+          "rgb(255, 255, 255)"
+        ],
+        [
+          "示例柱 1 系列2",
+          "rgb(26, 235, 255)"
+        ]
+      ]
+    }
+  ]
+}
