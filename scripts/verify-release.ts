@@ -24,7 +24,10 @@ const head = /^## \[([^\]]+)\] - (\d{4}-\d{2}-\d{2})$/m.exec(readFileSync(path.j
 if (!head) failures.push('CHANGELOG.md: 找不到 `## [x.y.z] - YYYY-MM-DD` 形式的首节');
 else {
   if (head[1] !== rootVersion) failures.push(`CHANGELOG.md: 首节版本 ${head[1]} 与根 package.json ${rootVersion} 不一致`);
-  const today = new Date().toISOString().slice(0, 10);
+  // 发布日期使用北京时间；sv-SE 生成可直接比较的 YYYY-MM-DD。
+  const today = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'Asia/Shanghai', year: 'numeric', month: '2-digit', day: '2-digit',
+  }).format(new Date());
   if (head[2]! > today) failures.push(`CHANGELOG.md: 首节日期 ${head[2]} 晚于今天 ${today}`);
 }
 

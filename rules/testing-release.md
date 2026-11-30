@@ -54,7 +54,7 @@ Windows 本机直接使用 `pnpm <command>` 运行检查（需安装 `pnpm 12.18
 
 ### CHANGELOG
 
-- 仓库维护 `CHANGELOG.md`，按版本倒序，节标题格式 `## [x.y.z] - YYYY-MM-DD`，条目使用中文。
+- 仓库维护 `CHANGELOG.md`，按版本倒序，节标题格式 `## [x.y.z] - YYYY-MM-DD`，日期按北京时间填写和校验，条目使用中文。
 - 每节按「新增 / 变更 / 修复 / 移除」分组，只记录对外可见行为、组件 API 与兼容范围变化，不罗列内部重构细节。
 - 详细的版本发现证据、构建日志、SHA-256 摘要与环境验收结果记录在 `docs/verification/` 中，`CHANGELOG.md` 只做变更摘要。
 
