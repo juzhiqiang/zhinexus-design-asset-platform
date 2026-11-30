@@ -2,6 +2,29 @@
 
 用 pen.dev / Pencil 打开同目录的 [gallery.pen](gallery.pen)。画廊使用独立设计文件；管理后台的六张画板仍在 [management-api.pen](management-api.pen)，见 [管理控制台设计说明](management-api.md)。
 
+## 2026-11-30 Gemini 视觉优化提案
+
+用户指定 Gemini Frontend Design skill，并确认本轮优化画廊。新增六张以 `Gemini ·` 开头的可编辑画板，位于旧稿下方；00–03 保留为已实现页面的历史参照，以下原第四版说明及验证记录按当时状态保留。
+
+新稿延续原 Z 标记、深蓝底与青色强调，首屏直接提供搜索、范围切换和图表预览。目录不使用营销大屏、装饰徽章、假实时数据或嵌套卡片。公开与公司组件同层切换，详情先看效果，再看接入和独立验证信息。
+
+| 画板 | 节点 | 尺寸 | 原生预览 | 浏览器预览 |
+| --- | --- | --- | --- | --- |
+| Gemini · 画廊首页 | kK4kf | 1440 × 1274 | [首页](previews/2026-11-30-gemini/kK4kf.png) | [首页 HTML](previews/2026-11-30-gemini/home.html) |
+| Gemini · 公开组件画廊 | evcDH | 1440 × 1307 | [目录](previews/2026-11-30-gemini/evcDH.png) | [目录 HTML](previews/2026-11-30-gemini/catalog.html) |
+| Gemini · 组件详情 | kOAkB | 1440 × 1265 | [详情](previews/2026-11-30-gemini/kOAkB.png) | [详情 HTML](previews/2026-11-30-gemini/detail.html) |
+| Gemini · 公司组件登录态 | ul7kG | 1440 × 901 | [公司入口](previews/2026-11-30-gemini/ul7kG.png) | [公司入口 HTML](previews/2026-11-30-gemini/company.html) |
+| Gemini · 手机组件画廊 | jB5sY | 390 × 2496 | [手机目录](previews/2026-11-30-gemini/jB5sY.png) | [手机目录 HTML](previews/2026-11-30-gemini/mobile.html) |
+| Gemini · 手机组件详情 | O2PVAp | 390 × 1353 | [手机详情](previews/2026-11-30-gemini/O2PVAp.png) | [手机详情 HTML](previews/2026-11-30-gemini/mobile-detail.html) |
+
+视觉约定：背景 `#080D1C`、预览底 `#111B2C`、主文字 `#F3F5FA`、辅助文字 `#A6B2C4`、强调色 `#84EEE5`。英文使用 Geist，中文使用 Noto Sans SC；正文仅 14 / 16 / 18px，页面主标题及品牌字号单独设置。手机菜单与筛选操作预留 44px 区域。无渐变、发光、自动播放动效或新增装饰图片。
+
+所有图表、目录计数均为设计示意；公司登录态不露出内部资产名称、数量和缩略图。安装版本来自仓库包声明，不代表注册表可达或兼容验证。资源可达性、报告来源、视觉基线、检索索引分列，不合并为“全部通过”。
+
+HTML 是 Pencil 静态导出，`preview.css` 仅校准导出器的盒模型与 `fill_container` 宽度；需要保留在同一目录。字体通过 Google Fonts 加载，PNG 可离线查看。链接、搜索、复制和折叠控件均为视觉示意，不是产品交互实现。桌面 1440×900、手机 390×844 的首屏与滚动截图见同目录，详细边界及检查见[本轮验证记录](../verification/2026-11-30-gallery-gemini-design.md)。
+
+## 既有画板与第四版首页参照
+
 00 是用户确认方向后新增的介绍首页概念稿，当前为第四版：保留第三版的钛金属数字雕塑、悬浮玻璃趋势光带与立体柱阵，改用清透冰蓝、钴蓝和鸢尾紫反射，避免灰雾感；纯黑底改为午夜蓝，并增加慢漂光场、稀疏微粒、首屏细轨道及局部游光，不沿用现有后台风格。01–03 仍为依据 `apps/gallery` 现有公开页面路由、文案和样式的静态还原，未随首页重设计。原有文字、图表、雕塑和表格均保留可编辑原生图层；新增五层可调 shader 装饰，PNG 仅为静态代表帧。
 
 | 画板 | 参照页面 | 展示内容 | 尺寸 |
