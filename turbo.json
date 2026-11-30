@@ -56,6 +56,24 @@
       ],
       "outputs": []
     },
+    "@company/gallery#typecheck": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "next-env.d.ts",
+        "dist/types/**"
+      ]
+    },
+    "@company/admin#typecheck": {
+      "dependsOn": [
+        "^build"
+      ],
+      "outputs": [
+        "next-env.d.ts",
+        "dist/types/**"
+      ]
+    },
     "dev": {
       "dependsOn": [
         "^build"

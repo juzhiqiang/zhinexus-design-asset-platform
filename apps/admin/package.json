@@ -8,7 +8,7 @@
   },
   "scripts": {
     "build": "next build",
-    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "typecheck": "next typegen && tsc -p tsconfig.json --noEmit",
     "dev": "next dev --hostname 127.0.0.1 --port 5177",
     "preview": "next start --hostname 127.0.0.1 --port 5177"
   },
