@@ -1,7 +1,7 @@
 {
   "name": "zhinexus-design-asset-platform",
   "private": true,
-  "version": "0.2.19",
+  "version": "0.2.20",
   "type": "module",
   "packageManager": "pnpm@12.18.0",
   "engines": {
@@ -14,7 +14,7 @@
     "dev": "tsx scripts/dev.ts",
     "dev:worker": "tsx scripts/dev.ts worker",
     "dev:infra-migrate": "tsx scripts/dev.ts migrate",
-    "test": "pnpm build:services && pnpm test:t10 && vitest run",
+    "test": "pnpm build:services && node packages/component-cli/scripts/sync-contracts.mjs && pnpm test:t10 && vitest run",
     "test:t10": "pnpm --filter @company/contracts build && node --test tests/acceptance/t10-sdk/probe.test.mjs tests/acceptance/t10-sdk/package-probe.test.mjs tests/unit/t10-evidence.test.mjs",
     "test:installed-compatibility": "pnpm build:services && vitest run --config tests/acceptance/installed-compatibility.config.ts",
     "probe:t10": "node tests/acceptance/t10-sdk/probe.mjs",

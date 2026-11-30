@@ -5,10 +5,10 @@ import { candidateFixture } from '../fixtures/search.js';
 import { parseCandidateResults } from '../../apps/admin/app/lib/candidate-results.js';
 import { CandidateResults } from '../../apps/admin/app/match/CandidateResults.js';
 
-// React runtime belongs to gallery; resolve from its declared dependency boundary.
-const galleryRequire = createRequire(new URL('../../apps/gallery/package.json', import.meta.url));
-const { createElement } = galleryRequire('react') as typeof import('react');
-const { renderToStaticMarkup } = galleryRequire('react-dom/server') as typeof import('react-dom/server');
+// React runtime belongs to admin; resolve from its declared dependency boundary.
+const adminRequire = createRequire(new URL('../../apps/admin/package.json', import.meta.url));
+const { createElement } = adminRequire('react') as typeof import('react');
+const { renderToStaticMarkup } = adminRequire('react-dom/server') as typeof import('react-dom/server');
 
 /**
  * 二期 B2：候选响应解析与纯展示组件测试（初期为 RED 基线，两实现文件当时尚未创建）。

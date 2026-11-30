@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState } from 'react';
-import Link from 'next/link';
-import { manifestDigest, type PackageRef, type PublishingOptionsResponse, type ReleaseManifestV1, type VariantRef } from '@company/contracts';
+import { manifestDigest, type PublishingOptionsResponse, type ReleaseManifestV1, type VariantRef } from '@company/contracts';
 import { getStoredSession, loadCompanySession, platformApiOrigin, type UserSession } from '../lib/auth';
 import { CategoryApiError, readPublishingOptions } from '../lib/categories-client';
 import {
@@ -11,9 +10,7 @@ import {
   type ScreenshotValidationResult,
 } from '../lib/uploads/screenshot-validation';
 import {
-  sanitizeWebManifest,
   createEmptySevenComponentsDraft,
-  createSevenComponentsManifest,
   validateUploadFiles,
   executeWebUploadWorkflow,
   computeBrowserSha256,
@@ -23,7 +20,9 @@ import {
   submitReleaseJob,
   buildPublishingManifest,
 } from '../lib/uploads/manifest-form';
-import { ZnIcon } from '../lib/design/icons';
+import { UploadImportAndSelectionSteps } from './UploadImportAndSelectionSteps';
+import { VariantScreenshotsStep } from './VariantScreenshotsStep';
+import { UploadSubmitAndJobStatus } from './UploadSubmitAndJobStatus';
 
 const LOCAL_STORAGE_WEB_RELEASE = 'zhinexus_web_release_session';
 const LOCAL_STORAGE_PENDING_RELEASE = 'zhinexus_pending_release';
@@ -657,389 +656,82 @@ export default function WebUploadConsole() {
         </div>
       </div>
 
-      {/* 导入外部 Manifest 与本地预构建产物操作栏 */}
-      <div className="zn-card zn-row zn-row-between">
-        <div className="zn-step-head">
-          <span className="zn-step-badge" aria-hidden="true">1</span>
-          <div className="zn-stack-sm" style={{ gap: 2 }}>
-            <h2 className="zn-card-title">1. 导入冻结产物</h2>
-            <p className="zn-card-subtitle">先导入发布清单，再选择同一份本地冻结产物目录；页面不会重新打包。</p>
-          </div>
-        </div>
-        <div className="zn-row" style={{ marginLeft: 'auto' }}>
-          <label className="filter-btn active upload-file-control" style={{ cursor: 'pointer' }}>
-            <ZnIcon name="upload" size={15} color="var(--zn-on-primary)" />导入发布清单
-            <input aria-label="导入发布清单" id="import-manifest-input" type="file" accept=".json,application/json" className="upload-file-input" disabled={isSubmitting} onChange={handleImportManifest} />
-          </label>
-          <label className="filter-btn upload-file-control" style={{ cursor: 'pointer' }}>
-            <ZnIcon name="package" size={15} color="var(--zn-muted)" />导入产物目录
-            <input
-              aria-label="导入产物目录"
-              id="import-files-input"
-              type="file"
-              multiple
-              {...({ webkitdirectory: '', directory: '' } as any)}
-              className="upload-file-input" disabled={isSubmitting}
-              onChange={handleImportFiles}
-            />
-          </label>
+      <UploadImportAndSelectionSteps
+        session={session}
+        apiUrl={apiUrl}
+        manifest={manifest}
+        selectedVariantIds={selectedVariantIds}
+        publishingOptions={publishingOptions}
+        optionsError={optionsError}
+        optionsLoading={optionsLoading}
+        selection={selection}
+        isSubmitting={isSubmitting}
+        pendingResumeKey={pendingResumeKey}
+        onImportManifest={handleImportManifest}
+        onImportFiles={handleImportFiles}
+        onLoadDemoDraft={handleLoadDemoDraft}
+        onSelectVariantIds={setSelectedVariantIds}
+        onRefreshOptions={() => setOptionsRefresh((value) => value + 1)}
+        onResumePendingRelease={() => void handleResumePendingRelease()}
+        onDiscardPendingRelease={() => {
+          localStorage.removeItem(LOCAL_STORAGE_PENDING_RELEASE);
+          localStorage.removeItem(LOCAL_STORAGE_ACTIVE_SESSION);
+          setPendingResumeKey(null);
+        }}
+      />
 
-        </div>
-      </div>
+      <VariantScreenshotsStep
+        manifest={manifest}
+        validationManifest={validationManifest}
+        visibleVariants={visibleVariants}
+        selectedVariantIds={selectedVariantIds}
+        publishingOptions={publishingOptions}
+        optionsLoading={optionsLoading}
+        validation={validation}
+        fileIssues={fileIssues}
+        isValidatingFiles={isValidatingFiles}
+        checksPassed={checksPassed}
+        variantFilter={variantFilter}
+        isSubmitting={isSubmitting}
+        variantPaths={variantPaths}
+        onVariantFilterChange={setVariantFilter}
+        onBatchScreenshots={handleBatchScreenshots}
+        onLocateVariant={locateVariant}
+        onToggleVariantPackage={(packageName, checked) => {
+          const packageIds = manifest.variants.filter((variant) => variant.packageName === packageName).map((variant) => variant.variantId);
+          setSelectedVariantIds((current) => (checked ? [...new Set([...current, ...packageIds])] : current.filter((id) => !packageIds.includes(id))));
+        }}
+        onComponentCategoryChange={(componentId, category) => {
+          setManifest((current) => ({
+            ...current,
+            variants: current.variants.map((variant) => {
+              if (variant.componentId !== componentId) return variant;
+              const updated = { ...variant };
+              if (category) updated.category = category;
+              else delete updated.category;
+              return updated;
+            }),
+          }));
+        }}
+        onRemoveScreenshot={handleRemoveScreenshot}
+        onUploadScreenshot={handleFileChange}
+      />
 
-      <details className="zn-details-card zn-details-subtle">
-        <summary>技术信息与使用帮助 / 演练</summary>
-          {session ? (
-            <p className="lead">
-              当前登录身份：<strong>{session.subject}</strong> · 权限: <code>{session.roles.join(', ') || '未配置'}</code> · 渠道: <code>{session.channel}</code> · API 服务: <code id="active-api-url">{apiUrl}</code>
-            </p>
-          ) : null}
-        <p className="match-hint">演示草稿用于操作演练，不是可直接发布的真实冻结产物。</p>
-        <button type="button" className="filter-btn" disabled={isSubmitting} onClick={handleLoadDemoDraft}>加载 7 组件演示草稿</button>
-        {manifest.packages.map(pkg => <p key={pkg.name} className="match-note">{pkg.name}@{pkg.version} · tarball SHA-256：<code>{pkg.tarball.sha256}</code></p>)}
-      </details>
-
-      <section className="catalog-toolbar zn-step-card" aria-label="发布实现与分类选择">
-        <div className="zn-step-head">
-          <span className="zn-step-badge" aria-hidden="true">2</span>
-          <div className="zn-stack-sm" style={{ gap: 2 }}>
-            <h2 className="zn-card-title">2. 核对实现与分类</h2>
-            <p className="zn-card-subtitle">只选择当前清单中已有的实现；同一冻结包的全部实现一起选择，保留 tarball 与导出的完整对应关系。</p>
-          </div>
-        </div>
-        <div className="zn-row" style={{ gap: 12 }}>
-          <label className="zn-inline-select">
-            <span>待发布框架</span>
-            <select className="zn-input" style={{ width: 170, minHeight: 34 }} disabled={isSubmitting} value={
-            selectedVariantIds.length === manifest.variants.length ? 'all'
-              : selectedVariantIds.length && manifest.variants.filter(variant => selectedVariantIds.includes(variant.variantId)).every(variant => variant.framework === 'vue') ? 'vue'
-                : selectedVariantIds.length && manifest.variants.filter(variant => selectedVariantIds.includes(variant.variantId)).every(variant => variant.framework === 'react') ? 'react' : 'custom'
-          } onChange={event => setSelectedVariantIds(manifest.variants.filter(variant => event.target.value === 'all' || variant.framework === event.target.value).map(variant => variant.variantId))}>
-              <option value="all">全部现有实现</option>
-              <option value="vue" disabled={!manifest.variants.some(variant => variant.framework === 'vue')}>仅 Vue 3</option>
-              <option value="react" disabled={!manifest.variants.some(variant => variant.framework === 'react')}>仅 React 19</option>
-              <option value="custom" disabled>逐实现选择</option>
-            </select>
-          </label>
-          <button type="button" className="filter-btn" disabled={optionsLoading || isSubmitting} onClick={() => setOptionsRefresh(value => value + 1)}>刷新发布选项</button>
-          <span role="status" className="zn-hint">{optionsLoading ? '正在读取发布选项…' : `已选择 ${selectedVariantIds.length} / ${manifest.variants.length} 个实现`}</span>
-        </div>
-        {optionsError && manifest.variants.length > 0 && <p className="field-error" role="alert">{optionsError} 分类选择暂不可用；旧清单未指定分类时继续兼容。</p>}
-        {publishingOptions && <p className="match-note">当前发布授权：组件 {publishingOptions.components.map(item => item.componentId).join('、') || '无'} · 包 {publishingOptions.packages.join('、') || '无'}。最终权限由 API 校验。</p>}
-        {publishingOptions?.components.filter(item => !publishingOptions.categories.some(category => category.id === item.category && category.enabled) && manifest.variants.some(variant => variant.componentId === item.componentId)).map(item => <p key={item.componentId} className="field-error">{item.componentId} 当前分类 {item.category} 未知或已停用</p>)}
-        {manifest.variants.length > 0 && !selection.ok && <div id="publishing-selection-alert" className="match-errors" role="alert">阻断发布：{selection.issues.map(issue => issue.message).join('；')}</div>}
-      </section>
-
-      {/* 断点恢复卡片（当检测到上次未完成的发布会话时展示） */}
-      {pendingResumeKey && (
-        <div id="resume-session-card" className="resume-card">
-          <div>
-            <strong>检测到未完成的发布请求</strong>
-            <span style={{ marginLeft: '8px', fontFamily: 'var(--zn-font-mono)', fontSize: '12px', color: 'var(--zn-accent)' }}>
-              {pendingResumeKey}
-            </span>
-            <p style={{ margin: '4px 0 0', fontSize: '12px', color: 'var(--zn-muted)' }}>
-              系统已持久化原幂等键及上传会话，若上次网络中断可直接点击恢复提交，绝不更换 key 重复占位。
-            </p>
-          </div>
-          <div className="zn-row">
-            <button type="button" className="filter-btn active" onClick={handleResumePendingRelease} disabled={isSubmitting}>恢复提交</button>
-            <button
-              type="button"
-              className="filter-btn"
-              onClick={() => {
-                localStorage.removeItem(LOCAL_STORAGE_PENDING_RELEASE);
-                localStorage.removeItem(LOCAL_STORAGE_ACTIVE_SESSION);
-                setPendingResumeKey(null);
-              }}
-            >
-              放弃草稿
-            </button>
-          </div>
-        </div>
-      )}
-
-      {/* 逐实现截图关联必检区域（动态覆盖全部 7 组件 14 实现） */}
-      <section className="spec-table-container" aria-label="逐实现截图关联检查">
-        <div style={{ padding: '18px 22px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-          <div className="zn-step-head">
-            <span className="zn-step-badge" aria-hidden="true">3</span>
-            <div>
-              <h2>3. 补齐逐实现截图 ({new Set(validationManifest.variants.map(variant => variant.componentId)).size} 组件 {validationManifest.variants.length} 实现)</h2>
-              <p className="zn-card-subtitle">
-                每个待发布逻辑组件的每个框架实现（Vue / React）至少关联一张有效截图；文件大小与真实哈希严格匹配；来源强制固定为 manual-upload。
-              </p>
-            </div>
-          </div>
-          <span className={`tag ${checksPassed ? 'tag-ready' : 'tag'}`} style={{ fontSize: '12px' }}>
-            {manifest.variants.length === 0 ? '先导入发布清单' : isValidatingFiles ? '正在核对文件与截图…' : checksPassed ? `全部 ${validationManifest.variants.length} 实现就绪` : `未就绪: 缺图 ${validation.missingVariantIds.length} 项 / 异常 ${validation.issues.length + fileIssues.length} 项`}
-          </span>
-        </div>
-
-        <div className="zn-row" style={{ padding: '14px 22px', gap: 12, flexWrap: 'wrap' }}>
-          <label className="filter-btn active upload-file-control" style={{ cursor: 'pointer' }}>
-            <ZnIcon name="plus" size={15} color="var(--zn-on-primary)" />选择截图
-            <input
-              aria-label="批量选择截图"
-              id="import-screenshots-input"
-              type="file"
-              multiple
-              {...({ webkitdirectory: '', directory: '' } as any)}
-              accept="image/png,image/jpeg"
-              className="upload-file-input" disabled={isSubmitting}
-              onChange={handleBatchScreenshots}
-            />
-          </label>
-          <label className="zn-inline-select">
-            <span>显示实现</span>
-            <select className="zn-input" value={variantFilter} onChange={event => setVariantFilter(event.target.value)}>
-              <option value="all">全部实现</option><option value="missing">只看缺图</option><option value="error">只看异常</option>
-            </select>
-          </label>
-          <button type="button" className="filter-btn" disabled={!manifest.variants.some(v => !v.screenshots.length)} onClick={() => { const first = manifest.variants.find(v => !v.screenshots.length); if (first) locateVariant(first.variantId); }}>定位首个缺图</button>
-        </div>
-
-        {/* 缺图与错配报警区 (仅在已导入清单后展示，空工作台保持克制) */}
-        {manifest.variants.length > 0 && (!validation.ok || fileIssues.length > 0) && (
-          <div id="missing-screenshots-alert" className="blocker-alert">
-            <strong>阻断发布：截图关联或产物文件检查未通过 (SCREENSHOT_REQUIRED / 框架错配 / 文件异常):</strong>
-            <ul>
-              {validation.issues.map((issue, idx) => (
-                <li key={`v-${idx}`} style={{ marginBottom: '4px' }}>
-                  <strong>[{issue.code}]</strong> {issue.message} {manifest.variants.some(v => v.variantId === issue.variantId) && <button type="button" className="filter-btn" onClick={() => locateVariant(issue.variantId)}>定位实现</button>}
-                </li>
-              ))}
-              {fileIssues.map((issue, idx) => (
-                <li key={`f-${idx}`} style={{ marginBottom: '4px' }}>
-                  <strong>[{issue.code}]</strong> {issue.message}
-                  {manifest.variants.filter(variant => variantPaths(variant).includes(issue.path)).map(variant => <button key={variant.variantId} type="button" className="filter-btn" onClick={() => locateVariant(variant.variantId)}>定位 {variant.variantId}</button>)}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
-
-        <div role="region" aria-label="实现核对表" tabIndex={0} style={{ overflowX: 'auto' }}>
-          <table className="spec-table">
-            <thead>
-              <tr>
-                <th scope="col">逻辑组件</th>
-                <th scope="col">分类</th>
-                <th scope="col">框架实现</th>
-                <th scope="col">关联包与版本</th>
-                <th scope="col">截图状态与摘要</th>
-                <th scope="col">操作与替换</th>
-              </tr>
-            </thead>
-            <tbody>
-              {manifest.variants.length === 0 && (
-                <tr>
-                  <td colSpan={6} style={{ textAlign: 'center', padding: '28px 16px', color: 'var(--zn-muted)' }}>
-                    尚未导入冻结发布清单。请使用「导入发布清单」与「导入产物目录」加载本地预构建产物。演示入口位于「技术信息与使用帮助 / 演练」。
-                  </td>
-                </tr>
-              )}
-              {manifest.variants.length > 0 && visibleVariants.length === 0 && <tr><td colSpan={6}>当前筛选没有匹配的实现；筛选不会移除待发布实现。</td></tr>}
-              {visibleVariants.map((v) => {
-                const hasShot = v.screenshots && v.screenshots.length > 0;
-                const shot = v.screenshots?.[0];
-                return (
-                  <tr key={v.variantId} id={"variant-" + v.variantId} tabIndex={-1} className="variant-shot-card">
-                    <td>
-                      <label style={{ marginRight: '8px' }}>
-                        <input
-                          type="checkbox"
-                          aria-label={`发布 ${v.variantId}`}
-                          disabled={isSubmitting}
-                          checked={selectedVariantIds.includes(v.variantId)}
-                          onChange={event => {
-                            const packageIds = manifest.variants.filter(variant => variant.packageName === v.packageName).map(variant => variant.variantId);
-                            setSelectedVariantIds(current => event.target.checked ? [...new Set([...current, ...packageIds])] : current.filter(id => !packageIds.includes(id)));
-                          }}
-                        /> 发布
-                      </label>
-                      <strong>{v.componentId}</strong> ({v.exportName})
-                    </td>
-                    <td>
-                      <select
-                        aria-label={`${v.variantId} 分类`}
-                        value={v.category ?? ''}
-                        disabled={!publishingOptions || optionsLoading || isSubmitting}
-                        style={{ maxWidth: 180 }}
-                        onChange={event => {
-                          const category = event.target.value;
-                          setManifest(current => ({
-                            ...current,
-                            variants: current.variants.map(variant => {
-                              if (variant.componentId !== v.componentId) return variant;
-                              const updated = { ...variant };
-                              if (category) updated.category = category;
-                              else delete updated.category;
-                              return updated;
-                            }),
-                          }));
-                        }}
-                      >
-                        <option value="">未指定（旧清单兼容）</option>
-                        {v.category && !publishingOptions?.categories.some(category => category.id === v.category) && <option value={v.category} disabled>{v.category}（未知或已停用）</option>}
-                        {publishingOptions?.categories.map(category => <option key={category.id} value={category.id} disabled={!category.enabled}>{category.name} · {category.id}{category.enabled ? '' : '（已停用）'}</option>)}
-                      </select>
-                    </td>
-                    <td>
-                      <span className={`tag ${v.framework === 'vue' ? 'tag-framework-vue' : 'tag-framework-react'}`}>
-                        {v.framework === 'vue' ? 'Vue 3' : 'React 19'}
-                      </span>
-                      <span style={{ marginLeft: '6px', fontSize: '12px', color: 'var(--zn-subtle)' }}>{v.variantId}</span>
-                    </td>
-                    <td>
-                      <span className="code-badge">{v.packageName}@{v.packageVersion}</span>
-                    </td>
-                    <td>
-                      {hasShot && shot ? (
-                        <div>
-                          <div style={{ color: 'var(--zn-success)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px', fontSize: '13px' }}>
-                            <ZnIcon name="check" size={13} color="var(--zn-success)" /> 已关联 ({shot.source})
-                          </div>
-                          <div style={{ fontSize: '11px', color: 'var(--zn-subtle)', marginTop: '2px', fontFamily: 'var(--zn-font-mono)' }}>
-                            {shot.image.bytes} 字节 · {shot.image.sha256.slice(0, 8)}...
-                          </div>
-                        </div>
-                      ) : (
-                        <span style={{ color: 'var(--zn-danger)', fontWeight: 600, display: 'flex', alignItems: 'center', gap: '4px' }}>
-                          <ZnIcon name="triangle-alert" size={13} color="var(--zn-danger)" /> 缺少有效展示截图
-                        </span>
-                      )}
-                    </td>
-                    <td>
-                      {hasShot && shot ? (
-                        <div className="zn-row" style={{ gap: 6 }}>
-                          <button
-                            type="button"
-                            className="filter-btn"
-                            aria-label={"删除截图 " + v.variantId}
-                            data-remove-shot={v.variantId}
-                            style={{ color: 'var(--zn-danger)' }}
-                            onClick={() => handleRemoveScreenshot(v.variantId)}
-                          >
-                            删除截图
-                          </button>
-                          <label className="filter-btn upload-file-control" style={{ cursor: 'pointer' }}>
-                            替换截图
-                            <input
-                              type="file"
-                              accept="image/png,image/jpeg"
-                              aria-label={"上传有效截图 " + v.variantId}
-                              data-upload-shot={v.variantId}
-                              className="upload-file-input" disabled={isSubmitting}
-                              onChange={(e) => handleFileChange(v.variantId, e)}
-                            />
-                          </label>
-                        </div>
-                      ) : (
-                        <label className="filter-btn active upload-file-control" style={{ cursor: 'pointer' }}>
-                          上传有效截图
-                          <input
-                            type="file"
-                            accept="image/png,image/jpeg"
-                            aria-label={"上传有效截图 " + v.variantId}
-                              data-upload-shot={v.variantId}
-                            className="upload-file-input" disabled={isSubmitting}
-                            onChange={(e) => handleFileChange(v.variantId, e)}
-                          />
-                        </label>
-                      )}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
-      </section>
-
-      <section className="zn-card zn-step-card" aria-label="最终检查并提交">
-        <div className="zn-step-head">
-          <span className="zn-step-badge" aria-hidden="true">4</span>
-          <div className="zn-stack-sm" style={{ gap: 2 }}>
-            <h2 className="zn-card-title">4. 最终检查并提交</h2>
-            <p className="zn-card-subtitle">渠道: <code>web (manual-upload)</code> · 已装配文件: <strong>{filesMap.size}</strong> 项</p>
-          </div>
-        </div>
-        {/* 发布前检查结论与提交操作区 */}
-        <div className={manifest.variants.length === 0 ? 'zn-info-strip zn-row-between' : 'zn-notice zn-notice-block'} style={checksPassed ? { background: 'var(--zn-success-soft)', borderLeftColor: 'var(--zn-success)', color: 'var(--zn-success)' } : undefined}>
-          <ZnIcon name={manifest.variants.length === 0 || isValidatingFiles ? 'info' : checksPassed ? 'circle-check-big' : 'triangle-alert'} size={17} color={manifest.variants.length === 0 ? 'var(--zn-accent)' : checksPassed ? 'var(--zn-success)' : 'var(--zn-warning)'} className="zn-notice-icon" />
-          <div className="zn-stack-sm" style={{ gap: 2, flex: '1 1 auto' }}>
-            <strong style={{ fontSize: 13 }}>
-              {manifest.variants.length === 0 ? '先导入发布清单' : isValidatingFiles ? '正在检查发布产物…' : checksPassed ? '发布前检查已通过' : '发布前检查未通过'}
-            </strong>
-            <span className="zn-hint">
-              {manifest.variants.length === 0
-                ? '请先导入冻结的 Manifest 清单与预构建产物文件。'
-                : isValidatingFiles ? '正在核对文件尺寸与 SHA-256，检查完成前不能提交。' : checksPassed
-                  ? `全部 ${validationManifest.variants.length} 个实现均已关联有效截图，可以创建不可变发布任务。`
-                  : !selection.ok ? selection.issues.map(issue => issue.message).join('；') : '仍有截图或文件检查未通过，请定位修正。'}
-            </span>
-          </div>
-          <button
-            type="button"
-            className={canSubmit ? 'filter-btn active' : 'filter-btn'}
-            style={{ padding: '10px 24px', fontSize: '14px', fontWeight: 600 }}
-            disabled={!canSubmit}
-            onClick={handleSubmitRelease}
-          >
-            {isSubmitting ? '正在执行上传流水线...' : '确认并提交发布'}
-          </button>
-        </div>
-      </section>
-
-      {/* 进度条展示 */}
-      {uploadProgress !== null && (
-        <div className="zn-progress" role="progressbar" aria-label="冻结产物上传进度" aria-valuenow={uploadProgress} aria-valuemin={0} aria-valuemax={100}>
-          <span className="zn-progress-value" style={{ width: `${uploadProgress}%` }} />
-        </div>
-      )}
-
-      {/* 提示信息栏 */}
-      {statusMessage && (
-        <div
-          id="upload-status-message"
-          role="status"
-          className="access-message"
-        >
-          {statusMessage}
-        </div>
-      )}
-
-      {/* 活跃作业轮询看板 */}
-      {activeJobId && (
-        <section className="spec-table-container" style={{ padding: '20px' }}>
-          <div className="zn-row zn-row-between" style={{ marginBottom: '16px' }}>
-            <h2 style={{ margin: 0, fontSize: '18px' }}>发布任务已创建</h2>
-            <Link href={`/jobs/${activeJobId}`} className="filter-btn">
-              查看任务 →
-            </Link>
-          </div>
-
-          <p>任务编号：<code>{activeJobId}</code> · 状态：{jobState?.state || '正在读取…'}</p>
-          {jobState?.state === 'READY' && (
-            <div className="access-message" style={{ marginBottom: 12 }}>
-              <strong>发布成功！</strong> 版本状态已原子写入 Ready。可前往组件画廊或通过注册表安装使用。
-            </div>
-          )}
-
-          {jobState?.state === 'CONFLICT' && (
-            <div className="access-error" style={{ marginBottom: 12 }}>
-              <strong>版本冲突 (CONFLICT):</strong> 该包版本已发布过不同内容，不可变性保证禁止覆盖。
-            </div>
-          )}
-
-          {jobState?.state === 'REJECTED' && (
-            <div className="access-error" style={{ marginBottom: 12 }}>
-              <strong>发布被拒绝 (REJECTED):</strong> 产物校验或依赖未通过平台合规检查。
-            </div>
-          )}
-        </section>
-      )}
+      <UploadSubmitAndJobStatus
+        manifest={manifest}
+        validationManifest={validationManifest}
+        filesCount={filesMap.size}
+        selection={selection}
+        isValidatingFiles={isValidatingFiles}
+        checksPassed={checksPassed}
+        canSubmit={canSubmit}
+        isSubmitting={isSubmitting}
+        uploadProgress={uploadProgress}
+        statusMessage={statusMessage}
+        activeJobId={activeJobId}
+        jobState={jobState}
+        onSubmitRelease={() => void handleSubmitRelease()}
+      />
     </main>
   );
 }

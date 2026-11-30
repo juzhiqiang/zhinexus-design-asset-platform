@@ -1,5 +1,7 @@
 import { Pool, type PoolClient, type QueryResultRow } from 'pg';
 
+export type AdvisoryLockResult<T> = { acquired: true; value: T } | { acquired: false };
+
 export class Database {
   readonly pool: Pool;
   constructor(connectionString: string) {
@@ -19,6 +21,25 @@ export class Database {
       await client.query('ROLLBACK').catch(() => {});
       throw error;
     } finally { client.release(); }
+  }
+  /** Acquires a non-blocking PostgreSQL session advisory lock on a dedicated client, never holding a transaction across network I/O. */
+  async withAdvisoryLock<T>(key: string, operation: () => Promise<T>): Promise<AdvisoryLockResult<T>> {
+    const client = await this.pool.connect();
+    let locked = false;
+    let damaged = false;
+    try {
+      locked = Boolean((await client.query<{ locked: boolean }>(
+        'SELECT pg_try_advisory_lock(hashtextextended($1,0)) AS locked',
+        [key],
+      )).rows[0]?.locked);
+      if (!locked) return { acquired: false };
+      return { acquired: true, value: await operation() };
+    } finally {
+      if (locked) {
+        await client.query('SELECT pg_advisory_unlock(hashtextextended($1,0))', [key]).catch(() => { damaged = true; });
+      }
+      client.release(damaged);
+    }
   }
   close(): Promise<void> { return this.pool.end(); }
 }

@@ -40,6 +40,9 @@ export function previewHandler(runtime: PreviewRuntime) {
     response.setHeader('Content-Security-Policy', ipPort
       ? `default-src 'none'; frame-ancestors ${platform}; sandbox allow-scripts`
       : previewCsp(platform, "'self'", 'allow-scripts allow-same-origin'));
+    const abort = new AbortController();
+    const onClose = () => { if (!response.writableEnded) abort.abort(); };
+    response.once('close', onClose);
     try {
       if (!config) throw new PreviewDenied();
       config=(await runtime.currentConfig()).config;ipPort=config.mode==='ip-port';platform=frameAncestorsFor(config);
@@ -64,7 +67,8 @@ export function previewHandler(runtime: PreviewRuntime) {
         response.statusCode = 303; response.setHeader('Location', location); response.end(); return;
       }
       if (ipPort && !session) throw new PreviewDenied();
-      const result = await runtime.resource(path, session?.token ?? sessionToken(request.headers.cookie), request.headers.host);
+      const result = await runtime.resource(path, session?.token ?? sessionToken(request.headers.cookie), request.headers.host, abort.signal);
+      if (response.destroyed || response.writableEnded) return;
       config=result.config;platform=frameAncestorsFor(config);
       response.setHeader('Content-Security-Policy',previewCsp(platform,"'self'",config.mode==='ip-port' ? 'allow-scripts' : 'allow-scripts allow-same-origin'));
       if (session) {
@@ -75,8 +79,12 @@ export function previewHandler(runtime: PreviewRuntime) {
       response.statusCode = 200; response.setHeader('Content-Type', result.mime); response.setHeader('Content-Length', result.bytes.length);
       response.end(request.method === 'HEAD' ? undefined : result.bytes);
     } catch (error) {
+      if (response.destroyed || response.writableEnded) return;
       await runtime.recordFailure(request.headers.host, requestId, error instanceof PreviewDenied);
+      if (response.destroyed || response.writableEnded) return;
       response.statusCode = 404; response.setHeader('Content-Type', 'text/plain; charset=utf-8'); response.end('Preview unavailable');
+    } finally {
+      response.off('close', onClose);
     }
   };
 }

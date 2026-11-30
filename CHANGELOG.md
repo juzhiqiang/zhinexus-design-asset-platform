@@ -1,5 +1,13 @@
 # 更新日志
 
+## [0.2.20] - 2026-11-29
+
+### 变更
+
+- 静态预览网关 0.0.7 加固资源读取与查询热路径：S3 读取改为单缓冲区增量 SHA-256 校验，透传客户端断连信号即时中止上游流，增加全局并发内存预算（`PLATFORM_PREVIEW_MAX_INFLIGHT_BYTES`，默认 128 MiB）；合并会话、托管账号版本与生效配置查询，稳态跳过无变化的 `access_active.gateway_generation` 写锁更新。
+- 管理 API 0.1.14 合并鉴权热路径 SQL 查询：`requireCurrentIdentity` 将代际锁检查、禁用主体与角色限制合并为单次 `FOR SHARE OF a` 查询，并移除 `Platform.run` 中重复的禁用主体查询。
+- 后台 Worker 调度与多副本加固：`ReleaseWorker` 队列有任务或标签待对账时立即连续排空，仅在空闲时休眠并在连续异常时执行有上限的指数退避与即时信号中止；`IdentityWorker` 接入 PostgreSQL 会话级咨询锁（`Database.withAdvisoryLock`）防止多副本重复轮询，并支持通过 `PLATFORM_EMBEDDED_IDENTITY_WORKER=false` 关闭 API 进程内嵌入式轮询。
+
 ## [0.2.19] - 2026-11-28
 
 ### 修复

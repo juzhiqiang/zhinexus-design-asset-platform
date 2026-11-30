@@ -25,7 +25,7 @@ import { LocalIdentityAdapter } from './identity/local/adapter.js';
 import { developmentOptions, bootstrapDevelopment, isLoopbackDevPreview, type DevAdminConfig } from './identity/local/dev-admin.js';
 import { CategoryService } from './categories/service.js';
 
-export type PlatformOptions = { databaseUrl?: string; storage?: StorageConfig; oidc?: OidcConfig; keyResolver?: JWTVerifyGetKey; preview?: PreviewConfig; galleryOrigin?: string; adminOrigin?: string; events?: PlatformEvents; metricsToken?: string; retention?: RetentionPolicy; access?: AccessOptions;accessLookup?:(hostname:string)=>Promise<{address:string;family:number}[]>;managedAccounts?: ManagedAccountsOptions;identity?: KeycloakOptions;identityAdapter?: IdentityAdapter;localIdentity?: LocalIdentityOptions;devAdmin?: DevAdminConfig };
+export type PlatformOptions = { databaseUrl?: string; storage?: StorageConfig; oidc?: OidcConfig; keyResolver?: JWTVerifyGetKey; preview?: PreviewConfig; galleryOrigin?: string; adminOrigin?: string; events?: PlatformEvents; metricsToken?: string; retention?: RetentionPolicy; access?: AccessOptions;accessLookup?:(hostname:string)=>Promise<{address:string;family:number}[]>;managedAccounts?: ManagedAccountsOptions;identity?: KeycloakOptions;identityAdapter?: IdentityAdapter;localIdentity?: LocalIdentityOptions;devAdmin?: DevAdminConfig;embeddedIdentityWorker?: boolean };
 function validateWebOrigin(value: string): string {
   let url: URL;
   try { url = new URL(value); } catch { throw new PlatformError('INVALID_SCHEMA'); }
@@ -50,6 +50,11 @@ export function environmentOptions(): PlatformOptions {
   if (env.PLATFORM_ADMIN_ORIGIN !== undefined) result.adminOrigin = env.PLATFORM_ADMIN_ORIGIN;
   result.retention = retentionPolicy(env);
   if (env.PLATFORM_METRICS_TOKEN) result.metricsToken = env.PLATFORM_METRICS_TOKEN;
+  if (env.PLATFORM_EMBEDDED_IDENTITY_WORKER !== undefined) {
+    const flag = env.PLATFORM_EMBEDDED_IDENTITY_WORKER.trim().toLowerCase();
+    if (flag === 'false' || flag === '0') result.embeddedIdentityWorker = false;
+    else if (flag === 'true' || flag === '1') result.embeddedIdentityWorker = true;
+  }
   result.preview = previewConfigFromEnv(env);
   if (env.PLATFORM_DATABASE_URL) result.databaseUrl = env.PLATFORM_DATABASE_URL;
   if (env.PLATFORM_S3_ENDPOINT) result.storage = {
@@ -121,6 +126,7 @@ export class Platform {
   readonly companyOidc?: CompanyOidc;
   readonly accounts?: ManagedAccountsService;
   readonly identityWorker?: IdentityWorker;
+  readonly embeddedIdentityWorker: boolean;
   /** Present when the platform issues its own tokens instead of delegating to Keycloak. */
   readonly localIdentity?: LocalIdentityService;
   /** Guarded loopback development runtime using the persistent local identity service. */
@@ -129,6 +135,7 @@ export class Platform {
   constructor(options: PlatformOptions) {
     this.development = Boolean(options.devAdmin);
     this.developmentAdmin = options.devAdmin;
+    this.embeddedIdentityWorker = options.embeddedIdentityWorker ?? true;
     if (this.development) options = developmentOptions(options);
     if (options.access && !this.development) validateAccessOptions(options.access);
     if (options.localIdentity && !this.development) {
@@ -172,7 +179,12 @@ export class Platform {
         }
       }
       this.companyOidc = new CompanyOidc(this.db,this.access,this.verifier,options.accessLookup,this.accounts,this.localIdentity ? {authorizationEndpoint:this.localIdentity.authorizationEndpoint,loginUrl:this.adminOrigin+'/login'} : undefined,this.development ? this.localIdentity : undefined);
-      if (this.accounts) this.identityWorker = new IdentityWorker(this.accounts);
+      if (this.accounts) {
+        const db = this.db;
+        this.identityWorker = new IdentityWorker(this.accounts, {
+          lock: operation => db.withAdvisoryLock('identity-worker:tick', operation),
+        });
+      }
     }
   }
   async initialize(): Promise<void> {
@@ -234,8 +246,7 @@ export class Platform {
       principal = await this.authenticate(authorization);
       requireRole(principal, action);
       if (!this.db || (action === 'upload' && !this.uploads)) throw new PlatformError('INFRA_UNAVAILABLE');
-      if ((await this.db.query('SELECT 1 FROM disabled_subjects WHERE subject=$1', [principal.subject])).rowCount) throw new PlatformError('FORBIDDEN');
-      await requireCurrentIdentity(this.db,{principal,requestId},action);
+      await requireCurrentIdentity(this.db, { principal, requestId }, action);
       return await operation({ principal, requestId }, this.uploads, this.db);
     } catch (error) {
       const code = error instanceof PlatformError && error.authorizationDenied ? 'FORBIDDEN'

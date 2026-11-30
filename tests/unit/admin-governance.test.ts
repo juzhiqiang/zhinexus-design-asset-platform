@@ -141,7 +141,7 @@ describe('组件可见性、成员只读授权与视觉基线头查询闭环', (
     const audits: Array<{ event: string; target: string; data: unknown }> = [];
     const db = {
       query: async (sql: string, values: unknown[] = []) => {
-        if (/SELECT generation FROM access_active/u.test(sql)) return { rows: [{ generation: '0' }], rowCount: 1 };
+        if (/FROM access_active/u.test(sql)) return { rows: [{ generation: '0', disabled: false, denied_roles: [] }], rowCount: 1 };
         if (/FROM disabled_subjects/u.test(sql) || /FROM subject_role_restrictions/u.test(sql)) return { rows: [], rowCount: 0 };
         if (/FROM component_permissions WHERE subject=\$1/u.test(sql)) {
           const subject = values[0];
@@ -247,7 +247,7 @@ describe('组件可见性、成员只读授权与视觉基线头查询闭环', (
   it('CategoryService.componentReleaseHistory 按 catalog_can_read 返回 Ready 与 DEPRECATED 历史版本并按版本号降序排列', async () => {
     const db = {
       query: async (sql: string, values: unknown[] = []) => {
-        if (/SELECT generation FROM access_active/u.test(sql)) return { rows: [{ generation: '0' }], rowCount: 1 };
+        if (/FROM access_active/u.test(sql)) return { rows: [{ generation: '0', disabled: false, denied_roles: [] }], rowCount: 1 };
         if (/FROM disabled_subjects/u.test(sql) || /FROM subject_role_restrictions/u.test(sql)) return { rows: [], rowCount: 0 };
         if (/SELECT id,category,public FROM components WHERE id=\$1 AND catalog_can_read/u.test(sql)) {
           return values[1] === 'reader-alice' ? { rows: [{ id: 'line', category: 'charts', public: false }], rowCount: 1 } : { rows: [], rowCount: 0 };

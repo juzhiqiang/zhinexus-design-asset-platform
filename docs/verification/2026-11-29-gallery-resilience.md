@@ -65,3 +65,23 @@
 故障注入通过本机目录 API fixture，使用真实生产页面和本机 Playwright Chromium，证明浏览反馈与恢复行为。未将该 fixture 解释为真实三存储发布、生产 OIDC / DNS / TLS、G2 或冻结 tarball 消费验收。未运行会占用 5173–5177 的完整 `pnpm test:browser`。无生产发布、远程推送或分支合并。
 
 原始架构文件最终复核 SHA-256 为 `E59BB77EDE1497D349FCC5EAE49BF892E1C92572F4777535FF13B89E1A371723`，与基线一致。
+
+## 2026-11-30 main 集成补充验证
+
+本节追加用户明确授权合并回 `main` 后的集成结果，不改写上述独立分支验证历史。修复提交为 `c18ea7d26b8b126eb2648709a31a2b02c2315e35`，目标 `main` 已提交基线为 `845565fab9fe274fdc1fc5f002a993ec29811de7`。合并前 `git cherry main fix/gallery-resilience` 仅列出该修复为新增补丁，没有发现重复修复；在独立工作区合入目标基线时无冲突，相对目标仍为原有 17 个修复、测试及文档文件。
+
+主工作区原有 `apps/admin/next-env.d.ts`、`apps/gallery/next-env.d.ts`、`apps/api/package.json`、`apps/api/src/app.ts` 四个未提交文件未纳入本轮验证或提交；合并时保留，并逐一核对内容摘要。以下命令均在独立工作区、本机 Node 26.13.0 与系统全局 pnpm 12.18.0 下执行；构建及类型检查设置 `TURBO_FORCE=true`。
+
+| 命令 / 检查 | 实际结果 |
+| --- | --- |
+| `pnpm install --frozen-lockfile` | 退出 0，锁文件未变 |
+| `pnpm verify:workspace` | 11 个成员与依赖边界通过，退出 0 |
+| `pnpm verify:docs` | 64 篇现行文档、24 篇操作性文档及目录篇数通过，退出 0 |
+| `pnpm verify:release`（集成基线） | 根 0.2.20 与 CHANGELOG 一致，退出 0；本轮升版另行补充 |
+| `pnpm build` | 11 / 11 成功、0 缓存，退出 0，耗时 10.838 秒 |
+| `pnpm typecheck` | 首次 15 / 15 成功、0 缓存，退出 0；还原本轮构建生成的两个 next-env.d.ts 漂移后再次通过，15 / 15、0 缓存，Turbo 阶段 3.510 秒 |
+| `pnpm test` | 完整退出 0；T10 161 通过、7 跳过、0 失败，耗时 17.492 秒；Vitest 200 文件全部通过，2911 项通过、2 跳过，耗时 517.57 秒 |
+| `pnpm exec playwright test --config tests/gallery-resilience.playwright.config.ts --reporter=line` | 6 项全部通过，退出 0，耗时 10.8 秒；包含图片反复失败后恢复及水合前失败 |
+| `git diff --check` / `git diff --cached --check` | 通过 |
+
+原始架构 SHA-256 仍为上述基线值。本次只补充本地集成回归，仍未运行完整 `pnpm test:browser`，不声明生产部署、OIDC / DNS / TLS、G2 或真实冻结产物视觉验收；没有远程推送或创建 tag。

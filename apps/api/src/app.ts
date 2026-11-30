@@ -55,7 +55,7 @@ export async function buildServer(options: PlatformOptions = environmentOptions(
     app.useBodyParser('json', { limit: '8mb', strict: true });
     app.useBodyParser('urlencoded', { limit: '1mb', extended: false });
     app.useGlobalFilters(new ErrorFilter());
-    platform.identityWorker?.start();
+    if (platform.embeddedIdentityWorker) platform.identityWorker?.start();
     return app;
   } catch (error) { await platform.onApplicationShutdown(); throw error; }
 }
