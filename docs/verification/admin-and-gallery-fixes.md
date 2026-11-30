@@ -961,3 +961,9 @@ Pencil MCP `Get` 实查六张画板，六页共 702 个命名节点，未命名�
 - 本机 Chromium 158.0.8127.18 检查 1440×900、1024×768、768×900、390×844、320×740；两页响应均为 200，均无横向溢出或脚本异常。已查看桌面和手机实际截图，并确认强制系统色下图窗有边界、键盘可聚焦导航。真实 OIDC、已发布资产与生产部署不在本次验收范围。
 - `pnpm verify:docs`、`git diff --check` 通过。
 - 原始架构文档 SHA-256 保持 `e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723`。
+
+### 2026-12-01 正式首页动效验证
+
+基线 `000ec92a`。`pnpm test:browser gallery-rendering.spec.ts --grep 'homepage motion'` 在旧版本因找不到金属环按预期失败。实现后 `pnpm test:browser gallery-rendering.spec.ts` 7 项通过，包括真实图片解码、键盘暂停/恢复、减少动态效果时静止和原图表排版回归。`pnpm build` 11 项通过（画廊重新构建，`/` 仍预渲染），`pnpm --filter @company/gallery typecheck` 通过，`pnpm exec vitest run tests/gallery` 57 项通过。
+
+本机 Chromium 158.0.8127.18 检查 1440、1024、820、768、390 和 320 像素宽度，无横向溢出或脚本异常。对照两帧确认金属环透视姿态产生变化，检查标题流光、强制色下的标题静态状态、桌面首屏两张图和手机下半页布局。实际 OIDC 与生产部署不在本次范围。原始架构文档 SHA-256 保持 `e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723`。

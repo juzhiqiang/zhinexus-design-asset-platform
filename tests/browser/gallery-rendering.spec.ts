@@ -105,3 +105,31 @@ test('both original homepage charts fit on desktop and stack on mobile', async (
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
   }
 });
+
+test('homepage motion loads the metal ring and can be paused or reduced', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(`${galleryOrigin}/`);
+  const ring = page.locator('.home-hero-ring');
+  const title = page.locator('.home-title-accent');
+  const pause = page.getByRole('checkbox', { name: '暂停首屏动效' });
+  await expect(ring).toBeVisible({ timeout: 2500 });
+  await expect.poll(() => ring.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  for (const part of [ring, title]) {
+    await expect(part).not.toHaveCSS('animation-name', 'none');
+    await expect(part).toHaveCSS('animation-play-state', 'running');
+  }
+
+  await pause.focus();
+  await pause.press('Space');
+  await expect(pause).toBeChecked();
+  for (const part of [ring, title]) await expect(part).toHaveCSS('animation-play-state', 'paused');
+  await pause.press('Space');
+  await expect(ring).toHaveCSS('animation-play-state', 'running');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(pause).toBeHidden();
+  for (const part of [ring, title]) {
+    await expect(part).toBeVisible();
+    await expect(part).toHaveCSS('animation-name', 'none');
+  }
+});

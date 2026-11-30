@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { HeroArtwork } from '../_home/HeroArtwork';
+import { HomeIcon, ReactMark, VueMark } from '../_home/icons';
 import { IntroFrame } from '../_home/IntroFrame';
 import { StructureWindow } from '../_home/StructureWindow';
 import { TrendWindow } from '../_home/TrendWindow';
@@ -10,11 +12,11 @@ export const metadata: Metadata = {
 };
 
 const steps = [
-  ['发现资产', '按用途查找组件，选择项目使用的框架。'],
-  ['沙箱预览', '先看效果，再核对 API、依赖和检查来源。'],
-  ['精确接入', '按详情页标注的版本安装并导入。'],
-  ['本地验证', '在开发者电脑运行示例、构建并检查。'],
-];
+  ['search', '发现资产', '按用途查找组件，选择项目使用的框架。'],
+  ['scan-eye', '沙箱预览', '先看效果，再核对 API、依赖和检查来源。'],
+  ['package', '精确接入', '按详情页标注的版本安装并导入。'],
+  ['terminal', '本地验证', '在开发者电脑运行示例、构建并检查。'],
+] as const;
 
 function ChartAxis({ labels }: { labels: string[] }) {
   return <div className="home-art-axis">{labels.map((label) => <span key={label}>{label}</span>)}</div>;
@@ -27,17 +29,16 @@ export default function PublicIntroPage() {
         <div className="home-stage">
           <div className="home-shell">
             <section className="home-lead" aria-labelledby="home-title">
-              <div>
+              <div className="home-lead-copy">
                 <p className="home-index">ZHINEXUS <span aria-hidden="true">/</span> 图表与组件资产平台</p>
-                <h1 id="home-title">把团队经验，<br /><span>变成创作的起点。</span></h1>
-              </div>
-              <div className="home-lead-side">
+                <h1 id="home-title"><span className="home-title-light">把团队经验，</span><br /><span className="home-title-accent">变成创作的起点。</span></h1>
                 <p>为 Vue 与 React 项目找到合适的图表和组件。<br className="home-desktop-break" />先预览效果，再按版本接入。</p>
                 <div className="home-lead-actions">
                   <Link href="/components" className="home-primary">探索组件画廊 <span aria-hidden="true">↗</span></Link>
                   <Link href="/guide" className="home-secondary">查看指南 <span aria-hidden="true">→</span></Link>
                 </div>
               </div>
+              <HeroArtwork />
             </section>
             <section className="home-showcase" aria-labelledby="showcase-title">
               <div className="home-showcase-header">
@@ -73,25 +74,32 @@ export default function PublicIntroPage() {
           <section className="home-framework story-content" aria-labelledby="framework-title">
             <h2 id="framework-title">一种资产，两套原生实现</h2>
             <p>Vue 与 React 共享 ECharts 6 核心能力，各自实现、发布和验证。</p>
-            <div className="guide-pair">
-              <div className="story-rule"><h3>Vue 3</h3><p>按 Vue 项目使用的版本接入，查看 Vue 实现的预览与检查。</p></div>
-              <div className="story-rule"><h3>React 19</h3><p>按 React 项目使用的版本接入，查看 React 实现的预览与检查。</p></div>
+            <div className="home-framework-pair">
+              <div className="home-framework-card home-framework-vue">
+                <div className="home-framework-badge"><VueMark /></div>
+                <div><h3>Vue 3</h3><p>按 Vue 项目使用的版本接入，查看 Vue 实现的预览与检查。</p></div>
+              </div>
+              <div className="home-framework-card home-framework-react">
+                <div className="home-framework-badge"><ReactMark /></div>
+                <div><h3>React 19</h3><p>按 React 项目使用的版本接入，查看 React 实现的预览与检查。</p></div>
+              </div>
             </div>
           </section>
           <section className="home-process story-content" aria-labelledby="process-title">
             <h2 id="process-title">从发现到本地验证</h2>
-            <ol>
-              {steps.map(([title, description], index) => (
+            <ol role="list">
+              {steps.map(([icon, title, description], index) => (
                 <li key={title}>
-                  <span aria-hidden="true">0{index + 1}</span><h3>{title}</h3><p>{description}</p>
+                  <div className="home-step-node" aria-hidden="true"><HomeIcon name={icon} size={20} /><span>0{index + 1}</span></div><h3>{title}</h3><p>{description}</p>
                 </li>
               ))}
             </ol>
             <Link className="story-link" href="/guide">查看使用指南 <span aria-hidden="true">↗</span></Link>
           </section>
           <section className="home-company story-content" aria-labelledby="company-title">
-            <div><h2 id="company-title">在团队项目中复用公司组件</h2><p>登录后查看你有权限访问的公司组件。</p></div>
-            <Link className="home-secondary" href="/library" prefetch={false}>进入公司组件 <span aria-hidden="true">→</span></Link>
+            <div className="home-company-icon"><HomeIcon name="layers" size={30} /></div>
+            <div className="home-company-copy"><h2 id="company-title">在团队项目中复用公司组件</h2><p>登录后查看你有权限访问的公司组件。</p></div>
+            <Link className="home-primary" href="/library" prefetch={false}>进入公司组件 <span aria-hidden="true">→</span></Link>
           </section>
         </div>
       </main>
