@@ -2,6 +2,14 @@
 
 用 pen.dev / Pencil 打开同目录的 [gallery.pen](gallery.pen)。画廊使用独立设计文件；管理后台的六张画板仍在 [management-api.pen](management-api.pen)，见 [管理控制台设计说明](management-api.md)。
 
+## 2026-12-01 首页主视觉网页提案
+
+首页以「把团队经验，变成创作的起点」建立视觉层次，图表区恢复科技朋克第四版的冰蓝玻璃折线和紫蓝立体柱图。两个 SVG 直接由应用现有的 [TrendWindow](../../apps/gallery/app/_home/TrendWindow.tsx) 与 [StructureWindow](../../apps/gallery/app/_home/StructureWindow.tsx) 静态导出。桌面并列，手机纵排；原型以可点的画廊入口承接查找，图表仍明确标为效果示意。
+
+[首页 HTML](previews/2026-11-30-gemini-graphite/home.html) · [桌面首屏](previews/2026-11-30-gemini-graphite/home-showcase-desktop.png) · [手机全页](previews/2026-11-30-gemini-graphite/home-showcase-mobile.png)。本轮仅更新浏览器原型；Pencil MCP 达到用量上限，画板和旧版截图未变，应用代码未变。
+
+验证：本机 Playwright Chromium 158.0.8127.18 在 1440×900、1024×768、768×900、390×844 和 320×740 实测，两个 SVG 均加载，无横向溢出、文字截断、页面异常或本地 HTTP 错误；1440×900 首屏完整展示两图。五种视口均可打开目录、指南接入章节和公司组件入口。强制系统色模式保留图表边界。`pnpm verify:docs` 与 Git 差异检查通过。
+
 ## 2026-11-30 首页介绍与使用指南
 
 石墨灰版首页吸收「00 介绍首页 · 科技朋克」的内容：从团队经验与资产复用切入，首屏保留搜索和组件预览，下接 Vue / React 原生实现、共享 ECharts 核心，以及发现资产、沙箱预览、精确接入、本地验证四步。历史科技朋克画板保留原样。
@@ -10,7 +18,7 @@
 
 | 画板 | 节点 | 尺寸 | 原生预览 | 浏览器预览 |
 | --- | --- | --- | --- | --- |
-| Gemini · 画廊首页 | kK4kf | 1440 × 1562 | [首页](previews/2026-11-30-gemini-graphite/kK4kf.png) | [首页 HTML](previews/2026-11-30-gemini-graphite/home.html) |
+| Gemini · 画廊首页 | kK4kf | 1440 × 1562 | [首页](previews/2026-11-30-gemini-graphite/kK4kf.png) | [新版网页提案](previews/2026-11-30-gemini-graphite/home.html) |
 | Gemini · 使用指南 | ac9cy | 1440 × 1388 | [桌面指南](previews/2026-11-30-gemini-graphite/ac9cy.png) | [指南 HTML](previews/2026-11-30-gemini-graphite/guide.html) |
 | Gemini · 手机使用指南 | eJOwk | 390 × 2145 | [手机指南](previews/2026-11-30-gemini-graphite/eJOwk.png) | [手机首屏](previews/2026-11-30-gemini-graphite/guide-mobile-top.png) |
 
@@ -31,7 +39,7 @@
 
 | 画板 | 节点 | 当前尺寸 | 原生预览 | 浏览器预览 |
 | --- | --- | --- | --- | --- |
-| Gemini · 画廊首页（已按上节更新） | kK4kf | 1440 × 1562 | [首页](previews/2026-11-30-gemini-graphite/kK4kf.png) | [首页 HTML](previews/2026-11-30-gemini-graphite/home.html) |
+| Gemini · 画廊首页（已按上节更新） | kK4kf | 1440 × 1562 | [首页](previews/2026-11-30-gemini-graphite/kK4kf.png) | [新版网页提案](previews/2026-11-30-gemini-graphite/home.html) |
 | Gemini · 公开组件画廊 | evcDH | 1440 × 1235 | [目录](previews/2026-11-30-gemini-graphite/evcDH.png) | [目录 HTML](previews/2026-11-30-gemini-graphite/catalog.html) |
 | Gemini · 组件详情 | kOAkB | 1440 × 1201 | [详情](previews/2026-11-30-gemini-graphite/kOAkB.png) | [详情 HTML](previews/2026-11-30-gemini-graphite/detail.html) |
 | Gemini · 公司组件登录态 | ul7kG | 1440 × 813 | [公司入口](previews/2026-11-30-gemini-graphite/ul7kG.png) | [公司入口 HTML](previews/2026-11-30-gemini-graphite/company.html) |

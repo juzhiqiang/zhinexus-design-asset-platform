@@ -1,0 +1,345 @@
+<!-- Exported from apps/gallery/app/_home/StructureWindow.tsx -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 482 328">
+<defs>
+<linearGradient id="col-side" x1="0.017037086855465844" y1="0.3705904774487396" x2="0.9829629131445341" y2="0.6294095225512604">
+<stop offset="0" stop-color="#455FAB">
+</stop>
+<stop offset="0.5" stop-color="#1C316A">
+</stop>
+<stop offset="1" stop-color="#08142B">
+</stop>
+</linearGradient>
+<linearGradient id="col-front-blue" x1="0" y1="0.5" x2="1" y2="0.49999999999999994">
+<stop offset="0" stop-color="#99B3FF">
+</stop>
+<stop offset="0.3333333333333333" stop-color="#334D8B">
+</stop>
+<stop offset="0.6666666666666666" stop-color="#617ACB">
+</stop>
+<stop offset="1" stop-color="#14274D">
+</stop>
+</linearGradient>
+<linearGradient id="col-front-iris" x1="0" y1="0.5" x2="1" y2="0.49999999999999994">
+<stop offset="0" stop-color="#AFA3FF">
+</stop>
+<stop offset="0.3333333333333333" stop-color="#51488B">
+</stop>
+<stop offset="0.6666666666666666" stop-color="#887DCF">
+</stop>
+<stop offset="1" stop-color="#25234F">
+</stop>
+</linearGradient>
+<linearGradient id="col-overlay-blue" x1="0.49999999999999994" y1="0" x2="0.5000000000000001" y2="1">
+<stop offset="0" stop-color="#A28FFF2A">
+</stop>
+<stop offset="0.5" stop-color="#22275320">
+</stop>
+<stop offset="1" stop-color="#040A1D88">
+</stop>
+</linearGradient>
+<linearGradient id="col-overlay-iris" x1="0.49999999999999994" y1="0" x2="0.5000000000000001" y2="1">
+<stop offset="0" stop-color="#C1ACFF4D">
+</stop>
+<stop offset="0.5" stop-color="#22275320">
+</stop>
+<stop offset="1" stop-color="#040A1D88">
+</stop>
+</linearGradient>
+<linearGradient id="col-top" x1="0.41317591116653485" y1="0.00759612349389599" x2="0.5868240888334652" y2="0.9924038765061041">
+<stop offset="0" stop-color="#D8E5FF">
+</stop>
+<stop offset="0.5" stop-color="#7D98EA">
+</stop>
+<stop offset="1" stop-color="#B0BFFF">
+</stop>
+</linearGradient>
+<linearGradient id="col-top-accent" x1="0.41317591116653485" y1="0.00759612349389599" x2="0.5868240888334652" y2="0.9924038765061041">
+<stop offset="0" stop-color="#F0E9FF">
+</stop>
+<stop offset="0.5" stop-color="#7D98EA">
+</stop>
+<stop offset="1" stop-color="#B0BFFF">
+</stop>
+</linearGradient>
+<linearGradient id="col-bevel-left" x1="0.49999999999999994" y1="0" x2="0.5000000000000001" y2="1">
+<stop offset="0" stop-color="#D2E5FF98">
+</stop>
+<stop offset="0.5" stop-color="#8EA8F045">
+</stop>
+<stop offset="1" stop-color="#5575B929">
+</stop>
+</linearGradient>
+<linearGradient id="col-bevel-right" x1="0.49999999999999994" y1="0" x2="0.5000000000000001" y2="1">
+<stop offset="0" stop-color="#B8A3FFB0">
+</stop>
+<stop offset="0.5" stop-color="#6755AB80">
+</stop>
+<stop offset="1" stop-color="#23326C55">
+</stop>
+</linearGradient>
+<linearGradient id="col-soft" x1="0.49999999999999994" y1="0" x2="0.5000000000000001" y2="1">
+<stop offset="0" stop-color="#D7DDFF1C">
+</stop>
+<stop offset="0.5" stop-color="#B9CCFF12">
+</stop>
+<stop offset="1" stop-color="#B9CCFF00">
+</stop>
+</linearGradient>
+<linearGradient id="plinth-front" x1="0.49999999999999994" y1="0" x2="0.5000000000000001" y2="1">
+<stop offset="0" stop-color="#3D548E8F">
+</stop>
+<stop offset="0.5" stop-color="#111D3DB0">
+</stop>
+<stop offset="1" stop-color="#080E2190">
+</stop>
+</linearGradient>
+<linearGradient id="plinth-top" x1="0.28869086912965025" y1="0.04684610648167503" x2="0.7113091308703497" y2="0.953153893518325">
+<stop offset="0" stop-color="#5A67BA3B">
+</stop>
+<stop offset="0.5" stop-color="#23396980">
+</stop>
+<stop offset="1" stop-color="#101E3E54">
+</stop>
+</linearGradient>
+<linearGradient id="struct-top-edge" x1="0" y1="0.5" x2="1" y2="0.49999999999999994">
+<stop offset="0" stop-color="#CDD7FF00">
+</stop>
+<stop offset="0.5" stop-color="#CDD7FF52">
+</stop>
+<stop offset="1" stop-color="#CDD7FF00">
+</stop>
+</linearGradient>
+<linearGradient id="struct-bottom-edge" x1="0" y1="0.5" x2="1" y2="0.49999999999999994">
+<stop offset="0" stop-color="#878CD800">
+</stop>
+<stop offset="0.5" stop-color="#878CD82C">
+</stop>
+<stop offset="1" stop-color="#878CD800">
+</stop>
+</linearGradient>
+<radialGradient id="struct-env" cx="0.5" cy="0.5" r="0.5">
+<stop offset="0" stop-color="#6553EA24">
+</stop>
+<stop offset="1" stop-color="#080D1C00">
+</stop>
+</radialGradient>
+<radialGradient id="struct-contact" cx="0.5" cy="0.5" r="0.5">
+<stop offset="0" stop-color="#000000C0">
+</stop>
+<stop offset="1" stop-color="#080D1C00">
+</stop>
+</radialGradient>
+<filter id="struct-contact-blur" x="-30%" y="-60%" width="160%" height="220%">
+<feGaussianBlur stdDeviation="3">
+</feGaussianBlur>
+</filter>
+<filter id="struct-focus-blur" x="-80%" y="-80%" width="260%" height="260%">
+<feGaussianBlur stdDeviation="4">
+</feGaussianBlur>
+</filter>
+</defs>
+<ellipse cx="267.51" cy="189" rx="185.57" ry="132" fill="url(#struct-env)">
+</ellipse>
+<rect x="16" y="1" width="450" height="1" fill="url(#struct-top-edge)">
+</rect>
+<rect x="20" y="326" width="442" height="1" fill="url(#struct-bottom-edge)">
+</rect>
+<path d="M16 17v6" stroke="#DDE6EA60" stroke-width="1" fill="none">
+</path>
+<path d="M466 17v6" stroke="#DDE6EA60" stroke-width="1" fill="none">
+</path>
+<ellipse cx="240" cy="272" rx="192" ry="20" fill="url(#struct-contact)" filter="url(#struct-contact-blur)">
+</ellipse>
+<path d="M41 271h368l40-26v6l-40 28H41z" fill="url(#plinth-front)" stroke="#AEBFFC2B" stroke-width="1">
+</path>
+<path d="M41 271h368l40-26H41z" fill="url(#plinth-top)" stroke="#B6BDFF3D" stroke-width="1">
+</path>
+<g stroke="#9DACDB20" stroke-width="1">
+<path d="M44 271l39-26">
+</path>
+<path d="M91 271l39-26">
+</path>
+<path d="M138 271l39-26">
+</path>
+<path d="M185 271l39-26">
+</path>
+<path d="M232 271l39-26">
+</path>
+<path d="M279 271l39-26">
+</path>
+<path d="M326 271l39-26">
+</path>
+<path d="M373 271l39-26">
+</path>
+<path d="M410 271l39-26">
+</path>
+</g>
+<path d="M42 271h367" stroke="#9DB6F445" stroke-width="1" fill="none">
+</path>
+<path d="M61 258h368" stroke="#BFA9FF15" stroke-width="1" fill="none">
+</path>
+<g>
+<ellipse cx="72" cy="263" rx="22" ry="6" fill="#00000066" filter="url(#struct-contact-blur)">
+</ellipse>
+<path d="M78 217l13-8v46l-13 8z" fill="url(#col-side)" stroke="#ACBCFF18" stroke-width="1">
+</path>
+<rect x="53" y="217" width="25" height="46" fill="url(#col-front-blue)" stroke="#A0B5F12B" stroke-width="1">
+</rect>
+<rect x="53" y="217" width="25" height="46" fill="url(#col-overlay-blue)">
+</rect>
+<path d="M53 217l13-8h25l-13 8z" fill="url(#col-top)" stroke="#E6E9FF68" stroke-width="1">
+</path>
+<rect x="53" y="218" width="1" height="45" fill="url(#col-bevel-left)">
+</rect>
+<rect x="77" y="218" width="0.7" height="45" fill="url(#col-bevel-right)">
+</rect>
+<rect x="57" y="220" width="1.5" height="41" fill="url(#col-soft)">
+</rect>
+<rect x="53.7" y="217" width="24" height="0.8" fill="#DBE4FF90" style="filter:drop-shadow(#8D7AFF26 0 0 2.5px)">
+</rect>
+</g>
+<g>
+<ellipse cx="117" cy="263" rx="22" ry="6" fill="#00000066" filter="url(#struct-contact-blur)">
+</ellipse>
+<path d="M123 185l13-8v78l-13 8z" fill="url(#col-side)" stroke="#ACBCFF18" stroke-width="1">
+</path>
+<rect x="98" y="185" width="25" height="78" fill="url(#col-front-blue)" stroke="#A0B5F12B" stroke-width="1">
+</rect>
+<rect x="98" y="185" width="25" height="78" fill="url(#col-overlay-blue)">
+</rect>
+<path d="M98 185l13-8h25l-13 8z" fill="url(#col-top)" stroke="#E6E9FF68" stroke-width="1">
+</path>
+<rect x="98" y="186" width="1" height="77" fill="url(#col-bevel-left)">
+</rect>
+<rect x="122" y="186" width="0.7" height="77" fill="url(#col-bevel-right)">
+</rect>
+<rect x="102" y="188" width="1.5" height="73" fill="url(#col-soft)">
+</rect>
+<rect x="98.7" y="185" width="24" height="0.8" fill="#DBE4FF90" style="filter:drop-shadow(#8D7AFF26 0 0 2.5px)">
+</rect>
+</g>
+<g>
+<ellipse cx="162" cy="263" rx="22" ry="6" fill="#00000066" filter="url(#struct-contact-blur)">
+</ellipse>
+<path d="M168 200l13-8v63l-13 8z" fill="url(#col-side)" stroke="#ACBCFF18" stroke-width="1">
+</path>
+<rect x="143" y="200" width="25" height="63" fill="url(#col-front-blue)" stroke="#A0B5F12B" stroke-width="1">
+</rect>
+<rect x="143" y="200" width="25" height="63" fill="url(#col-overlay-blue)">
+</rect>
+<path d="M143 200l13-8h25l-13 8z" fill="url(#col-top)" stroke="#E6E9FF68" stroke-width="1">
+</path>
+<rect x="143" y="201" width="1" height="62" fill="url(#col-bevel-left)">
+</rect>
+<rect x="167" y="201" width="0.7" height="62" fill="url(#col-bevel-right)">
+</rect>
+<rect x="147" y="203" width="1.5" height="58" fill="url(#col-soft)">
+</rect>
+<rect x="143.7" y="200" width="24" height="0.8" fill="#DBE4FF90" style="filter:drop-shadow(#8D7AFF26 0 0 2.5px)">
+</rect>
+</g>
+<g>
+<ellipse cx="207" cy="263" rx="22" ry="6" fill="#00000066" filter="url(#struct-contact-blur)">
+</ellipse>
+<path d="M213 159l13-8v104l-13 8z" fill="url(#col-side)" stroke="#ACBCFF18" stroke-width="1">
+</path>
+<rect x="188" y="159" width="25" height="104" fill="url(#col-front-blue)" stroke="#A0B5F12B" stroke-width="1">
+</rect>
+<rect x="188" y="159" width="25" height="104" fill="url(#col-overlay-blue)">
+</rect>
+<path d="M188 159l13-8h25l-13 8z" fill="url(#col-top)" stroke="#E6E9FF68" stroke-width="1">
+</path>
+<rect x="188" y="160" width="1" height="103" fill="url(#col-bevel-left)">
+</rect>
+<rect x="212" y="160" width="0.7" height="103" fill="url(#col-bevel-right)">
+</rect>
+<rect x="192" y="162" width="1.5" height="99" fill="url(#col-soft)">
+</rect>
+<rect x="188.7" y="159" width="24" height="0.8" fill="#DBE4FF90" style="filter:drop-shadow(#8D7AFF26 0 0 2.5px)">
+</rect>
+</g>
+<g>
+<ellipse cx="252" cy="263" rx="22" ry="6" fill="#00000066" filter="url(#struct-contact-blur)">
+</ellipse>
+<path d="M258 174l13-8v89l-13 8z" fill="url(#col-side)" stroke="#ACBCFF18" stroke-width="1">
+</path>
+<rect x="233" y="174" width="25" height="89" fill="url(#col-front-blue)" stroke="#A0B5F12B" stroke-width="1">
+</rect>
+<rect x="233" y="174" width="25" height="89" fill="url(#col-overlay-blue)">
+</rect>
+<path d="M233 174l13-8h25l-13 8z" fill="url(#col-top)" stroke="#E6E9FF68" stroke-width="1">
+</path>
+<rect x="233" y="175" width="1" height="88" fill="url(#col-bevel-left)">
+</rect>
+<rect x="257" y="175" width="0.7" height="88" fill="url(#col-bevel-right)">
+</rect>
+<rect x="237" y="177" width="1.5" height="84" fill="url(#col-soft)">
+</rect>
+<rect x="233.7" y="174" width="24" height="0.8" fill="#DBE4FF90" style="filter:drop-shadow(#8D7AFF26 0 0 2.5px)">
+</rect>
+</g>
+<g>
+<ellipse cx="297" cy="263" rx="22" ry="6" fill="#00000066" filter="url(#struct-contact-blur)">
+</ellipse>
+<path d="M303 133l13-8v130l-13 8z" fill="url(#col-side)" stroke="#ACBCFF18" stroke-width="1">
+</path>
+<rect x="278" y="133" width="25" height="130" fill="url(#col-front-iris)" stroke="#A0B5F12B" stroke-width="1">
+</rect>
+<rect x="278" y="133" width="25" height="130" fill="url(#col-overlay-iris)">
+</rect>
+<path d="M278 133l13-8h25l-13 8z" fill="url(#col-top)" stroke="#E6E9FF68" stroke-width="1">
+</path>
+<rect x="278" y="134" width="1" height="129" fill="url(#col-bevel-left)">
+</rect>
+<rect x="302" y="134" width="0.7" height="129" fill="url(#col-bevel-right)">
+</rect>
+<rect x="282" y="136" width="1.5" height="125" fill="url(#col-soft)">
+</rect>
+<rect x="278.7" y="133" width="24" height="0.8" fill="#DBE4FF90" style="filter:drop-shadow(#8D7AFF26 0 0 2.5px)">
+</rect>
+</g>
+<g>
+<ellipse cx="342" cy="263" rx="22" ry="6" fill="#00000066" filter="url(#struct-contact-blur)">
+</ellipse>
+<path d="M348 151l13-8v112l-13 8z" fill="url(#col-side)" stroke="#ACBCFF18" stroke-width="1">
+</path>
+<rect x="323" y="151" width="25" height="112" fill="url(#col-front-iris)" stroke="#A0B5F12B" stroke-width="1">
+</rect>
+<rect x="323" y="151" width="25" height="112" fill="url(#col-overlay-iris)">
+</rect>
+<path d="M323 151l13-8h25l-13 8z" fill="url(#col-top)" stroke="#E6E9FF68" stroke-width="1">
+</path>
+<rect x="323" y="152" width="1" height="111" fill="url(#col-bevel-left)">
+</rect>
+<rect x="347" y="152" width="0.7" height="111" fill="url(#col-bevel-right)">
+</rect>
+<rect x="327" y="154" width="1.5" height="107" fill="url(#col-soft)">
+</rect>
+<rect x="323.7" y="151" width="24" height="0.8" fill="#DBE4FF90" style="filter:drop-shadow(#8D7AFF26 0 0 2.5px)">
+</rect>
+</g>
+<g>
+<ellipse cx="387" cy="263" rx="22" ry="6" fill="#00000066" filter="url(#struct-contact-blur)">
+</ellipse>
+<path d="M393 106l13-8v157l-13 8z" fill="url(#col-side)" stroke="#ACBCFF18" stroke-width="1">
+</path>
+<rect x="368" y="106" width="25" height="157" fill="url(#col-front-iris)" stroke="#A0B5F12B" stroke-width="1">
+</rect>
+<rect x="368" y="106" width="25" height="157" fill="url(#col-overlay-iris)">
+</rect>
+<path d="M368 106l13-8h25l-13 8z" fill="url(#col-top-accent)" stroke="#E6E9FF68" stroke-width="1">
+</path>
+<rect x="368" y="107" width="1" height="156" fill="url(#col-bevel-left)">
+</rect>
+<rect x="392" y="107" width="0.7" height="156" fill="url(#col-bevel-right)">
+</rect>
+<rect x="372" y="109" width="1.5" height="152" fill="url(#col-soft)">
+</rect>
+<rect x="368.7" y="106" width="24" height="0.8" fill="#F4EEFFD9" style="filter:drop-shadow(#8D7AFF26 0 0 2.5px)">
+</rect>
+</g>
+<path d="M399 98l25-16h22" stroke="#B9BCFF60" stroke-width="1" fill="none">
+</path>
+<circle cx="398" cy="98" r="2" fill="#ECE8FF" filter="url(#struct-focus-blur)">
+</circle>
+</svg>

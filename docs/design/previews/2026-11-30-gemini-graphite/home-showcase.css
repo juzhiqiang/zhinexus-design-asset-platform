@@ -1,0 +1,87 @@
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; color: #f2f4f3; background: #0c0e10; font: 16px/1.6 "Noto Sans SC", system-ui, sans-serif; }
+.home-shell { max-inline-size: 1440px; margin-inline: auto; padding-inline: var(--story-gutter); }
+.home-header, .home-footer { border-block-end: 1px solid #252a2d; background: #101315; }
+.home-nav { min-block-size: 80px; display: flex; align-items: center; gap: 48px; }
+.home-nav a { text-decoration: none; }
+.home-brand { display: inline-flex; align-items: center; gap: 10px; color: #f2f4f3; font: 650 24px/1 Geist, sans-serif; letter-spacing: -.04em; }
+.home-nav nav { display: flex; flex-wrap: wrap; gap: 10px 26px; }
+.home-nav nav a { color: #abb4c3; font-weight: 550; }
+.home-nav nav a:hover, .home-nav [aria-current="page"] { color: #9aebd7; }
+.home-signin { margin-inline-start: auto; padding: 8px 18px; color: #f2f4f3; border: 1px solid #3a4144; border-radius: 8px; font-size: 14px; }
+.home-stage {
+  background: radial-gradient(ellipse 760px 550px at 68% 27%, #15243e, transparent),
+              radial-gradient(ellipse 640px 460px at 100% 67%, #1c1834, transparent);
+}
+.home-lead { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 32px; align-items: end; padding-block: 61px 42px; }
+.home-lead h1, .home-lead p, .home-showcase h2, .home-showcase h3, .home-showcase p, .home-charts figure { margin: 0; }
+.home-lead .home-index { color: #aabdd6; font-size: 14px; font-weight: 600; letter-spacing: .12em; }
+.home-index span { margin-inline: 8px; color: #81dcdf; }
+.home-lead h1 { margin-block-start: 18px; font-size: clamp(38px, 5.1vw, 74px); font-weight: 750; line-height: 1.15; letter-spacing: -.055em; }
+.home-lead h1 span { color: #bdd7fb; }
+.home-lead-side { padding-block-end: 4px; }
+.home-lead-side p { color: #bfcbdb; font-size: clamp(16px, 1.4vw, 20px); line-height: 1.75; }
+.home-lead-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-block-start: 22px; }
+.home-primary, .home-secondary { display: inline-flex; align-items: center; gap: 12px; min-block-size: 48px; color: #d3e1f5; font-weight: 650; text-decoration: none; }
+.home-primary { padding-inline: 16px; border: 1px solid #c4f9ff; border-radius: 7px; color: #112132; background: #ace8f1; }
+.home-primary:hover { background: #d5f9ff; }
+.home-secondary:hover { text-decoration: underline; text-underline-offset: 4px; }
+.home-showcase { padding-block-end: 34px; border-block-end: 1px solid #2b3443; }
+.home-showcase-header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 4px 12px; padding-block: 12px; border-block-start: 1px solid #313d50; color: #aabcda; font-size: 14px; }
+.home-showcase-header h2 { font-size: 14px; font-weight: 600; }
+.home-showcase-header > span { font-family: Geist, sans-serif; }
+.home-showcase-header > span span { padding-inline: 6px; color: #8091a7; }
+.home-charts { display: grid; grid-template-columns: minmax(0, 772fr) minmax(0, 482fr); gap: 24px; }
+.home-art {
+  position: relative;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: linear-gradient(150deg, #172844, #0b162c 62%, #080f21) padding-box,
+              linear-gradient(160deg, #55759d, #2c3e5c 52%, #263047) border-box;
+  box-shadow: 0 20px 40px #02040c80;
+}
+.home-art-structure { background: linear-gradient(150deg, #1c2642, #141832 62%, #0a1022) padding-box,
+                                  linear-gradient(160deg, #666d9a, #3d4567 52%, #292e47) border-box; }
+.home-art img { display: block; inline-size: 100%; block-size: auto; border-radius: inherit; }
+.home-art-label, .home-structure-label, .home-trend-value, .home-art-legend, .home-art-focus { position: absolute; }
+.home-art-label { inset: 5.6% auto auto 5.5%; color: #b1c3dc; font: 500 11px/1.25 Geist, sans-serif; letter-spacing: .14em; }
+.home-structure-label { inset: 15.2% auto auto 5.5%; color: #e1e8f6; font-weight: 600; }
+.home-trend-value { inset: 13% auto auto 5.5%; color: #e7f6ff; font: 600 clamp(22px, 3vw, 42px)/1.2 Geist, sans-serif; letter-spacing: -.045em; }
+.home-trend-value span { margin-inline-start: 8px; color: #b1c3dc; font: 14px/1.2 "Noto Sans SC", system-ui, sans-serif; letter-spacing: 0; }
+.home-art-legend { inset: 18.5% 8% auto auto; display: flex; gap: 20px; color: #c3d2eb; font-size: 12px; }
+.home-art-legend span::before { display: inline-block; inline-size: 20px; block-size: 2px; margin: 0 6px 3px 0; background: #79d4ff; content: ""; }
+.home-art-legend span + span::before { background: #8a9bb4; }
+.home-art-focus { inset: 31% auto auto 71%; min-inline-size: 108px; text-align: center; padding: 8px 12px; border: 1px solid #49688d; border-radius: 5px; background: #162b47; color: #e1f2ff; font: 500 12px/1.3 Geist, sans-serif; }
+.home-art-axis { position: absolute; inset: auto 12% 6.5% 7%; display: flex; justify-content: space-between; color: #a2b1ca; font: 10px/1.3 Geist, sans-serif; font-variant-numeric: tabular-nums; }
+.home-art-structure .home-art-axis { inset-inline: 11% 20%; }
+.home-charts figcaption { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; padding-block-start: 16px; }
+.home-charts figcaption h3 { font-size: 22px; font-weight: 650; letter-spacing: -.03em; }
+.home-charts figcaption p { color: #acbad0; font-size: 14px; }
+.home-details { display: grid; gap: 40px; padding-block: 14px 56px; }
+.home-company { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; padding: 20px 24px; border: 1px solid #2b3033; border-radius: 12px; background: #15181a; }
+.home-company p { margin-block-start: 6px; }
+.home-footer { border-block-start: 1px solid #252a2d; border-block-end: 0; color: #a3a8ae; font-size: 14px; }
+.home-footer .home-shell { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 8px 16px; padding-block: 26px; }
+@media (max-width: 1000px) {
+  .home-art-legend, .home-art-focus, .home-desktop-break { display: none; }
+}
+@media (max-width: 760px) {
+  .home-nav { gap: 12px 24px; padding-block: 14px; }
+  .home-lead { grid-template-columns: minmax(0, 1fr); gap: 18px; padding-block: 32px 24px; }
+  .home-charts { grid-template-columns: minmax(0, 1fr); }
+  .home-trend-value { inset-block-start: 16%; }
+  .home-lead-actions { margin-block-start: 14px; }
+}
+@media (max-width: 560px) {
+  .home-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
+  .home-brand { grid-column: 1 / -1; }
+  .home-nav nav { gap: 8px 16px; font-size: 14px; }
+  .home-signin { padding: 6px 12px; }
+}
+@media (max-width: 360px) {
+  .home-lead h1 { font-size: 34px; }
+}
+@media (forced-colors: active) {
+  .home-art, .home-primary { border-color: CanvasText; }
+  .home-art-label, .home-structure-label, .home-trend-value { display: none; }
+}
