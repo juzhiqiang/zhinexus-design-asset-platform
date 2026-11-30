@@ -10,7 +10,7 @@ Zhinexus 用于集中管理、预览、发布和复用企业图表与组件资�
 
 ## 主要功能
 
-**组件画廊与目录。** 公开画廊提供组件浏览、检索、详情、API 与检查报告查看。公开组件支持匿名隔离预览，无需登录；授权资产库需要有效会话。目录卡片展示对应发布版本与框架的真实截图，优先默认状态；截图失败时显示提示并可重试，切换框架会重新加载对应截图。目录分别提示暂无公开组件、服务故障和筛选无匹配，服务恢复后可重试加载。首页与目录支持窄屏浏览，详见[浏览韧性修复计划](docs/plans/2026-11-29-gallery-resilience.md)。
+**组件画廊与目录。** 公开画廊提供组件浏览、检索、详情、API 与检查报告查看。公开组件支持匿名隔离预览，无需登录；授权资产库需要有效会话。目录卡片展示对应发布版本与框架的真实截图，优先默认状态；截图失败时显示提示并可重试，切换框架会重新加载对应截图。目录分别提示暂无公开组件、服务故障和筛选无匹配，服务恢复后可重试加载。首页与目录支持窄屏浏览，详见[画廊与后台修复汇编](docs/verification/admin-and-gallery-fixes.md#2026-11-29-gallery-resiliencemd)。
 
 **双框架图表 SDK。** 提供折线图、柱状图、饼图、散点图、趋势卡、排行榜和占比图的 Vue/React 实现，由 `@company/charts-core` 承载框架无关的图表核心与兼容策略。
 
@@ -26,7 +26,7 @@ Zhinexus 用于集中管理、预览、发布和复用企业图表与组件资�
 
 **身份与账号。** 支持公司 OIDC 与平台自研身份两种模式。CLI 与网页登录均可使用账号密码、浏览器授权或 Token 三种方式；自托管 JWT 有效期 2 小时，剩余不足 5 分钟时自动续签。自主管理账号栈可自行维护成员、角色、组件与包授权。
 
-**内网后台。** 按资产、发布、平台管理与工具组织导航。资产列表默认聚合逻辑组件，Vue / React 各有独立实现详情，筛选保留在 URL；上传先导入再核对材料，发布任务明确最近 50 条范围。成员编辑提供未保存保护，接入配置区分当前生效来源与待验证草稿，分类采用弹窗维护。窄屏可展开导航，顶部保留搜索和账户菜单。整改范围见 [实施计划](docs/plans/2026-11-28-admin-layout-implementation.md)。
+**内网后台。** 按资产、发布、平台管理与工具组织导航。资产列表默认聚合逻辑组件，Vue / React 各有独立实现详情，筛选保留在 URL；上传先导入再核对材料，发布任务明确最近 50 条范围。成员编辑提供未保存保护，接入配置区分当前生效来源与待验证草稿，分类采用弹窗维护。窄屏可展开导航，顶部保留搜索和账户菜单。整改记录见[后台与画廊修复汇编](docs/verification/admin-and-gallery-fixes.md#2026-11-28-admin-layoutmd)。
 
 ## 技术架构
 
@@ -106,7 +106,7 @@ pnpm dev
 
 本地三存储已启动且 `.tools/g2-local/credentials.json` 齐全时，`pnpm dev` 会为 API 配置 PostgreSQL、MinIO 并初始化私有产物桶。发布联调需另开终端运行 `pnpm dev:worker`，该进程独立取得本地 Verdaccio 发布凭证并处理作业。缺少存储凭证时仍可开发其他功能，但启动会提示上传不可用。修改启动配置后须重启开发服务；`healthz` 只表示进程存活，不证明预览资源可读。
 
-使用另一套已有本机存储时，将完整的 `PLATFORM_S3_*` 连接配置保存在根目录 `.env.local`（已被 Git 忽略）。`pnpm dev`、`pnpm dev:worker` 和显式迁移入口仅在非生产环境读取其中的 `PLATFORM_*` 变量；文件中的 `PLATFORM_REGISTRY_TOKEN` 仅由独立 `dev:worker` 加载。已有进程变量优先；只要进程显式设置了任一 S3 或注册表配置，就不再从文件补入该组变量，避免把本机密钥混入另一套设施。原基础设施仍须先启动，已有发布数据必须连接原桶；不要重新发布或切换空桶来修复预览。排查步骤与本轮验证见[预览运行环境修复记录](docs/verification/2026-11-30-gallery-preview-runtime.md)。
+使用另一套已有本机存储时，将完整的 `PLATFORM_S3_*` 连接配置保存在根目录 `.env.local`（已被 Git 忽略）。`pnpm dev`、`pnpm dev:worker` 和显式迁移入口仅在非生产环境读取其中的 `PLATFORM_*` 变量；文件中的 `PLATFORM_REGISTRY_TOKEN` 仅由独立 `dev:worker` 加载。已有进程变量优先；只要进程显式设置了任一 S3 或注册表配置，就不再从文件补入该组变量，避免把本机密钥混入另一套设施。原基础设施仍须先启动，已有发布数据必须连接原桶；不要重新发布或切换空桶来修复预览。排查步骤与本轮验证见[预览运行环境修复记录](docs/verification/admin-and-gallery-fixes.md#2026-11-30-gallery-preview-runtimemd)。
 
 若出现 `Port 5175 is already in use`，表示 React 示例端口被占用。用 `Get-NetTCPConnection -State Listen -LocalPort 5175 | Select-Object LocalAddress,LocalPort,OwningProcess` 查询 PID，再用 `Get-Process -Id <PID>` 确认进程并停止旧服务。
 

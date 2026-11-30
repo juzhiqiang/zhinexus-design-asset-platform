@@ -14,7 +14,7 @@
 | Gemini · 使用指南 | ac9cy | 1440 × 1388 | [桌面指南](previews/2026-11-30-gemini-graphite/ac9cy.png) | [指南 HTML](previews/2026-11-30-gemini-graphite/guide.html) |
 | Gemini · 手机使用指南 | eJOwk | 390 × 2145 | [手机指南](previews/2026-11-30-gemini-graphite/eJOwk.png) | [手机首屏](previews/2026-11-30-gemini-graphite/guide-mobile-top.png) |
 
-浏览器预览可从顶部导航进入使用指南、跳转三节并返回组件目录。实际应用尚未新增 `/guide` 或替换首页。检查详见[首页与使用指南验证](../verification/2026-11-30-gallery-home-guide-design.md)。
+浏览器预览可从顶部导航进入使用指南、跳转三节并返回组件目录。实际应用尚未新增 `/guide` 或替换首页。检查详见[首页与使用指南验证](../verification/admin-and-gallery-fixes.md#2026-11-30-gallery-home-guide-designmd)。
 
 ## 2026-11-30 参考站点校准版
 
@@ -44,51 +44,7 @@
 
 HTML 为静态设计预览，配套 `preview.css` 校准导出器盒模型与填充宽度，并提供减少透明度、高对比度与强制系统色模式。PNG 可离线查看；HTML 字体通过 Google Fonts 加载。控件不接入真实搜索、复制、认证或 API。本机预览为 `http://127.0.0.1:5190/home.html`，仅在当前服务运行时可用。
 
-这轮原有六页的首屏、滚动区域及偏好模式截图保存在同目录，首页文件已按上节更新；历史结果见[参考站点校准版验证](../verification/2026-11-30-gallery-reference-redesign.md)。原始四画板、前两轮导出与历史验证均保留。
-
-## 2026-11-30 玻璃视觉加强版
-
-本节是上一轮历史快照；六张同名画板已迭代为上方参考站点校准版，下表尺寸及预览保持当时状态。
-
-用户要求继续遵循 Gemini Frontend Design，并明确希望更亮眼、允许一定磨砂玻璃感。本版直接迭代六张 `Gemini ·` 画板，采用「冰青玻璃 + 午夜蓝」：首页主标题 72px，桌面页面标题 64px，手机标题 40px；亮色趋势预览与深色图表形成主次，导航、搜索和公司入口使用半透明材质。目录仍直接进入搜索与组件，不增加全屏营销区。
-
-| 画板 | 节点 | 当前尺寸 | 原生预览 | 浏览器预览 |
-| --- | --- | --- | --- | --- |
-| Gemini · 画廊首页 | kK4kf | 1440 × 1454 | [首页](previews/2026-11-30-gemini-glass/kK4kf.png) | [首页 HTML](previews/2026-11-30-gemini-glass/home.html) |
-| Gemini · 公开组件画廊 | evcDH | 1440 × 1331 | [目录](previews/2026-11-30-gemini-glass/evcDH.png) | [目录 HTML](previews/2026-11-30-gemini-glass/catalog.html) |
-| Gemini · 组件详情 | kOAkB | 1440 × 1289 | [详情](previews/2026-11-30-gemini-glass/kOAkB.png) | [详情 HTML](previews/2026-11-30-gemini-glass/detail.html) |
-| Gemini · 公司组件登录态 | ul7kG | 1440 × 925 | [公司入口](previews/2026-11-30-gemini-glass/ul7kG.png) | [公司入口 HTML](previews/2026-11-30-gemini-glass/company.html) |
-| Gemini · 手机组件画廊 | jB5sY | 390 × 2508 | [手机目录](previews/2026-11-30-gemini-glass/jB5sY.png) | [手机目录 HTML](previews/2026-11-30-gemini-glass/mobile.html) |
-| Gemini · 手机组件详情 | O2PVAp | 390 × 1365 | [手机详情](previews/2026-11-30-gemini-glass/O2PVAp.png) | [手机详情 HTML](previews/2026-11-30-gemini-glass/mobile-detail.html) |
-
-主要令牌：背景 `#080F1F`、正文 `#F3F5FA`、辅助文字 `#B1C2D3`、强调 `#84EEE5`。亮色图表采用冰青至雾蓝的半透明渐变，坐标文字 `#234554`，主线 `#064954`，对比虚线 `#2F4D61`。正文维持 14 / 16 / 18px 和 Geist、Noto Sans SC 两套字体。采用少量边缘高光、局部软阴影和面积渐隐，没有循环动效、装饰徽章或嵌套卡片。所有图表仍是可编辑原生图层。
-
-HTML 为静态设计预览。配套 `preview.css` 修正导出器盒模型、填充宽度及圆角渐变边框，提供不支持 backdrop-filter、减少透明度、高对比度的材质兜底；CSS 渐变显式使用 oklab。字体通过 Google Fonts 加载，PNG 可离线查看。六页的桌面 1440×900 / 手机 390×844 首屏与滚动截图保存在同目录。控件仍为视觉示意，不代表真实搜索、认证或复制功能。
-
-第一版快照和验证保留在下节；既有 00–03 画板保持不变，产品代码与原始架构文档未改。详细检查见[玻璃版独立验证](../verification/2026-11-30-gallery-gemini-glass.md)。
-
-## 2026-11-30 Gemini 视觉优化提案
-
-本节记录首版快照；六张同名画板已迭代为上方参考站点校准版，下表尺寸及预览按首版历史状态保留。
-
-用户指定 Gemini Frontend Design skill，并确认本轮优化画廊。新增六张以 `Gemini ·` 开头的可编辑画板，位于旧稿下方；00–03 保留为已实现页面的历史参照，以下原第四版说明及验证记录按当时状态保留。
-
-新稿延续原 Z 标记、深蓝底与青色强调，首屏直接提供搜索、范围切换和图表预览。目录不使用营销大屏、装饰徽章、假实时数据或嵌套卡片。公开与公司组件同层切换，详情先看效果，再看接入和独立验证信息。
-
-| 画板 | 节点 | 尺寸 | 原生预览 | 浏览器预览 |
-| --- | --- | --- | --- | --- |
-| Gemini · 画廊首页 | kK4kf | 1440 × 1274 | [首页](previews/2026-11-30-gemini/kK4kf.png) | [首页 HTML](previews/2026-11-30-gemini/home.html) |
-| Gemini · 公开组件画廊 | evcDH | 1440 × 1307 | [目录](previews/2026-11-30-gemini/evcDH.png) | [目录 HTML](previews/2026-11-30-gemini/catalog.html) |
-| Gemini · 组件详情 | kOAkB | 1440 × 1265 | [详情](previews/2026-11-30-gemini/kOAkB.png) | [详情 HTML](previews/2026-11-30-gemini/detail.html) |
-| Gemini · 公司组件登录态 | ul7kG | 1440 × 901 | [公司入口](previews/2026-11-30-gemini/ul7kG.png) | [公司入口 HTML](previews/2026-11-30-gemini/company.html) |
-| Gemini · 手机组件画廊 | jB5sY | 390 × 2496 | [手机目录](previews/2026-11-30-gemini/jB5sY.png) | [手机目录 HTML](previews/2026-11-30-gemini/mobile.html) |
-| Gemini · 手机组件详情 | O2PVAp | 390 × 1353 | [手机详情](previews/2026-11-30-gemini/O2PVAp.png) | [手机详情 HTML](previews/2026-11-30-gemini/mobile-detail.html) |
-
-视觉约定：背景 `#080D1C`、预览底 `#111B2C`、主文字 `#F3F5FA`、辅助文字 `#A6B2C4`、强调色 `#84EEE5`。英文使用 Geist，中文使用 Noto Sans SC；正文仅 14 / 16 / 18px，页面主标题及品牌字号单独设置。手机菜单与筛选操作预留 44px 区域。无渐变、发光、自动播放动效或新增装饰图片。
-
-所有图表、目录计数均为设计示意；公司登录态不露出内部资产名称、数量和缩略图。安装版本来自仓库包声明，不代表注册表可达或兼容验证。资源可达性、报告来源、视觉基线、检索索引分列，不合并为“全部通过”。
-
-HTML 是 Pencil 静态导出，`preview.css` 仅校准导出器的盒模型与 `fill_container` 宽度；需要保留在同一目录。字体通过 Google Fonts 加载，PNG 可离线查看。链接、搜索、复制和折叠控件均为视觉示意，不是产品交互实现。桌面 1440×900、手机 390×844 的首屏与滚动截图见同目录，详细边界及检查见[本轮验证记录](../verification/2026-11-30-gallery-gemini-design.md)。
+这轮原有六页的首屏、滚动区域及偏好模式截图保存在同目录，首页文件已按上节更新；检查结果见[参考站点校准版验证](../verification/admin-and-gallery-fixes.md#2026-11-30-gallery-reference-redesignmd)。此前两轮过程草稿（首版 Gemini 深蓝稿与冰青玻璃加强版）的静态预览目录已随 2026-12-01 文档精简移出工作树（可经 Git 历史恢复），其验证记录保留在[后台与画廊修复汇编](../verification/admin-and-gallery-fixes.md)。
 
 ## 既有画板与第四版首页参照
 
