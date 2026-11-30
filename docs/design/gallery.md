@@ -2,6 +2,20 @@
 
 用 pen.dev / Pencil 打开同目录的 [gallery.pen](gallery.pen)。画廊使用独立设计文件；管理后台的六张画板仍在 [management-api.pen](management-api.pen)，见 [管理控制台设计说明](management-api.md)。
 
+## 2026-11-30 首页介绍与使用指南
+
+石墨灰版首页吸收「00 介绍首页 · 科技朋克」的内容：从团队经验与资产复用切入，首屏保留搜索和组件预览，下接 Vue / React 原生实现、共享 ECharts 核心，以及发现资产、沙箱预览、精确接入、本地验证四步。历史科技朋克画板保留原样。
+
+「使用指南」设计为拟议的 `/guide`。桌面使用左侧章节目录，手机使用正文上方目录；三节依次解释查找与预览、Vue / React 精确接入、提交组件。安装和导入以折线图为例，版本及依赖来自仓库；实际接入以所选组件详情和可访问版本为准。发布部分说明开发者本地 CLI 与公司内网后台两条路径。
+
+| 画板 | 节点 | 尺寸 | 原生预览 | 浏览器预览 |
+| --- | --- | --- | --- | --- |
+| Gemini · 画廊首页 | kK4kf | 1440 × 1562 | [首页](previews/2026-11-30-gemini-graphite/kK4kf.png) | [首页 HTML](previews/2026-11-30-gemini-graphite/home.html) |
+| Gemini · 使用指南 | ac9cy | 1440 × 1388 | [桌面指南](previews/2026-11-30-gemini-graphite/ac9cy.png) | [指南 HTML](previews/2026-11-30-gemini-graphite/guide.html) |
+| Gemini · 手机使用指南 | eJOwk | 390 × 2145 | [手机指南](previews/2026-11-30-gemini-graphite/eJOwk.png) | [手机首屏](previews/2026-11-30-gemini-graphite/guide-mobile-top.png) |
+
+浏览器预览可从顶部导航进入使用指南、跳转三节并返回组件目录。实际应用尚未新增 `/guide` 或替换首页。检查详见[首页与使用指南验证](../verification/2026-11-30-gallery-home-guide-design.md)。
+
 ## 2026-11-30 参考站点校准版
 
 用户反馈上一版不协调，并要求参考网上成熟设计。本轮实际浏览 Linear、Raycast Store、shadcn Charts 与 Tremor，重新统一六张 Gemini 画板的配色、图表与排版。采用石墨灰底、同色系层次、细边框和青绿色数据；玻璃只保留在导航，首页标题与搜索集中放置，首屏直接看到组件效果。
@@ -17,7 +31,7 @@
 
 | 画板 | 节点 | 当前尺寸 | 原生预览 | 浏览器预览 |
 | --- | --- | --- | --- | --- |
-| Gemini · 画廊首页 | kK4kf | 1440 × 1307 | [首页](previews/2026-11-30-gemini-graphite/kK4kf.png) | [首页 HTML](previews/2026-11-30-gemini-graphite/home.html) |
+| Gemini · 画廊首页（已按上节更新） | kK4kf | 1440 × 1562 | [首页](previews/2026-11-30-gemini-graphite/kK4kf.png) | [首页 HTML](previews/2026-11-30-gemini-graphite/home.html) |
 | Gemini · 公开组件画廊 | evcDH | 1440 × 1235 | [目录](previews/2026-11-30-gemini-graphite/evcDH.png) | [目录 HTML](previews/2026-11-30-gemini-graphite/catalog.html) |
 | Gemini · 组件详情 | kOAkB | 1440 × 1201 | [详情](previews/2026-11-30-gemini-graphite/kOAkB.png) | [详情 HTML](previews/2026-11-30-gemini-graphite/detail.html) |
 | Gemini · 公司组件登录态 | ul7kG | 1440 × 813 | [公司入口](previews/2026-11-30-gemini-graphite/ul7kG.png) | [公司入口 HTML](previews/2026-11-30-gemini-graphite/company.html) |
@@ -30,7 +44,7 @@
 
 HTML 为静态设计预览，配套 `preview.css` 校准导出器盒模型与填充宽度，并提供减少透明度、高对比度与强制系统色模式。PNG 可离线查看；HTML 字体通过 Google Fonts 加载。控件不接入真实搜索、复制、认证或 API。本机预览为 `http://127.0.0.1:5190/home.html`，仅在当前服务运行时可用。
 
-六页首屏、滚动区域及偏好模式截图保存在同目录；实际结果见[参考站点校准版验证](../verification/2026-11-30-gallery-reference-redesign.md)。原始四画板、前两轮导出与历史验证均保留。
+这轮原有六页的首屏、滚动区域及偏好模式截图保存在同目录，首页文件已按上节更新；历史结果见[参考站点校准版验证](../verification/2026-11-30-gallery-reference-redesign.md)。原始四画板、前两轮导出与历史验证均保留。
 
 ## 2026-11-30 玻璃视觉加强版
 

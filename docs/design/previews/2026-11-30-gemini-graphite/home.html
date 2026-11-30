@@ -22,6 +22,7 @@
   <title>Zhinexus · 石墨灰画廊设计</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="preview.css">
+<link rel="stylesheet" href="story.css">
 </head>
   <body style="background-color: #0C0E10">
     <div
@@ -83,27 +84,27 @@
             data-pencil-name="一级导航"
             style="align-items: flex-start; box-sizing: border-box; display: flex; flex-direction: row; flex-shrink: 0; gap: 32px; height: fit-content; justify-content: flex-start; width: fit-content"
           >
-            <div
+            <a href="home.html" aria-current="page"
               data-pencil-id="p0wUQB"
               data-pencil-name="首页"
               style='box-sizing: border-box; color: #82D6BB; font-family: "Noto Sans SC", system-ui, sans-serif; font-size: 16px; font-style: normal; font-weight: 400; letter-spacing: 0px; line-height: 24px; text-align: left; white-space: nowrap'
             >
               首页
-            </div>
-            <div
+            </a>
+            <a href="catalog.html"
               data-pencil-id="p3Z86E"
               data-pencil-name="组件画廊"
               style='box-sizing: border-box; color: #A3A8AE; font-family: "Noto Sans SC", system-ui, sans-serif; font-size: 16px; font-style: normal; font-weight: 500; letter-spacing: 0px; line-height: 24px; text-align: left; white-space: nowrap'
             >
               组件画廊
-            </div>
-            <div
+            </a>
+            <a href="guide.html"
               data-pencil-id="lQSQ2"
               data-pencil-name="使用指南"
               style='box-sizing: border-box; color: #A3A8AE; font-family: "Noto Sans SC", system-ui, sans-serif; font-size: 16px; font-style: normal; font-weight: 400; letter-spacing: 0px; line-height: 24px; text-align: left; white-space: nowrap'
             >
               使用指南
-            </div>
+            </a>
           </div>
         </div>
         <div
@@ -135,19 +136,19 @@
             data-pencil-name="首页集中查找区"
             style="align-items: center; box-sizing: border-box; display: flex; flex-direction: column; flex-shrink: 0; gap: 16px; height: fit-content; justify-content: flex-start; padding: 8px 0px; width: 100%"
           >
-            <div
+            <h1
               data-pencil-id="ivZRp"
               data-pencil-name="首页主标题"
               style='box-sizing: border-box; color: #F2F4F3; font-family: "Noto Sans SC", system-ui, sans-serif; font-size: 48px; font-style: normal; font-weight: 600; letter-spacing: -1.6px; line-height: 72px; text-align: left; white-space: nowrap'
             >
-              找到适合项目的组件
-            </div>
+              让团队经验，成为项目起点
+            </h1>
             <div
               data-pencil-id="XGqEQ"
               data-pencil-name="首页查找说明"
               style='box-sizing: border-box; color: #A3A8AE; font-family: "Noto Sans SC", system-ui, sans-serif; font-size: 16px; font-style: normal; font-weight: 400; letter-spacing: 0px; line-height: 24px; text-align: left; white-space: nowrap'
             >
-              从图表到场景组件，预览效果后接入 Vue 或 React。
+              团队的图表与组件资产平台，支持查找、预览并接入 Vue 与 React 组件。
             </div>
             <div
               data-pencil-id="YXCnt"
@@ -600,130 +601,24 @@
             </svg>
           </div>
         </div>
-        <div
-          data-pencil-id="uQtv4"
-          data-pencil-name="接入指引"
-          style="align-items: flex-start; box-sizing: border-box; display: flex; flex-direction: column; flex-shrink: 0; gap: 24px; height: fit-content; justify-content: flex-start; width: 100%"
-        >
-          <div
-            data-pencil-id="TIVns"
-            data-pencil-name="接入标题"
-            style='box-sizing: border-box; color: #F2F4F3; font-family: "Noto Sans SC", system-ui, sans-serif; font-size: 18px; font-style: normal; font-weight: 600; letter-spacing: 0px; line-height: 27px; text-align: left; white-space: nowrap'
-          >
-            把组件接入项目
+        <section class="home-framework story-content">
+          <h2>一种资产，两套原生实现</h2>
+          <p>Vue 与 React 共享 ECharts 6 核心能力，各自实现、发布和验证。</p>
+          <div class="guide-pair">
+            <div class="story-rule"><h3>Vue 3</h3><p>按 Vue 项目使用的版本接入，查看 Vue 实现的预览与检查。</p></div>
+            <div class="story-rule"><h3>React 19</h3><p>按 React 项目使用的版本接入，查看 React 实现的预览与检查。</p></div>
           </div>
-          <div
-            data-pencil-id="kBlFW"
-            data-pencil-name="三步接入流程"
-            style="align-items: flex-start; box-sizing: border-box; display: flex; flex-direction: row; flex-shrink: 0; gap: 48px; height: fit-content; justify-content: flex-start; width: 100%"
-          >
-            <div
-              data-pencil-id="qx0nb"
-              data-pencil-name="选择框架"
-              style="align-items: flex-start; box-sizing: border-box; display: flex; flex-direction: column; flex: 1 1 0; gap: 12px; height: fit-content; justify-content: flex-start"
-            >
-              <svg
-                data-pencil-id="vPdbo"
-                data-pencil-name="接入步骤 layers-2"
-                viewBox="0 0 24 24"
-                preserveAspectRatio="xMidYMid meet"
-                data-icon-name="layers-2"
-                data-icon-set="lucide"
-                xmlns="http://www.w3.org/2000/svg"
-                style="box-sizing: border-box; flex-shrink: 0; height: 24px; overflow: visible; width: 24px"
-              >
-                <path
-                  d="M11.736 1.008q-.574 .047-1.031 .287-.217 .099-4.465 2.537-4.248 2.432-4.394 2.525-.551 .387-.768 1.038-.07 .24-.07 .597 0 .358 .07 .598 .24 .697 .82 1.084 .165 .094 4.413 2.531 4.248 2.438 4.394 2.508 .574 .287 1.295 .287 .721 0 1.295-.287 .146-.07 4.395-2.508 4.248-2.437 4.412-2.531 .58-.363 .82-1.084 .07-.24 .07-.598 0-.357-.07-.597-.217-.651-.791-1.038-.123-.093-4.359-2.513-4.237-2.426-4.454-2.549-.31-.141-.697-.24-.14-.024-.439-.047-.299-.024-.446 0zM12.457 3.094q.358 .193 4.447 2.549 4.096 2.349 4.073 2.373-.024 .023-4.272 2.449-4.248 2.426-4.371 2.484-.117 .059-.334 .059-.217 0-.34-.059-.117-.058-4.365-2.484-4.248-2.426-4.272-2.449-.023-.024 2.303-1.342l4.324-2.473q1.963-1.154 2.057-1.178 .1-.023 .34-.011 .24 .011 .41 .082zM3.721 13.318q-.1 .024-.938 .504-.838 .481-1.008 .604-.55 .404-.72 1.148-.094 .364-.024 .774 .071 .404 .287 .715 .264 .41 .604 .626 .187 .118 4.389 2.52 4.201 2.397 4.347 2.473 .621 .31 1.33 .31 .709 0 1.354-.31 .17-.1 4.383-2.496 4.213-2.403 4.377-2.52 .263-.17 .48-.457 .217-.287 .34-.604 .07-.24 .07-.597 0-.358-.07-.598-.24-.674-.768-1.031-.193-.147-.99-.58-.791-.434-.885-.481-.193-.047-.433-.011-.24 .035-.428 .158-.387 .264-.41 .756-.024 .492 .31 .779 .147 .146 .915 .574l.767 .434-.07 .047q-.364 .217-4.418 2.537-4.055 2.314-4.178 2.338-.164 .07-.381 .07-.217 0-.387-.094l-8.566-4.898q0 0 .768-.428 .767-.434 .914-.58 .334-.287 .31-.779-.023-.492-.41-.756-.187-.123-.428-.158-.24-.036-.433 .011z"
-                  fill="#82d6bb"
-                />
-              </svg>
-              <div
-                data-pencil-id="ErqxL"
-                data-pencil-name="选择框架标题"
-                style='box-sizing: border-box; color: #F2F4F3; font-family: "Noto Sans SC", system-ui, sans-serif; font-size: 16px; font-style: normal; font-weight: 500; letter-spacing: 0px; line-height: 24px; text-align: left; white-space: nowrap'
-              >
-                选择框架
-              </div>
-              <div
-                data-pencil-id="ySibb"
-                data-pencil-name="选择框架说明"
-                style='box-sizing: border-box; color: #A3A8AE; font-family: "Noto Sans SC", system-ui, sans-serif; font-size: 16px; font-style: normal; font-weight: 400; letter-spacing: 0px; line-height: 24px; text-align: left; width: 100%'
-              >
-                在 Vue 与 React 中选择项目使用的实现。
-              </div>
-            </div>
-            <div
-              data-pencil-id="VwSSv"
-              data-pencil-name="确认效果"
-              style="align-items: flex-start; box-sizing: border-box; display: flex; flex-direction: column; flex: 1 1 0; gap: 12px; height: fit-content; justify-content: flex-start"
-            >
-              <svg
-                data-pencil-id="tTXx9"
-                data-pencil-name="接入步骤 scan-eye"
-                viewBox="0 0 24 24"
-                preserveAspectRatio="xMidYMid meet"
-                data-icon-name="scan-eye"
-                data-icon-set="lucide"
-                xmlns="http://www.w3.org/2000/svg"
-                style="box-sizing: border-box; flex-shrink: 0; height: 24px; overflow: visible; width: 24px"
-              >
-                <path
-                  d="M4.465 2.062q-.744 .124-1.336 .604-.586 .48-.873 1.148l-.024 .024q-.146 .363-.181 .603-.035 .241-.035 1.295v.094q0 .984 0 1.19 0 .205 .058 .363 .065 .152 .205 .299 .311 .31 .721 .31 .41 0 .697-.287l.024-.023q.14-.147 .187-.241 .053-.099 .053-.41 .023-.193 .023-.937l.024-1.319 .07-.17q.17-.357 .527-.527l.17-.07 1.319-.024q.744 0 .937-.023 .311 0 .405-.047 .099-.053 .246-.193l.023-.024q.287-.287 .287-.697 0-.41-.287-.697-.123-.117-.287-.217l-.146-.07h-1.295q-1.319 0-1.512 .046zM16.682 2.062q-.317 .1-.498 .364-.176 .263-.176 .574 0 .41 .287 .697l.023 .024q.147 .14 .241 .193 .099 .047 .41 .047 .193 .023 .937 .023l1.319 .024 .17 .07q.357 .17 .527 .527l.07 .17 .024 1.319q0 .744 .023 .937 0 .311 .047 .41 .053 .094 .193 .241l.024 .023q.217 .217 .515 .275 .299 .059 .592-.058 .164-.1 .305-.24 .146-.147 .205-.299 .064-.158 .064-.363 0-.206 0-1.19 0-.984-.011-1.207-.012-.229-.059-.375-.433-1.395-1.681-1.969-.241-.117-.481-.193-.17-.047-.398-.059-.223-.011-1.207-.011-1.372 0-1.465 .046zM11.59 6.023q-1.869 .094-3.551 .973-1.682 .873-2.83 2.391-.34 .451-.686 1.09-.345 .632-.445 .996-.14 .527 0 1.054 .1 .364 .445 1.002 .346 .633 .686 1.084 .814 1.061 1.846 1.782 1.775 1.271 4.008 1.558 .287 .024 .937 .024 .65 0 .938-.024 1.968-.264 3.562-1.26 1.594-.996 2.678-2.63 .187-.334 .428-.827 .24-.492 .31-.72 .076-.229 .076-.516 0-.287-.076-.539-.07-.252-.31-.709-1.055-2.162-3.141-3.481-.287-.169-.756-.392-.469-.229-.803-.352-.767-.287-1.646-.416-.873-.134-1.67-.088zM13.008 8.086q1.101 .17 2.062 .697 1.852 1.008 2.737 2.83l.193 .387-.193 .387q-.698 1.388-1.946 2.314-1.248 .92-2.83 1.213-.31 .07-1.031 .07-.721 0-1.031-.07-1.559-.264-2.783-1.178-1.295-.937-2.016-2.379l-.17-.357 .17-.357q.574-1.178 1.535-2.016 .961-.844 2.209-1.277 .504-.188 1.078-.264l.434-.047q.14-.023 .75-.012 .615 .012 .832 .059zM11.783 10.031q-.357 .024-.644 .17-.41 .194-.686 .539-.275 .346-.398 .756-.047 .193-.047 .504 0 .311 .047 .504 .146 .527 .527 .914 .387 .381 .914 .527 .194 .047 .504 .047 .311 0 .504-.047 .527-.146 .908-.527 .387-.387 .533-.914 .047-.193 .047-.504 0-.311-.047-.504-.123-.41-.398-.756-.275-.345-.686-.539-.451-.24-1.078-.17zM2.83 16.031q-.264 .024-.469 .205-.199 .182-.298 .399-.047 .14-.047 .345 0 .206 0 1.19 0 .984 .011 1.213 .012 .223 .059 .369 .504 1.658 2.162 2.162 .147 .047 .369 .059 .229 .011 1.213 .011 .984 0 1.19 0 .205 0 .357-.058 .158-.065 .299-.205 .146-.147 .228-.323 .088-.181 .088-.398 0-.217-.07-.41-.17-.334-.504-.504-.1-.047-.281-.059-.176-.011-1.137-.023-.961-.012-1.166-.035-.199-.024-.369-.123-.24-.164-.387-.451l-.07-.17-.047-2.303q0-.24-.047-.317-.146-.31-.445-.474-.299-.17-.639-.1zM20.83 16.031q-.31 .047-.551 .287-.14 .147-.193 .258-.047 .106-.047 .393-.023 .217-.023 .961l-.024 1.295-.07 .17q-.147 .287-.387 .451-.17 .099-.375 .123-.199 .023-1.16 .035-.961 .012-1.143 .023-.175 .012-.275 .059-.381 .193-.516 .58-.128 .381 .012 .744 .1 .164 .24 .311 .147 .14 .299 .205 .158 .058 .364 .058 .205 0 1.189 0 .984 0 1.207-.011 .229-.012 .375-.059 1.658-.504 2.162-2.162 .047-.146 .059-.369 .011-.229 .011-1.19v-1.084q0-.334-.035-.451-.035-.123-.158-.263-.17-.217-.422-.311-.252-.1-.539-.053z"
-                  fill="#82d6bb"
-                />
-              </svg>
-              <div
-                data-pencil-id="wQVRp"
-                data-pencil-name="确认效果标题"
-                style='box-sizing: border-box; color: #F2F4F3; font-family: "Noto Sans SC", system-ui, sans-serif; font-size: 16px; font-style: normal; font-weight: 500; letter-spacing: 0px; line-height: 24px; text-align: left; white-space: nowrap'
-              >
-                确认效果
-              </div>
-              <div
-                data-pencil-id="r8XEl1"
-                data-pencil-name="确认效果说明"
-                style='box-sizing: border-box; color: #A3A8AE; font-family: "Noto Sans SC", system-ui, sans-serif; font-size: 16px; font-style: normal; font-weight: 400; letter-spacing: 0px; line-height: 24px; text-align: left; width: 100%'
-              >
-                查看组件预览、API 与依赖要求。
-              </div>
-            </div>
-            <div
-              data-pencil-id="q3Wwki"
-              data-pencil-name="安装并验证"
-              style="align-items: flex-start; box-sizing: border-box; display: flex; flex-direction: column; flex: 1 1 0; gap: 12px; height: fit-content; justify-content: flex-start"
-            >
-              <svg
-                data-pencil-id="T5mHS"
-                data-pencil-name="接入步骤 terminal"
-                viewBox="0 0 24 24"
-                preserveAspectRatio="xMidYMid meet"
-                data-icon-name="terminal"
-                data-icon-set="lucide"
-                xmlns="http://www.w3.org/2000/svg"
-                style="box-sizing: border-box; flex-shrink: 0; height: 24px; overflow: visible; width: 24px"
-              >
-                <path
-                  d="M3.814 4.031q-.334 .047-.55 .299-.217 .252-.252 .604-.035 .345 .158 .632 .094 .123 2.76 2.76l2.66 2.666-2.707 2.713q-1.828 1.822-2.274 2.291-.439 .469-.515 .586-.188 .41-.024 .797 .17 .381 .551 .551 .387 .164 .797-.024 .117-.076 .645-.58 .527-.504 2.642-2.613 3.117-3.123 3.193-3.24 .094-.194 .094-.446 0-.252-.094-.468-.052-.094-3.193-3.241-2.092-2.109-2.642-2.636-.551-.528-.645-.58-.287-.118-.604-.071zM11.76 18.023q-.217 .047-.41 .229-.188 .182-.287 .398-.118 .358 .023 .733 .146 .369 .504 .539l.193 .07 7.108 .024q.908-.024 1.218-.047 .217 0 .346-.071 .135-.076 .252-.205 .123-.134 .199-.275 .164-.387 .018-.768-.141-.386-.551-.58l-.14-.047-4.178-.023q-4.149 0-4.295 .023z"
-                  fill="#82d6bb"
-                />
-              </svg>
-              <div
-                data-pencil-id="SAYpa"
-                data-pencil-name="安装并验证标题"
-                style='box-sizing: border-box; color: #F2F4F3; font-family: "Noto Sans SC", system-ui, sans-serif; font-size: 16px; font-style: normal; font-weight: 500; letter-spacing: 0px; line-height: 24px; text-align: left; white-space: nowrap'
-              >
-                安装并验证
-              </div>
-              <div
-                data-pencil-id="UobDY"
-                data-pencil-name="安装并验证说明"
-                style='box-sizing: border-box; color: #A3A8AE; font-family: "Noto Sans SC", system-ui, sans-serif; font-size: 16px; font-style: normal; font-weight: 400; letter-spacing: 0px; line-height: 24px; text-align: left; width: 100%'
-              >
-                按精确版本安装，在本地项目中验证。
-              </div>
-            </div>
-          </div>
-        </div>
+        </section>
+        <section class="home-process story-content">
+          <h2>从发现到本地验证</h2>
+          <ol>
+            <li><span aria-hidden="true">01</span><h3>发现资产</h3><p>按用途查找组件，选择项目使用的框架。</p></li>
+            <li><span aria-hidden="true">02</span><h3>沙箱预览</h3><p>先看效果，再核对 API、依赖和检查来源。</p></li>
+            <li><span aria-hidden="true">03</span><h3>精确接入</h3><p>按详情页标注的版本安装并导入。</p></li>
+            <li><span aria-hidden="true">04</span><h3>本地验证</h3><p>在开发者电脑运行示例、构建并检查。</p></li>
+          </ol>
+          <a class="story-link" href="guide.html">查看使用指南 <span aria-hidden="true">↗</span></a>
+        </section>
         <div
           data-pencil-id="OA8oP"
           data-pencil-name="公司资产访问入口"
@@ -739,7 +634,7 @@
               data-pencil-name="公司组件标题"
               style='box-sizing: border-box; color: #F2F4F3; font-family: "Noto Sans SC", system-ui, sans-serif; font-size: 18px; font-style: normal; font-weight: 600; letter-spacing: 0px; line-height: 27px; text-align: left; white-space: nowrap'
             >
-              公司的组件，也在这里
+              在团队项目中复用公司组件
             </div>
             <div
               data-pencil-id="a33Pz"

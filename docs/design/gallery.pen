@@ -45043,7 +45043,7 @@
                       "id": "ivZRp",
                       "name": "首页主标题",
                       "fill": "#F2F4F3",
-                      "content": "找到适合项目的组件",
+                      "content": "让团队经验，成为项目起点",
                       "lineHeight": 1.5,
                       "fontFamily": "Noto Sans SC",
                       "fontSize": 48,
@@ -45055,7 +45055,7 @@
                       "id": "XGqEQ",
                       "name": "首页查找说明",
                       "fill": "#A3A8AE",
-                      "content": "从图表到场景组件，预览效果后接入 Vue 或 React。",
+                      "content": "团队的图表与组件资产平台，支持查找、预览并接入 Vue 与 React 组件。",
                       "lineHeight": 1.5,
                       "fontFamily": "Noto Sans SC",
                       "fontSize": 16,
@@ -45924,6 +45924,139 @@
             },
             {
               "type": "frame",
+              "id": "woD9o",
+              "name": "双框架原生实现",
+              "width": "fill_container",
+              "stroke": "#2A2E32",
+              "layout": "vertical",
+              "gap": 20,
+              "padding": [
+                28,
+                0,
+                0,
+                0
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "Vsy6u",
+                  "name": "一种资产，两套原生实现",
+                  "fill": "#F2F4F3",
+                  "content": "一种资产，两套原生实现",
+                  "lineHeight": 1.5,
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 18,
+                  "fontWeight": "600"
+                },
+                {
+                  "type": "text",
+                  "id": "kItNA",
+                  "name": "共享核心说明",
+                  "fill": "#F2F4F3",
+                  "content": "Vue 与 React 共享 ECharts 6 核心能力，各自实现、发布和验证。",
+                  "lineHeight": 1.5,
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 16
+                },
+                {
+                  "type": "frame",
+                  "id": "f6Apxg",
+                  "name": "Vue 与 React 对等实现",
+                  "width": "fill_container",
+                  "gap": 32,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "Qt2H5",
+                      "name": "Vue 3实现",
+                      "width": "fill_container",
+                      "stroke": "#82D6BB",
+                      "strokeWidth": {
+                        "left": 2
+                      },
+                      "layout": "vertical",
+                      "gap": 6,
+                      "padding": [
+                        1,
+                        0,
+                        1,
+                        14
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "pOD0b",
+                          "name": "Vue 3",
+                          "fill": "#F2F4F3",
+                          "content": "Vue 3",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Geist",
+                          "fontSize": 18,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "text",
+                          "id": "B3QxRQ",
+                          "name": "Vue 3接入说明",
+                          "fill": "#A3A8AE",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "按 Vue 项目使用的版本接入，查看 Vue 实现的预览与检查。",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 14
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "nfsYv",
+                      "name": "React 19实现",
+                      "width": "fill_container",
+                      "stroke": "#82D6BB",
+                      "strokeWidth": {
+                        "left": 2
+                      },
+                      "layout": "vertical",
+                      "gap": 6,
+                      "padding": [
+                        1,
+                        0,
+                        1,
+                        14
+                      ],
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "UxZiE",
+                          "name": "React 19",
+                          "fill": "#F2F4F3",
+                          "content": "React 19",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Geist",
+                          "fontSize": 18,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "text",
+                          "id": "d0YHZ",
+                          "name": "React 19接入说明",
+                          "fill": "#A3A8AE",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "按 React 项目使用的版本接入，查看 React 实现的预览与检查。",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 14
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
               "id": "uQtv4",
               "name": "接入指引",
               "width": "fill_container",
@@ -45935,7 +46068,7 @@
                   "id": "TIVns",
                   "name": "接入标题",
                   "fill": "#F2F4F3",
-                  "content": "把组件接入项目",
+                  "content": "从发现到本地验证",
                   "lineHeight": 1.5,
                   "fontFamily": "Noto Sans SC",
                   "fontSize": 18,
@@ -45944,14 +46077,14 @@
                 {
                   "type": "frame",
                   "id": "kBlFW",
-                  "name": "三步接入流程",
+                  "name": "四步接入流程",
                   "width": "fill_container",
-                  "gap": 48,
+                  "gap": 24,
                   "children": [
                     {
                       "type": "frame",
                       "id": "qx0nb",
-                      "name": "选择框架",
+                      "name": "发现资产",
                       "width": "fill_container",
                       "layout": "vertical",
                       "gap": 12,
@@ -45959,19 +46092,19 @@
                         {
                           "type": "icon",
                           "id": "vPdbo",
-                          "name": "接入步骤 layers-2",
+                          "name": "发现资产图标",
                           "width": 24,
                           "height": 24,
-                          "icon": "layers-2",
+                          "icon": "search",
                           "library": "lucide",
                           "fill": "#82D6BB"
                         },
                         {
                           "type": "text",
                           "id": "ErqxL",
-                          "name": "选择框架标题",
+                          "name": "发现资产",
                           "fill": "#F2F4F3",
-                          "content": "选择框架",
+                          "content": "发现资产",
                           "lineHeight": 1.5,
                           "fontFamily": "Noto Sans SC",
                           "fontSize": 16,
@@ -45980,11 +46113,11 @@
                         {
                           "type": "text",
                           "id": "ySibb",
-                          "name": "选择框架说明",
+                          "name": "发现资产说明",
                           "fill": "#A3A8AE",
                           "textGrowth": "fixed-width",
                           "width": "fill_container",
-                          "content": "在 Vue 与 React 中选择项目使用的实现。",
+                          "content": "按用途查找组件，选择项目使用的框架。",
                           "lineHeight": 1.5,
                           "fontFamily": "Noto Sans SC",
                           "fontSize": 16,
@@ -45995,7 +46128,7 @@
                     {
                       "type": "frame",
                       "id": "VwSSv",
-                      "name": "确认效果",
+                      "name": "沙箱预览",
                       "width": "fill_container",
                       "layout": "vertical",
                       "gap": 12,
@@ -46003,7 +46136,7 @@
                         {
                           "type": "icon",
                           "id": "tTXx9",
-                          "name": "接入步骤 scan-eye",
+                          "name": "沙箱预览图标",
                           "width": 24,
                           "height": 24,
                           "icon": "scan-eye",
@@ -46013,9 +46146,9 @@
                         {
                           "type": "text",
                           "id": "wQVRp",
-                          "name": "确认效果标题",
+                          "name": "沙箱预览",
                           "fill": "#F2F4F3",
-                          "content": "确认效果",
+                          "content": "沙箱预览",
                           "lineHeight": 1.5,
                           "fontFamily": "Noto Sans SC",
                           "fontSize": 16,
@@ -46024,11 +46157,11 @@
                         {
                           "type": "text",
                           "id": "r8XEl1",
-                          "name": "确认效果说明",
+                          "name": "沙箱预览说明",
                           "fill": "#A3A8AE",
                           "textGrowth": "fixed-width",
                           "width": "fill_container",
-                          "content": "查看组件预览、API 与依赖要求。",
+                          "content": "先看效果，再核对 API、依赖和检查来源。",
                           "lineHeight": 1.5,
                           "fontFamily": "Noto Sans SC",
                           "fontSize": 16,
@@ -46039,7 +46172,7 @@
                     {
                       "type": "frame",
                       "id": "q3Wwki",
-                      "name": "安装并验证",
+                      "name": "精确接入",
                       "width": "fill_container",
                       "layout": "vertical",
                       "gap": 12,
@@ -46047,19 +46180,19 @@
                         {
                           "type": "icon",
                           "id": "T5mHS",
-                          "name": "接入步骤 terminal",
+                          "name": "精确接入图标",
                           "width": 24,
                           "height": 24,
-                          "icon": "terminal",
+                          "icon": "package",
                           "library": "lucide",
                           "fill": "#82D6BB"
                         },
                         {
                           "type": "text",
                           "id": "SAYpa",
-                          "name": "安装并验证标题",
+                          "name": "精确接入",
                           "fill": "#F2F4F3",
-                          "content": "安装并验证",
+                          "content": "精确接入",
                           "lineHeight": 1.5,
                           "fontFamily": "Noto Sans SC",
                           "fontSize": 16,
@@ -46068,17 +46201,80 @@
                         {
                           "type": "text",
                           "id": "UobDY",
-                          "name": "安装并验证说明",
+                          "name": "精确接入说明",
                           "fill": "#A3A8AE",
                           "textGrowth": "fixed-width",
                           "width": "fill_container",
-                          "content": "按精确版本安装，在本地项目中验证。",
+                          "content": "按详情页标注的版本安装并导入。",
                           "lineHeight": 1.5,
                           "fontFamily": "Noto Sans SC",
                           "fontSize": 16,
                           "fontWeight": "normal"
                         }
                       ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "LYkDf",
+                      "name": "本地验证",
+                      "width": "fill_container",
+                      "layout": "vertical",
+                      "gap": 12,
+                      "children": [
+                        {
+                          "type": "icon",
+                          "id": "k8NWe",
+                          "name": "本地验证图标",
+                          "width": 24,
+                          "height": 24,
+                          "icon": "terminal",
+                          "library": "lucide",
+                          "fill": "#82D6BB"
+                        },
+                        {
+                          "type": "text",
+                          "id": "c7I5U",
+                          "name": "本地验证",
+                          "fill": "#F2F4F3",
+                          "content": "本地验证",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16,
+                          "fontWeight": "600"
+                        },
+                        {
+                          "type": "text",
+                          "id": "z38F7u",
+                          "name": "本地验证说明",
+                          "fill": "#A3A8AE",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "在开发者电脑运行示例、构建并检查。",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "DkbjB",
+                  "name": "进入指南",
+                  "width": "fill_container",
+                  "justifyContent": "end",
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "tnrgZ",
+                      "name": "查看使用指南",
+                      "fill": "#82D6BB",
+                      "content": "查看使用指南  ↗",
+                      "lineHeight": 1.5,
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 16,
+                      "fontWeight": "600"
                     }
                   ]
                 }
@@ -46111,7 +46307,7 @@
                       "id": "ErI5Y",
                       "name": "公司组件标题",
                       "fill": "#F2F4F3",
-                      "content": "公司的组件，也在这里",
+                      "content": "在团队项目中复用公司组件",
                       "lineHeight": 1.5,
                       "fontFamily": "Noto Sans SC",
                       "fontSize": 18,
@@ -50929,6 +51125,2097 @@
             {
               "type": "text",
               "id": "y2xQLq",
+              "name": "设计数据声明",
+              "fill": "#A3A8AE",
+              "content": "静态设计示意 · 非线上资产",
+              "lineHeight": 1.5,
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 14,
+              "fontWeight": "normal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "ac9cy",
+      "x": -1520,
+      "y": 5932,
+      "name": "Gemini · 使用指南",
+      "context": "画廊使用指南提案。包版本为设计示例，实际请以组件详情及可访问的发布记录为准。",
+      "clip": true,
+      "width": 1440,
+      "fill": "#0C0E10",
+      "layout": "vertical",
+      "children": [
+        {
+          "type": "frame",
+          "id": "QUXj4",
+          "name": "紧凑单行导航",
+          "width": "fill_container",
+          "height": 80,
+          "fill": "#101315E6",
+          "stroke": "#252A2D",
+          "strokeWidth": {
+            "bottom": 1
+          },
+          "effect": {
+            "type": "background_blur",
+            "radius": 20
+          },
+          "padding": [
+            0,
+            80
+          ],
+          "justifyContent": "space_between",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "o6QsE",
+              "name": "品牌与主导航",
+              "gap": 64,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "HQX3K",
+                  "name": "Zhinexus 品牌组合",
+                  "gap": 12,
+                  "alignItems": "center",
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "H40wvS",
+                      "name": "沿用 Z 标记",
+                      "width": 28,
+                      "height": 28,
+                      "layout": "none",
+                      "children": [
+                        {
+                          "type": "path",
+                          "id": "Z3pI6Z",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Z 字母金属标记",
+                          "geometry": "M0 0l28 0-19 27-9 0 18-23-18 0z",
+                          "viewBox": [
+                            0,
+                            0,
+                            28,
+                            27
+                          ],
+                          "fill": "#F2F4F3",
+                          "width": 28,
+                          "height": 27
+                        },
+                        {
+                          "type": "path",
+                          "id": "v8vDqr",
+                          "x": 0,
+                          "y": 0,
+                          "name": "Z 电光切口",
+                          "geometry": "M16 0l12 0-4 5-12 0z",
+                          "viewBox": [
+                            0,
+                            0,
+                            28,
+                            27
+                          ],
+                          "fill": "#82D6BB",
+                          "width": 28,
+                          "height": 27
+                        }
+                      ]
+                    },
+                    {
+                      "type": "text",
+                      "id": "BYz7x",
+                      "name": "品牌字标",
+                      "fill": "#F2F4F3",
+                      "content": "Zhinexus",
+                      "lineHeight": 1.5,
+                      "fontFamily": "Geist",
+                      "fontSize": 24,
+                      "fontWeight": "600",
+                      "letterSpacing": -0.8
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "EpovK",
+                  "name": "一级导航",
+                  "gap": 32,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "LTsWo",
+                      "name": "首页",
+                      "fill": "#A3A8AE",
+                      "content": "首页",
+                      "lineHeight": 1.5,
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 16
+                    },
+                    {
+                      "type": "text",
+                      "id": "fSFzr",
+                      "name": "组件画廊",
+                      "fill": "#A3A8AE",
+                      "content": "组件画廊",
+                      "lineHeight": 1.5,
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 16,
+                      "fontWeight": "500"
+                    },
+                    {
+                      "type": "text",
+                      "id": "a0mZ1",
+                      "name": "使用指南",
+                      "fill": "#82D6BB",
+                      "content": "使用指南",
+                      "lineHeight": 1.5,
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 16,
+                      "fontWeight": "600"
+                    }
+                  ]
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "mLZLN",
+              "name": "登录操作",
+              "height": 44,
+              "fill": "#22272A",
+              "cornerRadius": 8,
+              "stroke": "#3A4144",
+              "strokeWidth": 1,
+              "gap": 8,
+              "padding": [
+                0,
+                20
+              ],
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "text",
+                  "id": "ieqdy",
+                  "name": "登录",
+                  "fill": "#F2F4F3",
+                  "content": "登录",
+                  "lineHeight": 1.5,
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 14,
+                  "fontWeight": "500"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "o3Y5P6",
+          "name": "指南主体",
+          "width": "fill_container",
+          "layout": "vertical",
+          "gap": 36,
+          "padding": [
+            40,
+            80,
+            64,
+            80
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "lZchZ",
+              "name": "指南介绍",
+              "width": "fill_container",
+              "stroke": "#2A2E32",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "layout": "vertical",
+              "gap": 10,
+              "padding": [
+                0,
+                0,
+                28,
+                0
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "XEPLg",
+                  "name": "指南主标题",
+                  "fill": "#F2F4F3",
+                  "content": "使用指南",
+                  "lineHeight": 1.5,
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 48,
+                  "fontWeight": "700"
+                },
+                {
+                  "type": "text",
+                  "id": "AqD0t",
+                  "name": "指南概要",
+                  "fill": "#A3A8AE",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "查找合适的组件，先预览，再按项目使用的框架接入。",
+                  "lineHeight": 1.5,
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 16
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "W0LfM",
+              "name": "指南布局",
+              "width": "fill_container",
+              "gap": 48,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "bIPAo",
+                  "name": "本页导航",
+                  "width": 208,
+                  "stroke": "#2A2E32",
+                  "strokeWidth": {
+                    "right": 1
+                  },
+                  "layout": "vertical",
+                  "gap": 8,
+                  "padding": [
+                    6,
+                    20,
+                    8,
+                    0
+                  ],
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "Aub3I",
+                      "name": "章节索引标题",
+                      "fill": "#A3A8AE",
+                      "content": "本页内容",
+                      "lineHeight": 1.5,
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "drpag",
+                      "name": "查找与预览跳转",
+                      "width": "fill_container",
+                      "height": 44,
+                      "fill": "#1E2926",
+                      "cornerRadius": 8,
+                      "gap": 12,
+                      "padding": [
+                        0,
+                        10
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "u4y3E",
+                          "name": "章节序号",
+                          "fill": "#82D6BB",
+                          "content": "01",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "text",
+                          "id": "FtLWo",
+                          "name": "章节名称",
+                          "fill": "#82D6BB",
+                          "content": "查找与预览",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "g1ot9",
+                      "name": "精确接入跳转",
+                      "width": "fill_container",
+                      "height": 44,
+                      "cornerRadius": 8,
+                      "gap": 12,
+                      "padding": [
+                        0,
+                        10
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Mx0Mi",
+                          "name": "章节序号",
+                          "fill": "#A3A8AE",
+                          "content": "02",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "text",
+                          "id": "Pquxa",
+                          "name": "章节名称",
+                          "fill": "#F2F4F3",
+                          "content": "精确接入",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Z6e2qV",
+                      "name": "提交组件跳转",
+                      "width": "fill_container",
+                      "height": 44,
+                      "cornerRadius": 8,
+                      "gap": 12,
+                      "padding": [
+                        0,
+                        10
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "sRfVq",
+                          "name": "章节序号",
+                          "fill": "#A3A8AE",
+                          "content": "03",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "text",
+                          "id": "ZBTKk",
+                          "name": "章节名称",
+                          "fill": "#F2F4F3",
+                          "content": "提交组件",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "dXcPY",
+                  "name": "指南正文",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 32,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "eAxm6",
+                      "name": "查找与预览章节",
+                      "width": "fill_container",
+                      "stroke": "#2A2E32",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "layout": "vertical",
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        0,
+                        28,
+                        0
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "QJsEF",
+                          "name": "章节标题行",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "ZxI58",
+                              "name": "章节序号",
+                              "fill": "#82D6BB",
+                              "content": "01",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Geist",
+                              "fontSize": 14,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "S24EgP",
+                              "name": "章节标题",
+                              "fill": "#F2F4F3",
+                              "content": "查找与预览",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 18,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "gO1wt",
+                          "name": "章节导语",
+                          "fill": "#A3A8AE",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "先确认是否适合当前项目，再决定安装哪个实现。",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16
+                        },
+                        {
+                          "type": "frame",
+                          "id": "VeGCA",
+                          "name": "浏览与判断",
+                          "width": "fill_container",
+                          "gap": 20,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "KrPbZ",
+                              "name": "进入组件画廊",
+                              "width": "fill_container",
+                              "stroke": "#3C5149",
+                              "strokeWidth": {
+                                "left": 2
+                              },
+                              "layout": "vertical",
+                              "gap": 6,
+                              "padding": [
+                                0,
+                                0,
+                                0,
+                                12
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "kl2Iq",
+                                  "name": "小节标题",
+                                  "fill": "#F2F4F3",
+                                  "content": "进入组件画廊",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Acyf6",
+                                  "name": "小节说明",
+                                  "fill": "#A3A8AE",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "按名称或用途搜索，再按分类和框架缩小范围。公开组件可以直接浏览；公司组件登录后按授权范围显示。",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "UeFtN",
+                              "name": "打开组件详情",
+                              "width": "fill_container",
+                              "stroke": "#3C5149",
+                              "strokeWidth": {
+                                "left": 2
+                              },
+                              "layout": "vertical",
+                              "gap": 6,
+                              "padding": [
+                                0,
+                                0,
+                                0,
+                                12
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "w5C9uX",
+                                  "name": "小节标题",
+                                  "fill": "#F2F4F3",
+                                  "content": "打开组件详情",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Sefjx",
+                                  "name": "小节说明",
+                                  "fill": "#A3A8AE",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "先选 Vue 或 React，再看沙箱预览、API 与依赖兼容信息。资源可达性、报告来源、视觉基线和索引是不同的状态。",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "jkyIC",
+                          "name": "浏览示例入口",
+                          "height": 44,
+                          "gap": 8,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "BzAKd",
+                              "name": "浏览组件画廊",
+                              "fill": "#82D6BB",
+                              "content": "浏览组件画廊",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "HsEUE",
+                              "name": "浏览箭头",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "arrow-up-right",
+                              "library": "lucide",
+                              "fill": "#82D6BB"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "Gdias",
+                      "name": "精确接入章节",
+                      "width": "fill_container",
+                      "stroke": "#2A2E32",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "layout": "vertical",
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        0,
+                        28,
+                        0
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "HsKGl",
+                          "name": "章节标题行",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "hNcWU",
+                              "name": "章节序号",
+                              "fill": "#82D6BB",
+                              "content": "02",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Geist",
+                              "fontSize": 14,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "Okteg",
+                              "name": "章节标题",
+                              "fill": "#F2F4F3",
+                              "content": "精确接入",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 18,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "oqcc9",
+                          "name": "章节导语",
+                          "fill": "#A3A8AE",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "从详情页复制所选实现的精确版本，核对依赖后再安装。以下以折线图为例。",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16
+                        },
+                        {
+                          "type": "frame",
+                          "id": "lfJJJ",
+                          "name": "双框架命令示例",
+                          "width": "fill_container",
+                          "gap": 20,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "d6c5l",
+                              "name": "Vue 3命令",
+                              "width": "fill_container",
+                              "fill": "#15181A",
+                              "cornerRadius": 12,
+                              "stroke": "#2B3033",
+                              "strokeWidth": 1,
+                              "layout": "vertical",
+                              "gap": 10,
+                              "padding": 16,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "TqQ2x",
+                                  "name": "框架名称",
+                                  "fill": "#F2F4F3",
+                                  "content": "Vue 3",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Geist",
+                                  "fontSize": 16,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Dh9dM",
+                                  "name": "安装命令",
+                                  "fill": "#82D6BB",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "pnpm add @company/charts-vue@0.0.12",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Geist",
+                                  "fontSize": 14,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "aZPot",
+                                  "name": "导入命令",
+                                  "fill": "#F2F4F3",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "import { LineChart }\nfrom '@company/charts-vue/line';",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Geist",
+                                  "fontSize": 14
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "ZkFFV",
+                                  "name": "项目依赖示例",
+                                  "fill": "#A3A8AE",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Vue 3.5.45 · ECharts 6.1.0",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Geist",
+                                  "fontSize": 14
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "nbFKl",
+                              "name": "React 19命令",
+                              "width": "fill_container",
+                              "fill": "#15181A",
+                              "cornerRadius": 12,
+                              "stroke": "#2B3033",
+                              "strokeWidth": 1,
+                              "layout": "vertical",
+                              "gap": 10,
+                              "padding": 16,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "X0bBuq",
+                                  "name": "框架名称",
+                                  "fill": "#F2F4F3",
+                                  "content": "React 19",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Geist",
+                                  "fontSize": 16,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "fM3dP",
+                                  "name": "安装命令",
+                                  "fill": "#82D6BB",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "pnpm add @company/charts-react@0.0.12",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Geist",
+                                  "fontSize": 14,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "gkVXh",
+                                  "name": "导入命令",
+                                  "fill": "#F2F4F3",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "import { LineChart }\nfrom '@company/charts-react/line';",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Geist",
+                                  "fontSize": 14
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "tLzTV",
+                                  "name": "项目依赖示例",
+                                  "fill": "#A3A8AE",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "React / React DOM 19.3.1 · ECharts 6.1.0",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Geist",
+                                  "fontSize": 14
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "TqHcZ",
+                          "name": "本地验证与版本说明",
+                          "fill": "#A3A8AE",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "安装后在开发者电脑运行示例并构建验证。示例版本取自仓库声明，实际接入以资产详情页为准。",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 14
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "vmjZe",
+                      "name": "提交组件章节",
+                      "width": "fill_container",
+                      "stroke": "#2A2E32",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "layout": "vertical",
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        0,
+                        28,
+                        0
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "paxxE",
+                          "name": "章节标题行",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "iGubv",
+                              "name": "章节序号",
+                              "fill": "#82D6BB",
+                              "content": "03",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Geist",
+                              "fontSize": 14,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "hSgjt",
+                              "name": "章节标题",
+                              "fill": "#F2F4F3",
+                              "content": "提交组件",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 18,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "S8BLn",
+                          "name": "章节导语",
+                          "fill": "#A3A8AE",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "向团队提交组件需要发布权限。可以用本地 CLI，也可以通过公司内网后台提交。",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16
+                        },
+                        {
+                          "type": "frame",
+                          "id": "Qfm0s",
+                          "name": "发布方式",
+                          "width": "fill_container",
+                          "gap": 20,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "zY5Kv",
+                              "name": "本地 CLI",
+                              "width": "fill_container",
+                              "stroke": "#3C5149",
+                              "strokeWidth": {
+                                "left": 2
+                              },
+                              "layout": "vertical",
+                              "gap": 6,
+                              "padding": [
+                                0,
+                                0,
+                                0,
+                                12
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "fXkGa",
+                                  "name": "小节标题",
+                                  "fill": "#F2F4F3",
+                                  "content": "本地 CLI",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "hoZf0",
+                                  "name": "小节说明",
+                                  "fill": "#A3A8AE",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "在开发者电脑运行 juz publish。CLI 会构建、打包、验证和截图，确认后提交同一份产物。",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "TuMJl",
+                              "name": "内网后台",
+                              "width": "fill_container",
+                              "stroke": "#3C5149",
+                              "strokeWidth": {
+                                "left": 2
+                              },
+                              "layout": "vertical",
+                              "gap": 6,
+                              "padding": [
+                                0,
+                                0,
+                                0,
+                                12
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "LR0mf",
+                                  "name": "小节标题",
+                                  "fill": "#F2F4F3",
+                                  "content": "内网后台",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "tvboD",
+                                  "name": "小节说明",
+                                  "fill": "#A3A8AE",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "上传预构建产物，并为每个待发布的框架实现上传对应截图。按提交入口查看发布状态。",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "D2f0Y",
+                      "name": "指南底部行动区",
+                      "width": "fill_container",
+                      "fill": "#15181A",
+                      "cornerRadius": 12,
+                      "gap": 16,
+                      "padding": 20,
+                      "justifyContent": "space_between",
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "bcTl9",
+                          "name": "接入后续",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 6,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "wMjyI",
+                              "name": "行动标题",
+                              "fill": "#F2F4F3",
+                              "content": "为项目选一个组件",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 18,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "EfGzB",
+                              "name": "行动说明",
+                              "fill": "#A3A8AE",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "先从公开目录浏览，再在组件详情确认接入信息。",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "ON6mB",
+                          "name": "打开组件画廊操作",
+                          "height": 44,
+                          "fill": "#E4ECE8",
+                          "cornerRadius": 8,
+                          "gap": 8,
+                          "padding": [
+                            0,
+                            16
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "h2z1Hu",
+                              "name": "打开组件画廊",
+                              "fill": "#0C0E10",
+                              "content": "打开组件画廊",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 14,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "E7wg1",
+          "name": "页脚与示意说明",
+          "width": "fill_container",
+          "stroke": "#2A2E32",
+          "strokeWidth": {
+            "top": 1
+          },
+          "gap": 12,
+          "padding": [
+            32,
+            80
+          ],
+          "justifyContent": "space_between",
+          "children": [
+            {
+              "type": "text",
+              "id": "apllj",
+              "name": "版权",
+              "fill": "#A3A8AE",
+              "content": "© 2026 Zhinexus",
+              "lineHeight": 1.5,
+              "fontFamily": "Geist",
+              "fontSize": 14,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "Mt2Hj",
+              "name": "设计数据声明",
+              "fill": "#A3A8AE",
+              "content": "静态设计示意 · 非线上资产",
+              "lineHeight": 1.5,
+              "fontFamily": "Noto Sans SC",
+              "fontSize": 14,
+              "fontWeight": "normal"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "frame",
+      "id": "eJOwk",
+      "x": 0,
+      "y": 5932,
+      "name": "Gemini · 手机使用指南",
+      "context": "画廊使用指南提案。包版本为设计示例，实际请以组件详情及可访问的发布记录为准。",
+      "clip": true,
+      "width": 390,
+      "fill": "#0C0E10",
+      "layout": "vertical",
+      "children": [
+        {
+          "type": "frame",
+          "id": "X3p3x",
+          "name": "手机导航",
+          "width": "fill_container",
+          "height": 72,
+          "fill": "#101315E6",
+          "stroke": "#252A2D",
+          "strokeWidth": {
+            "bottom": 1
+          },
+          "padding": [
+            0,
+            24
+          ],
+          "justifyContent": "space_between",
+          "alignItems": "center",
+          "children": [
+            {
+              "type": "frame",
+              "id": "k47v0s",
+              "name": "手机品牌",
+              "gap": 12,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "tdKPJ",
+                  "name": "沿用 Z 标记",
+                  "width": 28,
+                  "height": 28,
+                  "layout": "none",
+                  "children": [
+                    {
+                      "type": "path",
+                      "id": "h9XjH",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Z 字母金属标记",
+                      "geometry": "M0 0l28 0-19 27-9 0 18-23-18 0z",
+                      "viewBox": [
+                        0,
+                        0,
+                        28,
+                        27
+                      ],
+                      "fill": "#F2F4F3",
+                      "width": 28,
+                      "height": 27
+                    },
+                    {
+                      "type": "path",
+                      "id": "U1vLWy",
+                      "x": 0,
+                      "y": 0,
+                      "name": "Z 电光切口",
+                      "geometry": "M16 0l12 0-4 5-12 0z",
+                      "viewBox": [
+                        0,
+                        0,
+                        28,
+                        27
+                      ],
+                      "fill": "#82D6BB",
+                      "width": 28,
+                      "height": 27
+                    }
+                  ]
+                },
+                {
+                  "type": "text",
+                  "id": "Ssdus",
+                  "name": "品牌字标",
+                  "fill": "#F2F4F3",
+                  "content": "Zhinexus",
+                  "lineHeight": 1.5,
+                  "fontFamily": "Geist",
+                  "fontSize": 24,
+                  "fontWeight": "600",
+                  "letterSpacing": -0.8
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "EoxT9",
+              "name": "返回画廊入口",
+              "height": 44,
+              "gap": 8,
+              "alignItems": "center",
+              "children": [
+                {
+                  "type": "icon",
+                  "id": "FZFs9",
+                  "name": "返回图标",
+                  "width": 18,
+                  "height": 18,
+                  "icon": "arrow-left",
+                  "library": "lucide",
+                  "fill": "#82D6BB"
+                },
+                {
+                  "type": "text",
+                  "id": "qSv5k",
+                  "name": "组件画廊",
+                  "fill": "#82D6BB",
+                  "content": "组件画廊",
+                  "lineHeight": 1.5,
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 14,
+                  "fontWeight": "600"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "Isehx",
+          "name": "指南主体",
+          "width": "fill_container",
+          "layout": "vertical",
+          "gap": 24,
+          "padding": [
+            26,
+            24,
+            48,
+            24
+          ],
+          "children": [
+            {
+              "type": "frame",
+              "id": "amvn3",
+              "name": "指南介绍",
+              "width": "fill_container",
+              "stroke": "#2A2E32",
+              "strokeWidth": {
+                "bottom": 1
+              },
+              "layout": "vertical",
+              "gap": 10,
+              "padding": [
+                0,
+                0,
+                20,
+                0
+              ],
+              "children": [
+                {
+                  "type": "text",
+                  "id": "KvurY",
+                  "name": "指南主标题",
+                  "fill": "#F2F4F3",
+                  "content": "使用指南",
+                  "lineHeight": 1.5,
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 32,
+                  "fontWeight": "700"
+                },
+                {
+                  "type": "text",
+                  "id": "Uz8JC",
+                  "name": "指南概要",
+                  "fill": "#A3A8AE",
+                  "textGrowth": "fixed-width",
+                  "width": "fill_container",
+                  "content": "查找合适的组件，先预览，再按项目使用的框架接入。",
+                  "lineHeight": 1.5,
+                  "fontFamily": "Noto Sans SC",
+                  "fontSize": 16
+                }
+              ]
+            },
+            {
+              "type": "frame",
+              "id": "onVlc",
+              "name": "指南布局",
+              "width": "fill_container",
+              "layout": "vertical",
+              "gap": 28,
+              "children": [
+                {
+                  "type": "frame",
+                  "id": "c4SuqS",
+                  "name": "本页导航",
+                  "width": "fill_container",
+                  "fill": "#15181A",
+                  "cornerRadius": 12,
+                  "layout": "vertical",
+                  "gap": 8,
+                  "padding": 14,
+                  "children": [
+                    {
+                      "type": "text",
+                      "id": "eaX0Y",
+                      "name": "章节索引标题",
+                      "fill": "#A3A8AE",
+                      "content": "本页内容",
+                      "lineHeight": 1.5,
+                      "fontFamily": "Noto Sans SC",
+                      "fontSize": 14,
+                      "fontWeight": "600"
+                    },
+                    {
+                      "type": "frame",
+                      "id": "dGDm1",
+                      "name": "查找与预览跳转",
+                      "width": "fill_container",
+                      "height": 44,
+                      "fill": "#1E2926",
+                      "cornerRadius": 8,
+                      "gap": 12,
+                      "padding": [
+                        0,
+                        10
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "ZrNJ3",
+                          "name": "章节序号",
+                          "fill": "#82D6BB",
+                          "content": "01",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "text",
+                          "id": "x184KC",
+                          "name": "章节名称",
+                          "fill": "#82D6BB",
+                          "content": "查找与预览",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16,
+                          "fontWeight": "600"
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "OKVmU",
+                      "name": "精确接入跳转",
+                      "width": "fill_container",
+                      "height": 44,
+                      "cornerRadius": 8,
+                      "gap": 12,
+                      "padding": [
+                        0,
+                        10
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "oY3du",
+                          "name": "章节序号",
+                          "fill": "#A3A8AE",
+                          "content": "02",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "text",
+                          "id": "HkNlA",
+                          "name": "章节名称",
+                          "fill": "#F2F4F3",
+                          "content": "精确接入",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "CFTuu",
+                      "name": "提交组件跳转",
+                      "width": "fill_container",
+                      "height": 44,
+                      "cornerRadius": 8,
+                      "gap": 12,
+                      "padding": [
+                        0,
+                        10
+                      ],
+                      "alignItems": "center",
+                      "children": [
+                        {
+                          "type": "text",
+                          "id": "Yq1Dl",
+                          "name": "章节序号",
+                          "fill": "#A3A8AE",
+                          "content": "03",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Geist",
+                          "fontSize": 14,
+                          "fontWeight": "500"
+                        },
+                        {
+                          "type": "text",
+                          "id": "PCAvk",
+                          "name": "章节名称",
+                          "fill": "#F2F4F3",
+                          "content": "提交组件",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  "type": "frame",
+                  "id": "lh3OK",
+                  "name": "指南正文",
+                  "width": "fill_container",
+                  "layout": "vertical",
+                  "gap": 28,
+                  "children": [
+                    {
+                      "type": "frame",
+                      "id": "EAJ78",
+                      "name": "查找与预览章节",
+                      "width": "fill_container",
+                      "stroke": "#2A2E32",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "layout": "vertical",
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        0,
+                        24,
+                        0
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "t33y9G",
+                          "name": "章节标题行",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "MtmvR",
+                              "name": "章节序号",
+                              "fill": "#82D6BB",
+                              "content": "01",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Geist",
+                              "fontSize": 14,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "h7Gwr",
+                              "name": "章节标题",
+                              "fill": "#F2F4F3",
+                              "content": "查找与预览",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 18,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "NJGhj",
+                          "name": "章节导语",
+                          "fill": "#A3A8AE",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "先确认是否适合当前项目，再决定安装哪个实现。",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16
+                        },
+                        {
+                          "type": "frame",
+                          "id": "bid3o",
+                          "name": "浏览与判断",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 14,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "c6FBv",
+                              "name": "进入组件画廊",
+                              "width": "fill_container",
+                              "stroke": "#3C5149",
+                              "strokeWidth": {
+                                "left": 2
+                              },
+                              "layout": "vertical",
+                              "gap": 6,
+                              "padding": [
+                                0,
+                                0,
+                                0,
+                                12
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "h03IO",
+                                  "name": "小节标题",
+                                  "fill": "#F2F4F3",
+                                  "content": "进入组件画廊",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "qDXSq",
+                                  "name": "小节说明",
+                                  "fill": "#A3A8AE",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "按名称或用途搜索，再按分类和框架缩小范围。公开组件可以直接浏览；公司组件登录后按授权范围显示。",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "HzFip",
+                              "name": "打开组件详情",
+                              "width": "fill_container",
+                              "stroke": "#3C5149",
+                              "strokeWidth": {
+                                "left": 2
+                              },
+                              "layout": "vertical",
+                              "gap": 6,
+                              "padding": [
+                                0,
+                                0,
+                                0,
+                                12
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "FSlRz",
+                                  "name": "小节标题",
+                                  "fill": "#F2F4F3",
+                                  "content": "打开组件详情",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "JUEbr",
+                                  "name": "小节说明",
+                                  "fill": "#A3A8AE",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "先选 Vue 或 React，再看沙箱预览、API 与依赖兼容信息。资源可达性、报告来源、视觉基线和索引是不同的状态。",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "m2ACP8",
+                          "name": "浏览示例入口",
+                          "height": 44,
+                          "gap": 8,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "o9KSz",
+                              "name": "浏览组件画廊",
+                              "fill": "#82D6BB",
+                              "content": "浏览组件画廊",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "icon",
+                              "id": "tKAOu",
+                              "name": "浏览箭头",
+                              "width": 18,
+                              "height": 18,
+                              "icon": "arrow-up-right",
+                              "library": "lucide",
+                              "fill": "#82D6BB"
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "b2zF4",
+                      "name": "精确接入章节",
+                      "width": "fill_container",
+                      "stroke": "#2A2E32",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "layout": "vertical",
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        0,
+                        24,
+                        0
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "iwkUY",
+                          "name": "章节标题行",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "j17se0",
+                              "name": "章节序号",
+                              "fill": "#82D6BB",
+                              "content": "02",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Geist",
+                              "fontSize": 14,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "YTMUB",
+                              "name": "章节标题",
+                              "fill": "#F2F4F3",
+                              "content": "精确接入",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 18,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "jKkwA",
+                          "name": "章节导语",
+                          "fill": "#A3A8AE",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "从详情页复制所选实现的精确版本，核对依赖后再安装。以下以折线图为例。",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16
+                        },
+                        {
+                          "type": "frame",
+                          "id": "PXLTz",
+                          "name": "双框架命令示例",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 14,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "D0cbj",
+                              "name": "Vue 3命令",
+                              "width": "fill_container",
+                              "fill": "#15181A",
+                              "cornerRadius": 12,
+                              "stroke": "#2B3033",
+                              "strokeWidth": 1,
+                              "layout": "vertical",
+                              "gap": 10,
+                              "padding": 16,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "pGgwm",
+                                  "name": "框架名称",
+                                  "fill": "#F2F4F3",
+                                  "content": "Vue 3",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Geist",
+                                  "fontSize": 16,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "pYTQN",
+                                  "name": "安装命令",
+                                  "fill": "#82D6BB",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "pnpm add @company/charts-vue@0.0.12",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Geist",
+                                  "fontSize": 14,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "OdUjQ",
+                                  "name": "导入命令",
+                                  "fill": "#F2F4F3",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "import { LineChart }\nfrom '@company/charts-vue/line';",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Geist",
+                                  "fontSize": 14
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Xe35e",
+                                  "name": "项目依赖示例",
+                                  "fill": "#A3A8AE",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "Vue 3.5.45 · ECharts 6.1.0",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Geist",
+                                  "fontSize": 14
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "wrCT5",
+                              "name": "React 19命令",
+                              "width": "fill_container",
+                              "fill": "#15181A",
+                              "cornerRadius": 12,
+                              "stroke": "#2B3033",
+                              "strokeWidth": 1,
+                              "layout": "vertical",
+                              "gap": 10,
+                              "padding": 16,
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "Wmcpe",
+                                  "name": "框架名称",
+                                  "fill": "#F2F4F3",
+                                  "content": "React 19",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Geist",
+                                  "fontSize": 16,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "e2rSn9",
+                                  "name": "安装命令",
+                                  "fill": "#82D6BB",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "pnpm add @company/charts-react@0.0.12",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Geist",
+                                  "fontSize": 14,
+                                  "fontWeight": "500"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "te9s4",
+                                  "name": "导入命令",
+                                  "fill": "#F2F4F3",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "import { LineChart }\nfrom '@company/charts-react/line';",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Geist",
+                                  "fontSize": 14
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Sq9uS",
+                                  "name": "项目依赖示例",
+                                  "fill": "#A3A8AE",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "React / React DOM 19.3.1 · ECharts 6.1.0",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Geist",
+                                  "fontSize": 14
+                                }
+                              ]
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "eG9dU",
+                          "name": "本地验证与版本说明",
+                          "fill": "#A3A8AE",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "安装后在开发者电脑运行示例并构建验证。示例版本取自仓库声明，实际接入以资产详情页为准。",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 14
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "fQmVz",
+                      "name": "提交组件章节",
+                      "width": "fill_container",
+                      "stroke": "#2A2E32",
+                      "strokeWidth": {
+                        "bottom": 1
+                      },
+                      "layout": "vertical",
+                      "gap": 16,
+                      "padding": [
+                        0,
+                        0,
+                        24,
+                        0
+                      ],
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "IGfTy",
+                          "name": "章节标题行",
+                          "gap": 12,
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "qLNrF",
+                              "name": "章节序号",
+                              "fill": "#82D6BB",
+                              "content": "03",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Geist",
+                              "fontSize": 14,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "dE7zX",
+                              "name": "章节标题",
+                              "fill": "#F2F4F3",
+                              "content": "提交组件",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 18,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        },
+                        {
+                          "type": "text",
+                          "id": "UksIk",
+                          "name": "章节导语",
+                          "fill": "#A3A8AE",
+                          "textGrowth": "fixed-width",
+                          "width": "fill_container",
+                          "content": "向团队提交组件需要发布权限。可以用本地 CLI，也可以通过公司内网后台提交。",
+                          "lineHeight": 1.5,
+                          "fontFamily": "Noto Sans SC",
+                          "fontSize": 16
+                        },
+                        {
+                          "type": "frame",
+                          "id": "HktvN",
+                          "name": "发布方式",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 14,
+                          "children": [
+                            {
+                              "type": "frame",
+                              "id": "iEFVb",
+                              "name": "本地 CLI",
+                              "width": "fill_container",
+                              "stroke": "#3C5149",
+                              "strokeWidth": {
+                                "left": 2
+                              },
+                              "layout": "vertical",
+                              "gap": 6,
+                              "padding": [
+                                0,
+                                0,
+                                0,
+                                12
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "daqEy",
+                                  "name": "小节标题",
+                                  "fill": "#F2F4F3",
+                                  "content": "本地 CLI",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "IOiRJ",
+                                  "name": "小节说明",
+                                  "fill": "#A3A8AE",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "在开发者电脑运行 juz publish。CLI 会构建、打包、验证和截图，确认后提交同一份产物。",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16
+                                }
+                              ]
+                            },
+                            {
+                              "type": "frame",
+                              "id": "NpxtY",
+                              "name": "内网后台",
+                              "width": "fill_container",
+                              "stroke": "#3C5149",
+                              "strokeWidth": {
+                                "left": 2
+                              },
+                              "layout": "vertical",
+                              "gap": 6,
+                              "padding": [
+                                0,
+                                0,
+                                0,
+                                12
+                              ],
+                              "children": [
+                                {
+                                  "type": "text",
+                                  "id": "vNSDL",
+                                  "name": "小节标题",
+                                  "fill": "#F2F4F3",
+                                  "content": "内网后台",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16,
+                                  "fontWeight": "600"
+                                },
+                                {
+                                  "type": "text",
+                                  "id": "Crhgp",
+                                  "name": "小节说明",
+                                  "fill": "#A3A8AE",
+                                  "textGrowth": "fixed-width",
+                                  "width": "fill_container",
+                                  "content": "上传预构建产物，并为每个待发布的框架实现上传对应截图。按提交入口查看发布状态。",
+                                  "lineHeight": 1.5,
+                                  "fontFamily": "Noto Sans SC",
+                                  "fontSize": 16
+                                }
+                              ]
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "type": "frame",
+                      "id": "t5TS4E",
+                      "name": "指南底部行动区",
+                      "width": "fill_container",
+                      "fill": "#15181A",
+                      "cornerRadius": 12,
+                      "layout": "vertical",
+                      "gap": 16,
+                      "padding": 20,
+                      "justifyContent": "space_between",
+                      "children": [
+                        {
+                          "type": "frame",
+                          "id": "Yipwr",
+                          "name": "接入后续",
+                          "width": "fill_container",
+                          "layout": "vertical",
+                          "gap": 6,
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "UyGkV",
+                              "name": "行动标题",
+                              "fill": "#F2F4F3",
+                              "content": "为项目选一个组件",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 18,
+                              "fontWeight": "600"
+                            },
+                            {
+                              "type": "text",
+                              "id": "tdXlf",
+                              "name": "行动说明",
+                              "fill": "#A3A8AE",
+                              "textGrowth": "fixed-width",
+                              "width": "fill_container",
+                              "content": "先从公开目录浏览，再在组件详情确认接入信息。",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 16
+                            }
+                          ]
+                        },
+                        {
+                          "type": "frame",
+                          "id": "aMaYx",
+                          "name": "打开组件画廊操作",
+                          "height": 44,
+                          "fill": "#E4ECE8",
+                          "cornerRadius": 8,
+                          "gap": 8,
+                          "padding": [
+                            0,
+                            16
+                          ],
+                          "alignItems": "center",
+                          "children": [
+                            {
+                              "type": "text",
+                              "id": "qv19j",
+                              "name": "打开组件画廊",
+                              "fill": "#0C0E10",
+                              "content": "打开组件画廊",
+                              "lineHeight": 1.5,
+                              "fontFamily": "Noto Sans SC",
+                              "fontSize": 14,
+                              "fontWeight": "600"
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "type": "frame",
+          "id": "w1lwc",
+          "name": "手机页脚",
+          "width": "fill_container",
+          "stroke": "#2A2E32",
+          "strokeWidth": {
+            "top": 1
+          },
+          "layout": "vertical",
+          "gap": 8,
+          "padding": 24,
+          "children": [
+            {
+              "type": "text",
+              "id": "pd1pw",
+              "name": "版权",
+              "fill": "#A3A8AE",
+              "content": "© 2026 Zhinexus",
+              "lineHeight": 1.5,
+              "fontFamily": "Geist",
+              "fontSize": 14,
+              "fontWeight": "normal"
+            },
+            {
+              "type": "text",
+              "id": "RbK03",
               "name": "设计数据声明",
               "fill": "#A3A8AE",
               "content": "静态设计示意 · 非线上资产",
