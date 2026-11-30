@@ -10,6 +10,8 @@
 
 验证：本机 Playwright Chromium 158.0.8127.18 在 1440×900、1024×768、768×900、390×844 和 320×740 实测，两个 SVG 均加载，无横向溢出、文字截断、页面异常或本地 HTTP 错误；1440×900 首屏完整展示两图。五种视口均可打开目录、指南接入章节和公司组件入口。强制系统色模式保留图表边界。`pnpm verify:docs` 与 Git 差异检查通过。
 
+用户确认后，首页 `/` 与使用指南 `/guide` 已在正式 Next.js 应用实现。首页沿用原型布局与应用原生 SVG，指南使用相同导航；公开目录和登录分别通向 `/components` 与 `/library`。其他画板仍为设计参考。见[正式页面验证](../verification/admin-and-gallery-fixes.md#2026-12-01-正式首页与使用指南验证)。
+
 ## 2026-11-30 首页介绍与使用指南
 
 石墨灰版首页吸收「00 介绍首页 · 科技朋克」的内容：从团队经验与资产复用切入，首屏保留搜索和组件预览，下接 Vue / React 原生实现、共享 ECharts 核心，以及发现资产、沙箱预览、精确接入、本地验证四步。历史科技朋克画板保留原样。
@@ -22,7 +24,7 @@
 | Gemini · 使用指南 | ac9cy | 1440 × 1388 | [桌面指南](previews/2026-11-30-gemini-graphite/ac9cy.png) | [指南 HTML](previews/2026-11-30-gemini-graphite/guide.html) |
 | Gemini · 手机使用指南 | eJOwk | 390 × 2145 | [手机指南](previews/2026-11-30-gemini-graphite/eJOwk.png) | [手机首屏](previews/2026-11-30-gemini-graphite/guide-mobile-top.png) |
 
-浏览器预览可从顶部导航进入使用指南、跳转三节并返回组件目录。实际应用尚未新增 `/guide` 或替换首页。检查详见[首页与使用指南验证](../verification/admin-and-gallery-fixes.md#2026-11-30-gallery-home-guide-designmd)。
+浏览器预览可从顶部导航进入使用指南、跳转三节并返回组件目录。本节记录 2026-11-30 静态设计阶段；正式页面实现见上节。检查详见[首页与使用指南验证](../verification/admin-and-gallery-fixes.md#2026-11-30-gallery-home-guide-designmd)。
 
 ## 2026-11-30 参考站点校准版
 
@@ -77,7 +79,7 @@ HTML 为静态设计预览，配套 `preview.css` 校准导出器盒模型与填
 
 02–03 的包版本 `0.0.4` 与状态取自 `apps/gallery/app/lib/catalog.ts` 的内置规范示例，不代表真实发布、Ready 可达性或兼容性验收通过。03 展示预览授权及兼容性来源暂不可用时的状态，保留 React 切换入口，但不包含 React 切换后的独立详情画板或移动端画板。
 
-## 实现映射
+## 2026-11-24 科技朋克版历史实现映射
 
 00 画板已于 2026-11-24 在 `apps/gallery` 落地为介绍首页（路由 `/`，路由组 `(intro)`），分区组件集中在 `app/_home/`：`home-content.ts` 承载文案与设计令牌，`home.css` 逐条镜像令牌；`AtmosphereCanvas.tsx` 与 `atmosphere.ts` 用 Canvas 2D 复刻五层 `gallery-atmosphere.glsl` 慢漂光场（尊重 `prefers-reduced-motion`，只绘一帧静止画面）；`TitanSculpture.tsx` 以「环带 + 顶部亮缘 + 左青右紫反射 + 底部压暗」近似重建 1860 条路径的钛金属雕塑；`TrendWindow.tsx` 与 `StructureWindow.tsx` 还原两扇艺术窗。契约测试 `tests/gallery/home-design.test.ts` 从 `gallery.pen` 现读文案、五层 shader 参数与设计令牌逐条比对，`tests/gallery/home-sculpture.test.ts` 钉住雕塑中空几何与实测尺寸，设计稿一改即红。
 

@@ -950,3 +950,14 @@ Pencil MCP `Get` 实查六张画板，六页共 702 个命名节点，未命名�
 - `pnpm verify:docs`、`git diff --check`、`git diff --cached --check` 通过。原始架构文档 SHA-256 为 `e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723`，与基线一致。
 
 [设计说明和预览](../design/gallery.md#2026-11-30-首页介绍与使用指南)为本次交付。未变更 Next.js 应用、接口、依赖及包版本；静态预览中的导航与章节链接不代表已上线 `/guide`，也未执行产品构建或业务端到端测试。
+
+### 2026-12-01 正式首页与使用指南验证
+
+基线 `1ddebf49`。[批准的首页原型](../design/gallery.md#2026-12-01-首页主视觉网页提案)已接入 Next.js `/` 与 `/guide`。
+
+- RED：`pnpm exec vitest run tests/gallery/home-design.test.ts` 在旧实现中三项失败，分别缺少新版首屏图表区、指南入口与 sitemap 条目。GREEN：`pnpm exec vitest run tests/gallery`，7 文件、57 项通过。
+- `pnpm build` 11 项通过；画廊实际重新构建，Next.js 将 `/` 和 `/guide` 标记为静态预渲染。`pnpm --filter @company/gallery typecheck` 通过。
+- `pnpm test:browser gallery-rendering.spec.ts` 6 项通过。测试访问正式页面，覆盖首页进入目录、指南和授权资产库，指南三处锚点、双框架示例，以及两图桌面同屏、手机纵排和 320 像素宽度无横向溢出。
+- 本机 Chromium 158.0.8127.18 检查 1440×900、1024×768、768×900、390×844、320×740；两页响应均为 200，均无横向溢出或脚本异常。已查看桌面和手机实际截图，并确认强制系统色下图窗有边界、键盘可聚焦导航。真实 OIDC、已发布资产与生产部署不在本次验收范围。
+- `pnpm verify:docs`、`git diff --check` 通过。
+- 原始架构文档 SHA-256 保持 `e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723`。

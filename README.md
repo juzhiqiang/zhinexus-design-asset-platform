@@ -4,9 +4,9 @@ Zhinexus 用于集中管理、预览、发布和复用企业图表与组件资�
 
 平台的核心约束是**服务端零执行**：组件构建、依赖安装、自动截图与浏览器验证全部发生在开发者电脑，API 与预览网关只接收和提供已经冻结的预构建产物。
 
-界面实现遵循[前端界面设计规范](design.md)。公开画廊当前的深蓝钛金属视觉风格来自 [gallery.pen](docs/design/gallery.md) 的「介绍首页 · 科技朋克」画板，管理端画板见 [management-api.pen](docs/design/management-api.md)。
+界面实现遵循[前端界面设计规范](design.md)。画廊设计见 [gallery.pen](docs/design/gallery.md)，管理端画板见 [management-api.pen](docs/design/management-api.md)。
 
-2026-11-30 按 Gemini Frontend Design 规范整理的[画廊优化稿](docs/design/gallery.md#2026-11-30-参考站点校准版)已参考成熟站点统一为石墨灰与青绿色图表，现有八张桌面与手机画板，含[首页介绍与使用指南](docs/design/gallery.md#2026-11-30-首页介绍与使用指南)；它是静态设计提案，产品实现仍以上述既有页面为准。
+公开画廊的首页 `/` 已按[新版首页原型](docs/design/gallery.md#2026-12-01-首页主视觉网页提案)实现，首屏展示原有玻璃折线与立体柱图。使用指南 `/guide` 说明查找与预览、Vue / React 精确接入及提交组件；公开目录 `/components` 与授权资产库 `/library` 继续使用各自既有流程。
 
 ## 主要功能
 

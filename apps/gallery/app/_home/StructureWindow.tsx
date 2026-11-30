@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import {
   PencilLinearGradient,
   PencilRadialGradient,
@@ -129,7 +128,6 @@ const CONTACT_SHADOW: GradientStop[] = [
 
 const ETCH_X = [44, 91, 138, 185, 232, 279, 326, 373, 410];
 
-const overlay = (x: number): string => `calc(${x} / var(--home-window-design-width, 482) * 100%)`;
 
 export function StructureWindow() {
   return (
@@ -257,43 +255,5 @@ export function StructureWindow() {
         filter="url(#struct-focus-blur)"
       />
     </svg>
-  );
-}
-
-/** 艺术窗注记：按各自设计稿的宽高定位，字体随图窗缩放并保留可读下限。 */
-export function WindowNote({
-  x,
-  y,
-  width,
-  align = 'left',
-  color,
-  size,
-  tracking,
-  children,
-}: {
-  x: number;
-  y: number;
-  width?: number;
-  align?: 'left' | 'right';
-  color: string;
-  size: number;
-  tracking?: number;
-  children: ReactNode;
-}) {
-  return (
-    <span
-      className="home-window__note"
-      style={{
-        left: overlay(x),
-        top: `${(y / 328) * 100}%`,
-        width: width === undefined ? undefined : overlay(width),
-        textAlign: align,
-        color,
-        fontSize: `clamp(${Math.max(7, size / 2.5) / 16}rem, calc(${size} / var(--home-window-design-width, 482) * 100cqi), ${size / 16}rem)`,
-        letterSpacing: tracking === undefined ? undefined : `calc(${tracking} / var(--home-window-design-width, 482) * 100cqi)`,
-      }}
-    >
-      {children}
-    </span>
   );
 }

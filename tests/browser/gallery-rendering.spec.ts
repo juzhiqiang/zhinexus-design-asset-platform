@@ -56,3 +56,52 @@ test('admin root redirects through assets to login and marks all pages noindex',
   await expect(page.locator('meta[name="robots"]').first()).toHaveAttribute('content', /noindex/);
   await expect(page.getByRole('heading', {name:'管理员登录'})).toBeVisible();
 });
+
+test('homepage leads to the public catalog, guide and authorized library', async ({ page }) => {
+  await page.goto(`${galleryOrigin}/`);
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('变成创作的起点。');
+  await page.getByRole('link', { name: '探索组件画廊' }).click();
+  await expect(page).toHaveURL(`${galleryOrigin}/components`);
+
+  await page.goto(`${galleryOrigin}/`);
+  await page.getByRole('link', { name: '查看指南', exact: true }).click();
+  await expect(page).toHaveURL(`${galleryOrigin}/guide`);
+  await expect(page.getByRole('heading', { name: '使用指南', exact: true })).toBeVisible();
+  const toc = page.getByRole('navigation', { name: '本页内容' });
+  for (const [name, id] of [['精确接入', 'install'], ['提交组件', 'submit'], ['查找与预览', 'discover']]) {
+    await toc.getByRole('link', { name }).click();
+    await expect(page).toHaveURL(`${galleryOrigin}/guide#${id}`);
+    await expect(page.getByRole('heading', { name, exact: true })).toBeInViewport();
+  }
+  await expect(page.getByText('pnpm add @company/charts-vue@0.0.12')).toBeVisible();
+  await expect(page.getByText('pnpm add @company/charts-react@0.0.12')).toBeVisible();
+
+  await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '首页' }).click();
+  await page.getByRole('link', { name: '进入公司组件' }).click();
+  await expect(page).toHaveURL(`${galleryOrigin}/library`);
+  await expect(page.getByRole('heading', { name: '我的资产库' })).toBeVisible();
+});
+
+test('both original homepage charts fit on desktop and stack on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto(`${galleryOrigin}/`);
+  const trend = page.getByRole('img', { name: /冰蓝色趋势曲线/ });
+  const structure = page.getByRole('img', { name: /紫蓝色立体柱/ });
+  await expect(trend).toBeInViewport({ ratio: 1 });
+  await expect(structure).toBeInViewport({ ratio: 1 });
+  const wideTrend = (await trend.boundingBox())!;
+  const wideStructure = (await structure.boundingBox())!;
+  expect(wideTrend.x + wideTrend.width).toBeLessThan(wideStructure.x);
+  expect(wideTrend.y).toBe(wideStructure.y);
+
+  await page.setViewportSize({ width: 390, height: 844 });
+  const narrowTrend = (await trend.boundingBox())!;
+  const narrowStructure = (await structure.boundingBox())!;
+  expect(narrowTrend.y + narrowTrend.height).toBeLessThan(narrowStructure.y);
+  expect(narrowTrend.x).toBe(narrowStructure.x);
+  for (const url of ['/', '/guide']) {
+    await page.setViewportSize({ width: 320, height: 760 });
+    await page.goto(`${galleryOrigin}${url}`);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  }
+});
