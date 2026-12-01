@@ -122,6 +122,9 @@ export async function requestMatchPlan(options: MatchPlanOptions): Promise<Match
     throwIfAborted(signal); // 检查点 1：发起请求前
     response = await doFetch(`${apiUrl}${MATCH_PLAN_PATH}`, {
       ...(token==='__session__' ? {credentials:'include' as const} : {}),
+      cache: 'no-store',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
       method: 'POST',
       headers: {
         'content-type': 'application/json',

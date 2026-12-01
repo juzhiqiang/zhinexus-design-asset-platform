@@ -45,6 +45,8 @@ export function TokenLoginForm({ nextPath }: { nextPath?: string }) {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         cache: 'no-store',
+        redirect: 'error',
+        referrerPolicy: 'no-referrer',
         body: JSON.stringify({
           username: username.trim(),
           password,

@@ -103,6 +103,7 @@ describe('requestMatchPlan（二期装配方案客户端）', () => {
     const [url, init] = fetchMock.mock.calls[0]!;
     expect(url).toBe(`${API_URL}${PLAN_PATH}`);
     expect(init?.method).toBe('POST');
+    expect(init).toMatchObject({ cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
     const headers = init?.headers as Record<string, string>;
     expect(headers.authorization).toBe(`Bearer ${TOKEN}`);
     expect(headers['content-type']).toBe('application/json');
