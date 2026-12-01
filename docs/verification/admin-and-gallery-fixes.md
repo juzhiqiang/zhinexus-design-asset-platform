@@ -1056,3 +1056,49 @@ Pencil MCP `Get` 实查六张画板，六页共 702 个命名节点，未命名�
 - `pnpm verify:workspace`、`pnpm verify:docs`、`pnpm verify:release` 与 `git diff --check` 通过，文档检查仅有既有非阻断提示。工具链实际为 pnpm 12.18.0、Node v24.6.0；原始架构文档 SHA-256 保持 `e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723`。
 - 本轮按独立卡片交互修复升级平台至 `0.2.27`、画廊至 `0.1.11`，版本与 CHANGELOG 独立提交；不合并、不推送。Modern Web Guidance 检索并完整读取 `card`，应用“use a native link for navigation”与“keep links and buttons for independent actions as separate native controls”，扩展主链接点击范围且不提升整块内容容器。
 - 独立只读审查未发现 Critical／Important／Minor 缺陷，核对覆盖层、缩略图重试层叠、框架目标、焦点描边与测试断言；审查方未独立运行浏览器。文字拖选命中变化作为整卡链接的交互取舍保留，不额外加入复制功能。
+
+### 2026-12-01 中风险问题加固
+
+日期：2026-12-01（Asia/Shanghai）。本记录为新增独立记录，不改写上方历史验收。
+
+基线 `main` `71c1d40f`（根 0.2.28），分支 `fix/medium-risk-hardening`，在独立 worktree `D:/project/zhinexus-fix-medium-risk` 实施，主工作区 tracked 文件未修改。分支 6 个修复提交：
+
+- `716ae1ab`：新增 `tests/gallery/tsconfig.json` 继承画廊配置，根 `tsconfig.json` 排除 `tests/gallery`，根 `typecheck` 追加该配置，修复 `home-design`／`subpages-design` 测试的 TS2835。
+- `d9d77d1a`：`sync-contracts.mjs` 缺少契约源文件即非零退出，并删除目标目录中不在清单内的旧副本。
+- `f321f4f9`：后台上传、检索、匹配方案、组件精确查询、作业重试与密码登录请求统一设置 `cache: 'no-store'`、`redirect: 'error'`、`referrerPolicy: 'no-referrer'`。
+- `6f90c8e5`：`ReleaseTags` 写 registry `latest` 前在持锁会话上复核 `release_tags.generation`，已被新版本取代或会话丢失时不写旧版本。
+- `cf38788e`：移除 `server.ts` 内置开发管理员默认密码；未设置 `PLATFORM_DEV_ADMIN_PASSWORD` 时不启用开发管理员登录并告警。
+- `f83b07ee`：`verify:workspace` 扫描各成员源码（含 `import type`），相对路径进入其他成员、导入未声明的 `@company/*` 包、契约包使用 `document`／`window` 等浏览器专属全局时失败；`rules/architecture.md` 同步说明。
+
+没有共享契约、Schema、工作区成员或发布协议变化。原架构 SHA-256 保持 `e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723`。
+
+#### `t17-matrix/browser.test.ts` 失败归因
+
+| 位置 | 命令 | 结果 |
+| --- | --- | --- |
+| `main` `71c1d40f` | `pnpm exec vitest run tests/acceptance/t17-matrix/browser.test.ts` | 22 项：8 通过、14 失败，均为 `browserType.launch: Executable doesn't exist at .tools\playwright\chromium_headless_shell-1254\...` |
+| 分支 `f83b07ee` | 同上 | 同 14 项失败，报 `T17 固定 Playwright Chromium 浏览器目录不可用`（worktree 的 `.tools/playwright` 是指向主仓库的目录链接，被 `lstat` 符号链接检查拒绝） |
+| `main` 与分支 | 设置 `PLAYWRIGHT_BROWSERS_PATH`、`T17_MATRIX_PLAYWRIGHT_BROWSERS_PATH` 为 `%LOCALAPPDATA%\ms-playwright` 后重跑 | 两侧均 22/22 通过 |
+
+结论：主仓库 `.tools/playwright` 为空目录，未安装 Playwright 1.65.0 对应的 `chromium_headless_shell-1254`，属既有本机环境问题；分支未修改 `tests/acceptance/t17-matrix/`，不是本轮改动引入。
+
+#### 工程验证
+
+Windows，全局 pnpm 12.18.0；系统 Node v24.6.0 无法安装当前依赖，命令在 worktree 内以仓库已有 Node v26.13.0 执行。测试前设置上述两个浏览器路径变量，并把 `C:\Windows\System32` 放在 `PATH` 前部使用 Windows 自带 `tar`。日志保留在 worktree 忽略目录 `test-results/medium-risk/`。
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm verify:workspace` | 通过：11 成员、无环、服务依赖图安全 |
+| `pnpm verify:docs` | 通过，仅既有非阻断提示 |
+| `pnpm verify:release` | 通过：根 0.2.28 与 CHANGELOG 首节一致（升版前） |
+| `pnpm build` | 退出 0：11 项成功、8 项缓存 |
+| `pnpm exec turbo run build typecheck --force` | 退出 0：22 项成功、0 缓存 |
+| `pnpm typecheck` | 退出 0，含根、`tests/admin`、`tests/gallery` 三个 tsc 配置 |
+| `pnpm test` 首轮 | 退出 1：`test:t10` 168 项中 2 项失败，Git 自带 GNU `tar` 把 `C:\...` 解析为远程主机（`Cannot connect to C: resolve failed`），与改动无关 |
+| `pnpm test`（改用 Windows `tar` 后） | 退出 0：`test:t10` 168 项 161 通过、7 既有跳过、0 失败；根 `vitest run` 205 文件、2910 项中 2908 通过、2 跳过 |
+
+#### 验收边界
+
+- 未运行 `test:browser`（主仓库 5173–5177 端口被用户开发服务占用，未关闭用户进程）、`test:platform` 与真实三存储发布；`ReleaseTags` fencing 只有单元测试覆盖，未在真实 PostgreSQL／Verdaccio 并发下复现。
+- 后台请求选项只由客户端单元测试断言，未经真实内网代理 302 验证。
+- 未重新打包或安装 juz 分发包，未执行 push、tag 或注册表发布。
