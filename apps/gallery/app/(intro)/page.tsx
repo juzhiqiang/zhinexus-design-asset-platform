@@ -24,6 +24,7 @@ export default function PublicIntroPage() {
       <main className="home-intro">
         <HomeReveals />
         <div className="home-stage">
+          <span className="home-ambient" data-home-scene aria-hidden="true" />
           <div className="home-shell">
             <section className="home-lead" data-home-reveal data-home-scene aria-labelledby="home-title">
               <div className="home-lead-copy">

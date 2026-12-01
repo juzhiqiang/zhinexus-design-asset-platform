@@ -3,6 +3,34 @@
 .home-intro [data-home-scene][data-home-active] { --home-motion-state: running; }
 .home-intro[data-home-paused] [data-home-scene] { --home-motion-state: paused; }
 
+.home-intro :is(.home-stage, .home-framework) { position: relative; isolation: isolate; }
+.home-ambient {
+  position: absolute;
+  inset: 0 0 auto;
+  block-size: min(100%, 900px);
+  overflow: clip;
+  z-index: -1;
+  pointer-events: none;
+}
+.home-ambient::before {
+  content: "";
+  position: absolute;
+  inset: -110px -6% auto auto;
+  inline-size: min(110%, 1000px);
+  block-size: 640px;
+  background: radial-gradient(ellipse at 64% 44%, #7082bc, transparent 62%),
+              radial-gradient(ellipse at 24% 66%, #354a7a, transparent 60%);
+  mask-image: radial-gradient(ellipse closest-side, #000 20%, transparent);
+  opacity: .14;
+}
+.home-ambient-quiet { opacity: .55; }
+.home-ambient-quiet::before { inset: 50px auto auto -10%; }
+@media (max-width: 760px) {
+  .home-ambient { opacity: .6; }
+  .home-ambient-quiet { opacity: .35; }
+  .home-ambient::before { block-size: 480px; }
+}
+
 .home-hero-field {
   position: absolute;
   inset: 1% 4% 0;
@@ -18,6 +46,11 @@
 .home-asset-live { transform-box: fill-box; transform-origin: center; }
 
 @media (prefers-reduced-motion: no-preference) {
+  .home-ambient::before {
+    animation: home-ambient-drift 24s ease-in-out infinite;
+    animation-play-state: var(--home-motion-state, paused);
+  }
+  .home-ambient-quiet::before { animation-duration: 28s; animation-delay: -11s; animation-direction: reverse; }
   .home-hero-field { animation: home-field-drift 10s ease-in-out infinite alternate; }
   .home-orbit-runner { animation: home-orbit-flight 10s linear -1.9s infinite; }
   .home-orbit-runner-violet { animation-duration: 13s; animation-delay: -4s; animation-direction: reverse; }
@@ -180,9 +213,13 @@
 }
 
 @media (forced-colors: active) {
-  .home-hero-field, .home-orbit-lanes { display: none; }
+  .home-ambient, .home-hero-field, .home-orbit-lanes { display: none; }
 }
 
+@keyframes home-ambient-drift {
+  0%, 100% { transform: translate(0) scale(1); opacity: .14; }
+  50% { transform: translate(-4%, 5%) scale(1.04); opacity: .2; }
+}
 @keyframes home-field-drift { to { transform: translate(2%, -3%) scale(1.09); opacity: 1; } }
 @keyframes home-orbit-flight {
   from { transform: rotate(0deg); opacity: .94; }

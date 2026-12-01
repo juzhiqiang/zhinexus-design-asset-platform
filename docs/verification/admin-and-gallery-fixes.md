@@ -1030,3 +1030,16 @@ Pencil MCP `Get` 实查六张画板，六页共 702 个命名节点，未命名�
 - 根 `pnpm typecheck`：已执行，新增测试的空值类型错误修正后再次执行，现只剩基线 `tests/gallery/home-design.test.ts` 和 `subpages-design.test.ts` 的 NodeNext 无扩展名导入（TS2835）及连带 TS7031；根检查未通过，不计为通过。未运行全量服务测试、真实 OIDC、其他浏览器、真实手机或线上部署。
 - `pnpm verify:workspace`、`pnpm verify:docs`、`pnpm verify:release` 与 `git diff --check` 已执行；文档检查仅报告既有历史链接提示。原始架构文档 SHA-256 保持 `e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723`。
 - 独立只读审查未发现 Critical／Important／Minor 问题；原生滚动时间线按滚动进度运行，减少动态时禁用；恢复正常偏好不重播入场。审查方未独立运行浏览器或检查截图，上述运行证据均来自主代理实测。
+
+### 2026-12-01 首页轻量背景动效
+
+基线 `f03a5594`，分支 `feat/home-motion-choreography`。用户确认内容动画已满足要求，本轮只在首屏与双框架章节背后补充低对比光晕。两处装饰分别采用 24／28s 周期、14%–20% 透明度和小幅 transform；第二处透明度另乘 0.55，手机分别乘 0.6／0.35。绘制盒限制在 900px 高以内，渐变遮罩柔化边缘，使用负层级与独立 stacking context 保持在内容后方，不参与布局或点击。复用已有 HomeReveals 的离屏、后台与减少动态处理，不新增 JavaScript 控制器、依赖或此前移除的暂停控件。
+
+- RED：`pnpm exec playwright test --config <系统临时配置> --grep "homepage background"` 连接本机 dev，因 `.home-ambient` 数量为 0 而按预期失败。GREEN：同一用例通过，直接读取伪元素计算样式与真实 CSSAnimation 时间；验证动画持续推进，起点／中点变化及周期闭合，离屏后时间冻结，模拟后台暂停／恢复，减少动态静止，强制色彩隐藏和 390／320px 无溢出。
+- `pnpm --filter @company/gallery typecheck`：通过。`pnpm exec vitest run tests/gallery`：8 文件、62 项通过。
+- 关闭开发服务并确认 5173–5177 无监听后，设置 `NEXT_PUBLIC_SITE_URL=http://127.0.0.1:5173` 执行 `pnpm build`：11 项成功，其中 8 项缓存；画廊、后台与 CLI 实际重建，首页仍静态预渲染。
+- 生产回归首次因测试进程未继承构建时的 `NEXT_PUBLIC_SITE_URL` 而在 sitemap 断言失败；保持同一环境值重跑，未修改或放宽断言。该轮另有既有 `homepage plays decorative entrances once` 用例在减少动态切换后留下 revealed 属性的间歇失败，未定位稳定触发条件；该用例独立连续运行 5 次均通过，没有据此修改内容动画或控制器。最终用相同环境运行 `pnpm test:browser home-motion.spec.ts gallery-rendering.spec.ts gallery-subpages.spec.ts --trace retain-on-failure`：22 项通过（13.0s）。此记录保留间歇失败事实，不声称已修复该潜在问题。
+- 主代理使用本机 Chromium 查看桌面首屏光晕峰值、双框架章节及 390／320px 手机画面，补上渐变遮罩消除矩形边缘；手机 scrollWidth 分别为 390／320。截图留在忽略目录 `test-results/home-ambient`，没有提交临时图片。独立只读审查未发现明确缺陷；审查方未取得稳定服务窗口，未独立完成浏览器验收。
+- `pnpm typecheck`：实际执行失败，仅剩既有 `tests/gallery/home-design.test.ts`／`subpages-design.test.ts` 无扩展名导入的 TS2835 及连带 TS7031；本轮新用例未新增根类型错误。未执行全量服务测试、真实 OIDC、其他浏览器、真实手机或线上部署；后台检查仍使用模拟 visibility 事件。
+- `pnpm verify:workspace`、`pnpm verify:docs`、`pnpm verify:release` 与 `git diff --check` 通过，文档检查只有既有非阻断提示。原始架构文档 SHA-256 保持 `e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723`。
+- 本轮属于平台 `0.2.26`／画廊 `0.1.10` 同一未发布首页细化周期，按规则合并升版，只补当前版本 CHANGELOG；不重复递增版本、不推送。Modern Web Guidance 检索并完整读取 `motion`，应用“Prefer to animate `opacity` and `transform`”及 no-preference 中启用动效的规则。

@@ -242,3 +242,12 @@ ZHINEXUS     首页   组件画廊   使用指南                 登录 / 账�
 - [x] GREEN：更新 `_home` 动效控制器、局部 CSS 与 SVG 装饰层，循环与一次入场分别控制；手机保留较小位移。
 - [x] 验证：`pnpm build`、`pnpm --filter @company/gallery typecheck`、`pnpm exec vitest run tests/gallery`、`pnpm test:browser home-motion.spec.ts gallery-rendering.spec.ts gallery-subpages.spec.ts`（21 项）、`pnpm verify:workspace`、`pnpm verify:docs`、`pnpm verify:release`；检查桌面／手机真实截图与多帧。根类型检查的基线失败单独记录。
 - [x] 收口：独立代码审查未发现待修复问题，更新 README、当前设计及独立验证记录；中文功能提交和独立 PATCH 升版提交，不合并、不推送。
+
+## 22. 2026-12-01 首页轻量背景动效
+
+基线 `f03a5594`。用户确认内容动画已满足要求，仅在首屏与双框架章节背后补充低对比光晕，沿用午夜蓝与石墨黑。两处背景各自限定绘制范围，以 24–28s 周期小幅移动及呼吸；复用现有可见性、后台暂停与减少动态偏好，不增加动画库或恢复此前移除的暂停控件。既有内容、图表动画、导航和业务契约保持不变。
+
+- [x] RED：新增真实浏览器用例，旧页面因缺少背景层失败；验证持续变化、低透明度、慢周期、层叠与点击穿透、离屏和后台暂停、减少动态、手机无溢出和强制色彩。
+- [x] GREEN：用两个有界装饰层与 CSS transform / opacity 实现，手机减弱，不新增 JavaScript 控制器。
+- [x] 验证：画廊类型检查、62 项单测、生产构建、22 项首页与导航浏览器回归通过；检查桌面／手机实际画面。根类型检查基线错误及一次既有偏好切换用例的间歇失败另行记录。
+- [x] 收口：同步当前说明、同一未发布周期日志，追加验证记录，独立审查未发现明确缺陷；中文提交，不推送。

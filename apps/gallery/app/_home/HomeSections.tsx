@@ -26,6 +26,7 @@ export function HomeSections() {
   return (
     <div className="home-shell home-details">
       <section className="home-framework" aria-labelledby="framework-title">
+        <span className="home-ambient home-ambient-quiet" data-home-scene aria-hidden="true" />
         <div className="home-chapter" data-home-reveal>
           <span className="home-chapter-index" aria-hidden="true">01 / NATIVE BY DESIGN</span>
           <div className="home-chapter-head"><h2 id="framework-title">一种资产，两套原生实现</h2><p>不用改变熟悉的开发方式。<br />Vue 与 React 共享 ECharts 6 核心，<br />各自实现、发布和验证。</p></div>
