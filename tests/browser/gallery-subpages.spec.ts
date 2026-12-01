@@ -4,6 +4,48 @@ import { catalogFixture, compatibilityFixture, officialFixture, releaseFixture }
 const origin = process.env.GALLERY_TEST_ORIGIN ?? 'http://127.0.0.1:5173';
 const ipBootstrap = `https://127.0.0.1:5443/bootstrap?grant=${'b'.repeat(43)}`;
 
+for (const width of [1440, 768, 560, 390, 320]) {
+  test(`shared header keeps its geometry across client navigation and history at ${width}px`, async ({ page }) => {
+    await page.route('**/v1/auth/oidc/session', (route) =>
+      route.fulfill({ status: 401, json: { code: 'UNAUTHENTICATED' } }),
+    );
+    await page.setViewportSize({ width, height: 900 });
+    await page.goto(`${origin}/`);
+
+    const geometry = () => page.getByRole('banner').evaluate((header) =>
+      [header, header.querySelector('svg')!, ...header.querySelectorAll('a')].map((element) => {
+        const { x, y, width, height } = element.getBoundingClientRect();
+        const { fontSize, fontWeight, lineHeight } = getComputedStyle(element);
+        return { x, y, width, height, fontSize, fontWeight, lineHeight };
+      }),
+    );
+    const initial = await geometry();
+
+    for (const [label, path, current] of [
+      ['组件画廊', '/components', '组件画廊'],
+      ['使用指南', '/guide', '使用指南'],
+      ['登录', '/library', '组件画廊'],
+      ['组件画廊', '/components', '组件画廊'],
+      ['首页', '/', '首页'],
+    ]) {
+      await page.getByRole('banner').getByRole('link', { name: label, exact: true }).click();
+      await expect(page).toHaveURL(`${origin}${path}`);
+      await expect(page.getByRole('banner')).toHaveCount(1);
+      await expect(page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: current, exact: true }))
+        .toHaveAttribute('aria-current', 'page');
+      expect(await geometry(), `header changed on ${path} at ${width}px`).toEqual(initial);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    }
+
+    await page.goBack();
+    await expect(page).toHaveURL(`${origin}/components`);
+    expect(await geometry()).toEqual(initial);
+    await page.goForward();
+    await expect(page).toHaveURL(`${origin}/`);
+    expect(await geometry()).toEqual(initial);
+  });
+}
+
 test.describe('Gallery subpages graphite redesign', () => {
   test('header, scope tabs, unauthenticated company gate, and 404 match graphite design with zero overflow', async ({ page }) => {
     await page.route('**/v1/auth/oidc/session', (route) =>

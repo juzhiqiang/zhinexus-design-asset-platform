@@ -16,14 +16,7 @@
 .home-page a:focus-visible { outline-offset: 4px; }
 
 .home-shell { max-inline-size: 1440px; margin-inline: auto; padding-inline: var(--story-gutter); }
-.home-header, .home-footer { border-block-end: 1px solid #252a2d; background: #101315; }
-.home-nav { min-block-size: 80px; display: flex; align-items: center; gap: 48px; }
-.home-nav a { text-decoration: none; }
-.home-brand { display: inline-flex; align-items: center; gap: 10px; color: #f2f4f3; font: 650 24px/1 var(--gallery-font-display); letter-spacing: -.04em; }
-.home-nav nav { display: flex; flex-wrap: wrap; gap: 10px 26px; }
-.home-nav nav a { color: #abb4c3; font-weight: 550; }
-.home-nav nav a:hover, .home-nav [aria-current="page"] { color: #9aebd7; }
-.home-signin { margin-inline-start: auto; padding: 8px 18px; color: #f2f4f3; border: 1px solid #3a4144; border-radius: 8px; font-size: 14px; }
+.home-footer { background: #101315; }
 .home-stage {
   background: radial-gradient(ellipse 58% 55% at 83% 28%, #172657 0%, #0d172d 64%, transparent 100%),
               linear-gradient(180deg, #0b101c 0%, #0d1220 65%, #0c0e10 100%);
@@ -115,20 +108,12 @@
   .home-hero-ring { inline-size: min(68%, 290px); }
 }
 @media (max-width: 760px) {
-  .home-nav { gap: 12px 24px; padding-block: 14px; }
   .home-charts { grid-template-columns: minmax(0, 1fr); }
   .home-trend-value { inset-block-start: 16%; }
   .home-lead-actions { margin-block-start: 14px; }
 }
-@media (max-width: 560px) {
-  .home-nav { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px; }
-  .home-brand { grid-column: 1 / -1; }
-  .home-nav nav { gap: 8px 16px; font-size: 14px; }
-  .home-signin { padding: 6px 12px; }
-}
 @media (forced-colors: active) {
   .home-art, .home-primary { border-color: CanvasText; }
-  .home-brand svg { forced-color-adjust: none; }
   .home-lead h1 span { color: CanvasText; background: none; animation: none; }
 }
 
@@ -141,14 +126,13 @@
 .story-rule { display: grid; align-content: start; gap: 6px; padding-inline-start: 12px; border-inline-start: 2px solid #3c5149; }
 .story-link { display: inline-flex; align-items: center; gap: 8px; min-block-size: 44px; inline-size: fit-content; color: var(--story-accent); font-weight: 600; }
 .story-link:hover { text-decoration: underline; text-underline-offset: 4px; }
-.home-signin:hover { border-color: var(--story-accent); }
 .home-primary:hover { background: #d5f9ff; color: #112132; }
 
 .guide-main { padding-block: 40px 64px; }
 .guide-intro { display: grid; gap: 10px; padding-block-end: 28px; border-block-end: 1px solid var(--story-rule); }
 .guide-intro h1 { font-size: clamp(34px, 5vw, 48px); font-weight: 700; line-height: 1.24; letter-spacing: -.02em; }
 .guide-layout { display: grid; grid-template-columns: 208px minmax(0, 1fr); gap: 48px; margin-block-start: 36px; align-items: start; }
-.guide-toc { position: sticky; inset-block-start: 24px; border-inline-end: 1px solid var(--story-rule); padding: 6px 20px 8px 0; }
+.guide-toc { position: sticky; inset-block-start: calc(var(--gallery-nav-height) + 24px); border-inline-end: 1px solid var(--story-rule); padding: 6px 20px 8px 0; }
 .guide-toc p { font-size: 14px; font-weight: 600; margin-block-end: 8px; }
 .guide-toc ol { display: grid; gap: 8px; padding: 0; list-style: none; }
 .guide-toc a { display: flex; align-items: center; min-block-size: 44px; padding-inline: 10px; gap: 12px; border-radius: 8px; color: inherit; }
@@ -159,7 +143,7 @@
 .guide-main:has(#submit:target) a[href="#submit"] { background: #1e2926; color: var(--story-accent); }
 .guide-toc a span, .guide-section h2 span { color: var(--story-accent); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .guide-article { gap: 32px; }
-.guide-section { display: grid; gap: 16px; padding-block-end: 28px; border-block-end: 1px solid var(--story-rule); scroll-margin-block-start: 24px; }
+.guide-section { display: grid; gap: 16px; padding-block-end: 28px; border-block-end: 1px solid var(--story-rule); scroll-margin-block-start: calc(var(--gallery-nav-height) + 48px); }
 .guide-section h2 { display: flex; align-items: center; gap: 12px; }
 .guide-code { display: grid; align-content: start; gap: 10px; min-inline-size: 0; padding: 16px; border-radius: 12px; background: var(--story-surface); border: 1px solid var(--story-rule); }
 .guide-code pre { overflow-wrap: anywhere; white-space: pre-wrap; margin: 0; font: 14px/1.5 var(--gallery-font-mono); }

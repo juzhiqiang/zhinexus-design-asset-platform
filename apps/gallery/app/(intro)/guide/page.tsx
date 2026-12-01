@@ -20,7 +20,7 @@ const examples = [
 
 export default function GuidePage() {
   return (
-    <IntroFrame current="/guide">
+    <IntroFrame>
       <main>
         <div className="home-shell guide-main">
           <div className="guide-intro">

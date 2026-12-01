@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { ZhinexusMark } from '../_home/icons';
+import styles from './SiteHeader.module.css';
 
 const navItems = [
   { href: '/', label: '首页' },
@@ -11,7 +12,7 @@ const navItems = [
 ] as const;
 
 /**
- * 画廊子页面共用的石墨灰顶部导航，与首页 `IntroFrame` 保持同一三入口结构：
+ * 全站共用的石墨灰顶部导航：
  * 首页 / 组件画廊（覆盖公开目录与公司组件）/ 使用指南 + 右侧登录入口。
  */
 export function SiteHeader() {
@@ -29,14 +30,14 @@ export function SiteHeader() {
   };
 
   return (
-    <header className="site-header">
-      <div className="site-nav">
-        <Link href="/" className="site-logo">
+    <header className={styles.header}>
+      <div className={styles.nav}>
+        <Link href="/" className={styles.logo}>
           <ZhinexusMark size={26} />
-          <span className="site-wordmark">Zhinexus</span>
+          <span className={styles.wordmark}>Zhinexus</span>
         </Link>
 
-        <nav className="nav-links" aria-label="主导航">
+        <nav className={styles.links} aria-label="主导航">
           {navItems.map(({ href, label }) => (
             <Link
               key={href}
@@ -48,7 +49,7 @@ export function SiteHeader() {
           ))}
         </nav>
 
-        <Link href="/library" className="site-signin" prefetch={false}>
+        <Link href="/library" className={styles.signin} prefetch={false}>
           登录
         </Link>
       </div>

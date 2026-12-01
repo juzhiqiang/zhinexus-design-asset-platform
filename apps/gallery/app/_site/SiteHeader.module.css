@@ -1,0 +1,148 @@
+.header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 40;
+  background: rgba(16, 19, 21, 0.88);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  border-block-end: 1px solid var(--gallery-border-subtle);
+  font: 16px/1.6 var(--gallery-font-body);
+}
+
+.nav {
+  max-inline-size: var(--gallery-container);
+  margin-inline: auto;
+  padding-inline: var(--gallery-gutter);
+  min-block-size: var(--gallery-nav-height);
+  display: flex;
+  align-items: center;
+  gap: 48px;
+}
+
+.logo {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--gallery-text-primary);
+  flex: none;
+}
+
+.logo:hover {
+  color: var(--gallery-text-primary);
+}
+
+.wordmark {
+  font-family: var(--gallery-font-display);
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  line-height: 1;
+}
+
+.links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 26px;
+  font-size: 16px;
+  font-weight: 550;
+}
+
+.links a {
+  color: #abb4c3;
+  white-space: nowrap;
+  padding-block: 6px;
+}
+
+.links a:hover,
+.links a[aria-current="page"] {
+  color: var(--gallery-accent);
+}
+
+.signin {
+  margin-inline-start: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 40px;
+  padding: 8px 18px;
+  color: var(--gallery-text-primary);
+  background: var(--gallery-surface);
+  border: 1px solid var(--gallery-border-strong);
+  border-radius: var(--gallery-radius-xs);
+  font-size: 14px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.signin:hover {
+  color: var(--gallery-text-primary);
+  border-color: var(--gallery-accent);
+  background: var(--gallery-surface-hover);
+}
+
+@supports not (backdrop-filter: blur(1px)) {
+  .header {
+    background: var(--gallery-chrome);
+  }
+}
+
+@media (max-width: 760px) {
+  .nav {
+    gap: 12px 24px;
+    padding-block: 14px;
+  }
+}
+
+@media (max-width: 560px) {
+  .nav {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+
+  .logo {
+    grid-column: 1 / -1;
+  }
+
+  .links {
+    gap: 8px 16px;
+    font-size: 14px;
+  }
+
+  .signin {
+    min-block-size: 36px;
+    padding: 6px 12px;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .header {
+    background: var(--gallery-chrome);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .header {
+    background: Canvas;
+    color: CanvasText;
+    border-color: CanvasText;
+    backdrop-filter: none;
+  }
+
+  .signin {
+    border: 1px solid ButtonText;
+  }
+
+  .logo svg {
+    forced-color-adjust: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .header a {
+    transition-duration: 0.001ms;
+  }
+}

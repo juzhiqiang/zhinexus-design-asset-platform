@@ -998,3 +998,21 @@ Pencil MCP `Get` 实查六张画板，六页共 702 个命名节点，未命名�
 - `pnpm --filter @company/gallery typecheck`：通过；`pnpm exec vitest run tests/gallery`：8 个文件、62 项通过；`pnpm test:browser gallery-rendering.spec.ts`：10 项通过。浏览器回归覆盖入口跳转、旧后台路径 404、sitemap、双框架 tab 鼠标/键盘切换、钛环与光路实际运动、目录展开和流程入场、减少动态效果、320px 宽度以及手机逐节点装饰。
 - 本机 Chromium 实测 320、390、768、1024、1440 像素宽度；确认页面无横向溢出、无 pageerror，禁用脚本仍可读，`prefers-reduced-motion: reduce` 下动效静止。抽样比较动效帧确认核心位移和右侧光信号实际变化，不依赖只添加 class。视觉产物保存在 `C:/Users/10208/.codex/visualizations/2026/11/30/01a22ca1-0ca2-79b2-8e10-f216782ec16d`，已查看桌面、手机和产品展区截图。
 - `pnpm verify:docs`、`pnpm verify:release`、`pnpm verify:workspace` 与 `git diff --check` 收口通过；原始架构文档 SHA-256 仍为 `e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723`。本轮未执行真实 OIDC、生产部署或服务端组件构建；未修改契约、依赖和已发布版本，属于平台 `0.2.24` / 画廊 `0.1.8` 同一未发布设计周期。
+
+
+### 2026-12-01 SiteHeader 切换路由尺寸修复
+
+基线 37d8dd29，分支 fix/site-header-layout-stability。修复前实测：1440px 下首页 Logo 为 28px，目录为 26px，导航链接高度约 25.59px / 37.59px；390px 下顶栏高度为 102.390625px / 100.453125px，左右留白分别为 24px / 21.671875px。根因是 IntroFrame 与 SiteHeader 各自维护不同的导航结构和样式；未发现页面 CSS 覆盖 SiteHeader 的证据。
+
+本次使首页、指南、公开目录和公司组件共用 SiteHeader，将其样式、响应式与系统偏好兜底移至 SiteHeader.module.css，显式固定导航字体继承口径，并删除原两套全局导航样式。首页／指南同步采用已有吸顶导航；指南目录与章节锚点预留相应空间。
+
+- RED：新增 tests/browser/gallery-subpages.spec.ts 的 shared header 用例后，使用系统临时目录中的 Playwright 配置连接既有 5173 开发服务，执行 pnpm exec playwright test --config <系统临时配置> --grep "shared header.*390px"，在首页切至 /components 时按预期因几何差异失败。该临时配置不属于产品或新增脚本入口。
+- GREEN：同一回归在 1440、768、560、390、320px 均通过；覆盖首页 → 目录 → 指南 → 公司组件 → 目录 → 首页及历史前进／后退，逐项比较顶栏、Logo、所有链接的实际坐标、尺寸与字体，并验证当前页高亮及无横向溢出。
+- pnpm build：11 个任务通过；画廊、管理端及 CLI 实际重新构建，其余 8 项命中既有本地缓存，未将缓存结果作为本次顶栏的行为证据。
+- pnpm --filter @company/gallery typecheck：独立执行通过。pnpm exec vitest run tests/gallery：8 个文件、62 项通过。
+- pnpm test:browser gallery-subpages.spec.ts gallery-rendering.spec.ts：正式构建后释放 5173–5177 端口，17 项通过，包括五种宽度的顶栏回归及既有首页、指南、目录和公司详情回归。独立只读代码审查未发现可操作问题。
+- 本机生产页面补充检查：1440、390、320px 指南锚点标题顶部约 128px，高于导航底部的 81px / 100.45px；无横向溢出或 pageerror。禁用 JavaScript 后导航可见。已查看桌面首页与 320px 指南实际截图，临时截图存于被忽略的 test-results/site-header-visual。
+- 根 pnpm typecheck：失败。基线已有 tests/gallery/home-design.test.ts 和 subpages-design.test.ts 的无扩展名相对导入触发 TS2835，并导致 sitemap 回调的 TS7031；由 git show HEAD:<路径> 确认这些导入在本轮之前已经存在。本次未修改这些测试或扩展其配置；根类型检查不能声称通过。未运行根 pnpm test 全量服务测试，也未验证真实 OIDC、其他浏览器或线上部署。
+- 原始架构文档 SHA-256 仍为 e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723，未修改契约、依赖或已有发布产物。
+
+收口补充：pnpm verify:workspace、pnpm verify:docs、pnpm verify:release 与 git diff --check 均通过；文档检查仅报告既有历史链接提示。

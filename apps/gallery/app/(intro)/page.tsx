@@ -20,7 +20,7 @@ function ChartAxis({ labels }: { labels: string[] }) {
 
 export default function PublicIntroPage() {
   return (
-    <IntroFrame current="/">
+    <IntroFrame>
       <main className="home-intro">
         <HomeReveals />
         <div className="home-stage">
