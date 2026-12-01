@@ -159,12 +159,21 @@ describe('T04: prepare release bundle and end-to-end frozen materials verificati
         }
 
         // 3. 验证完整报告清单
+        const cliVersion = JSON.parse(
+          fs.readFileSync(path.join(repoRoot, 'packages', 'component-cli', 'package.json'), 'utf8'),
+        ).version;
         expect(result.manifest.reports.length).toBe(14);
         for (const repRef of result.manifest.reports) {
           const repDiskPath = path.join(bundleDir, repRef.path);
           expect(fs.existsSync(repDiskPath)).toBe(true);
           const repJson = JSON.parse(fs.readFileSync(repDiskPath, 'utf8'));
           expect(repJson.baselineResult).toBe('NEW');
+          expect(repJson.toolVersion).toBe(cliVersion);
+          // 兼容记录必须与报告实测环境一致，而不是写死的基线版本
+          const variant = result.manifest.variants.find((v) => v.variantId === repJson.variantId)!;
+          const compat = variant.compatibility.find((c) => c.reportId === repJson.id)!;
+          expect(compat.frameworkVersion).toBe(repJson.environment.frameworkVersion);
+          expect(compat.echartsVersion).toBe(repJson.environment.echartsVersion);
         }
 
         // 4. 验证完整文件清单 files

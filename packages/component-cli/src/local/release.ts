@@ -7,6 +7,7 @@ import { manifestDigest } from '../contracts/digests.js';
 import type { ReleaseManifestV1 } from '../contracts/release-manifest.js';
 import { validateApiMessage, type ApiMessages } from '../contracts/api.js';
 import { UPLOAD_LIMITS } from '../contracts/index.js';
+import { validateReleaseBundle } from '../contracts/bundle.js';
 import { loadReleaseBundle } from './manifest.js';
 import { platformAuthorization,platformFetch,resolvePlatformApiUrl,resolvePlatformToken } from './credentials.js';
 
@@ -159,6 +160,17 @@ export async function executeReleaseCommand(
   }
 
   const { manifest, filesMap } = await loadReleaseBundle(bundleDir);
+  // 上传前按冻结清单复核实际字节与 SHA-256；本地会话等清单外文件不上传，也不参与校验。
+  const listed = new Map<string, Uint8Array>();
+  for (const file of Array.isArray(manifest.files) ? manifest.files : []) {
+    const bytes = filesMap.get(file.path);
+    if (bytes) listed.set(file.path, bytes);
+  }
+  const verified = await validateReleaseBundle(manifest, listed);
+  if (!verified.ok) {
+    const detail = verified.issues.slice(0, 5).map(issue => `${issue.code} ${issue.path}`).join('; ');
+    throw new Error(`BUNDLE_INVALID: 发布材料与冻结清单不一致，已停止上传，请重新执行 prepare-release (${detail})`);
+  }
   const currentDigest = await manifestDigest(manifest);
 
   // 检测本地会话以实现断点恢复

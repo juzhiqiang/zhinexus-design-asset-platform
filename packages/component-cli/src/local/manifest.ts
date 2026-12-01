@@ -17,6 +17,8 @@ import {
 } from './freeze.js';
 import { captureExample, type CaptureResult } from './capture.js';
 import { buildCheckReport } from './report.js';
+import { readConsumerVersions, type ConsumerVersions } from './consumer-versions.js';
+import { readCliToolVersion } from '../integration/report.js';
 import { buildComponentApi } from './component-api.js';
 import { validateComponentApi } from '../contracts/component-api.js';
 import { validateReleaseBundle } from '../contracts/bundle.js';
@@ -319,6 +321,7 @@ export async function prepareReleaseBundle(
   const variantReports: Record<string, CheckReportV1> = {};
   const variantPreviewMap = new Map<string, ArtifactRef[]>();
   const extraArtifacts: ArtifactRef[] = [];
+  const consumerVersions: Partial<Record<Framework, ConsumerVersions>> = {};
 
   for (const framework of frameworks) {
     let viteServer: ViteDevServer | null = null;
@@ -382,6 +385,8 @@ export async function prepareReleaseBundle(
       // 消费者装到的字节将与报告声称的 packageSha256 不同——必须在此失败关闭，
       // 严禁重新打包后继续，也不能让这种错绑流入末尾自检。
       await verifyStagingArtifacts(frozenCore, frozenFramework, framework, 'AFTER_INSTALL');
+      const versions = readConsumerVersions(consumerDir, framework);
+      consumerVersions[framework] = versions;
 
       // 构建干净消费者真实静态预览产物
       const buildResult = child_process.spawnSync(
@@ -477,8 +482,8 @@ export async function prepareReleaseBundle(
           outputDir: screenshotsDir,
           baseDir: bundleDir,
           framework,
-          frameworkVersion: framework === 'vue' ? '3.5.45' : '19.3.1',
-          echartsVersion: '6.1.0',
+          frameworkVersion: versions.frameworkVersion,
+          echartsVersion: versions.echartsVersion,
           exampleId,
           variantId,
           packageSha256: frozenFramework.sha256,
@@ -502,7 +507,7 @@ export async function prepareReleaseBundle(
 
         const report = buildCheckReport({
           id: reportId,
-          toolVersion: '0.0.1',
+          toolVersion: readCliToolVersion(),
           variantId,
           packageSha256: frozenFramework.sha256,
           exampleId,
@@ -600,12 +605,13 @@ export async function prepareReleaseBundle(
       const screenshots = variantScreenshots[variantId] ?? [];
       const report = variantReports[variantId]!;
 
+      const installedVersions = consumerVersions[framework]!;
       const compatibility: CompatibilityRecord[] = [
         {
           framework,
-          frameworkVersion: framework === 'vue' ? '3.5.45' : '19.3.1',
-          ...(framework === 'react' ? { reactDomVersion: '19.3.1' } : {}),
-          echartsVersion: '6.1.0',
+          frameworkVersion: installedVersions.frameworkVersion,
+          ...(installedVersions.reactDomVersion ? { reactDomVersion: installedVersions.reactDomVersion } : {}),
+          echartsVersion: installedVersions.echartsVersion,
           status: 'passed',
           reportId: report.id,
           verifiedAt: report.createdAt,

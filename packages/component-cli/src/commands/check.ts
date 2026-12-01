@@ -9,6 +9,8 @@ import { resolvePnpmExecutable } from '../local/pack.js';
 import { captureExample, type CaptureResult } from '../local/capture.js';
 import { compareBaseline, type CompareBaselineResult } from '../local/compare.js';
 import { buildCheckReport } from '../local/report.js';
+import { readConsumerVersions } from '../local/consumer-versions.js';
+import { readCliToolVersion } from '../integration/report.js';
 import { validateCheckReport } from '../contracts/validation.js';
 import { validateSchema, object } from '../contracts/schema.js';
 import { environmentSchema } from '../contracts/schemas.js';
@@ -215,6 +217,7 @@ export async function runCheckCommand(
       if (!fs.existsSync(installedEntry)) {
         throw new Error(`消费者安装异常: 未能在 node_modules 中找到 ${frameworkPkgName}`);
       }
+      const consumerVersions = readConsumerVersions(consumerDir, framework);
 
       // 4. 启动消费者 Vite 服务
       viteServer = await createServer({
@@ -237,8 +240,8 @@ export async function runCheckCommand(
         states: ['default'],
         outputDir: screenshotsDir,
         framework,
-        frameworkVersion: framework === 'vue' ? '3.5.45' : '19.3.1',
-        echartsVersion: '6.1.0',
+        frameworkVersion: consumerVersions.frameworkVersion,
+        echartsVersion: consumerVersions.echartsVersion,
         exampleId: 'line-default',
         variantId: `line-${framework}`,
         packageSha256: frozenFramework.sha256,
@@ -333,7 +336,7 @@ export async function runCheckCommand(
       const reportId = `rep-${framework}-${crypto.randomBytes(6).toString('hex')}`;
       const report = buildCheckReport({
         id: reportId,
-        toolVersion: '0.0.1',
+        toolVersion: readCliToolVersion(),
         variantId: `line-${framework}`,
         packageSha256: frozenFramework.sha256,
         exampleId: 'line-default',
