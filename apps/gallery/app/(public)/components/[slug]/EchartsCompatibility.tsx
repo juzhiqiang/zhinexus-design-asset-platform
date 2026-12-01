@@ -77,7 +77,7 @@ export function EchartsCompatibility({
   measured?: CompatibilityLoadState<MeasuredCompatibility>;
 }) {
   return (
-    <section className="echarts-compatibility" aria-label="ECharts 版本与实测兼容">
+    <section id="compatibility" className="echarts-compatibility" aria-label="ECharts 版本与实测兼容">
       <h3>ECharts 版本与实测兼容</h3>
       <div className="compatibility-grid">
         <OfficialDiscovery />

@@ -53,23 +53,19 @@ export function ComponentPreview({ componentId, componentName, variant, refresh,
 
   return (
     <section className="preview-section" aria-label="组件沙箱隔离预览">
-      <div className="preview-toolbar">
-        <div className="preview-badge-group">
-          <span className="live-indicator" title="预览服务状态"></span>
-          <strong>{frameworkName} 沙箱交互预览</strong>
-          <span className="shield-badge">
-            {opaque ? '沙箱安全隔离' : '独立域沙箱安全隔离'} (sandbox {sandbox})
-          </span>
-          {grant && <span className="tag tag-ready tag-grant">已授权 (Grant Active)</span>}
-        </div>
-
+      <div className="preview-head">
+        <h2 className="preview-title">组件效果</h2>
         <div className="preview-actions">
-          <span className="preview-dims">800 × 400</span>
-          <button type="button" className="preview-btn" onClick={refresh} title="重新加载预览沙箱">
+          <button type="button" className="preview-action-link" onClick={refresh} title="重新加载预览沙箱">
             刷新预览
           </button>
           {!opaque && grant && (
-            <button type="button" className="preview-btn" onClick={openInNewWindow} title="在独立窗口打开预览（第三方 Cookie 阻止时的降级方案）">
+            <button
+              type="button"
+              className="preview-action-link"
+              onClick={openInNewWindow}
+              title="在独立窗口打开预览（第三方 Cookie 阻止时的降级方案）"
+            >
               独立窗口 ↗
             </button>
           )}
@@ -95,6 +91,17 @@ export function ComponentPreview({ componentId, componentName, variant, refresh,
                 : '暂时无法打开预览，请登录后刷新重试。'}
           </p>
         )}
+      </div>
+
+      <div className="preview-caption">
+        <span className="preview-caption__left">
+          <span className="live-indicator" aria-hidden="true" />
+          <span>{frameworkName} 沙箱预览</span>
+          <span className="shield-badge">
+            {opaque ? '沙箱安全隔离' : '独立域沙箱安全隔离'} (sandbox {sandbox})
+          </span>
+        </span>
+        {grant && <span className="tag tag-ready tag-grant">已授权</span>}
       </div>
     </section>
   );

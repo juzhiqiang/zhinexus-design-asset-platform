@@ -3,6 +3,8 @@
 import { use, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { ApiMessages, PublicVariantSummary } from '@company/contracts';
+import { CopyButton } from '../../_site/CopyButton';
+import { StatusList } from '../../_site/StatusList';
 import { clearSession, companyLoginUrl, loadCompanySession, type UserSession } from '../../lib/auth';
 import { getDisplayEnhancement } from '../../lib/catalog';
 import type { MeasuredCompatibility } from '../../lib/echarts-compatibility';
@@ -200,10 +202,9 @@ export default function LibraryReleaseDetailPage({
   if (view.kind === 'loading') {
     return (
       <main>
-        <section className="empty-state" role="status" data-testid="library-detail-loading">
-          <p className="empty-state__eyebrow">VERIFYING ACCESS</p>
+        <section className="auth-gate-card" role="status" data-testid="library-detail-loading">
           <h2>正在校验授权并加载组件详情…</h2>
-          <p>内部资产详情仅在客户端校验权限后读取。</p>
+          <p>公司组件详情仅在客户端校验权限后读取。</p>
         </section>
       </main>
     );
@@ -212,12 +213,11 @@ export default function LibraryReleaseDetailPage({
   if (view.kind === 'unauthenticated') {
     return (
       <main>
-        <section className="empty-state" data-testid="library-detail-unauthenticated">
-          <p className="empty-state__eyebrow">OIDC AUTHENTICATION REQUIRED</p>
-          <h2>登录后查看已授权组件详情</h2>
+        <section className="auth-gate-card" data-testid="library-detail-unauthenticated">
+          <h2>登录后查看公司组件详情</h2>
           <p>请先使用公司账号登录以访问受保护的组件详情与隔离预览。</p>
           <div className="empty-state-actions">
-            <a href={companyLoginUrl} className="titanium-btn">
+            <a href={companyLoginUrl} className="primary-btn">
               使用公司账号登录
             </a>
           </div>
@@ -229,12 +229,11 @@ export default function LibraryReleaseDetailPage({
   if (view.kind === 'forbidden') {
     return (
       <main>
-        <section className="empty-state" role="alert" data-testid="library-detail-forbidden">
-          <p className="empty-state__eyebrow">ACCESS DENIED · 403</p>
+        <section className="auth-gate-card" role="alert" data-testid="library-detail-forbidden">
           <h2>无权访问该组件版本</h2>
-          <p>您没有此组件的读取权限，或权限已被撤销。页面数据与预览已清空。</p>
+          <p>你没有此组件的读取权限，或权限已被撤销。页面数据与预览已清空。</p>
           <div className="empty-state-actions">
-            <Link href="/library" className="ghost-btn">返回我的资产库</Link>
+            <Link href="/library" className="ghost-btn">返回公司组件</Link>
           </div>
         </section>
       </main>
@@ -244,12 +243,11 @@ export default function LibraryReleaseDetailPage({
   if (view.kind === 'not_found') {
     return (
       <main>
-        <section className="empty-state" data-testid="library-detail-not-found">
-          <p className="empty-state__eyebrow">NOT FOUND · 404</p>
+        <section className="auth-gate-card" data-testid="library-detail-not-found">
           <h2>未找到该组件版本</h2>
           <p>目标发布版本不存在、无权限或已被撤销。页面数据与预览已清空。</p>
           <div className="empty-state-actions">
-            <Link href="/library" className="ghost-btn">返回我的资产库</Link>
+            <Link href="/library" className="ghost-btn">返回公司组件</Link>
           </div>
         </section>
       </main>
@@ -259,12 +257,11 @@ export default function LibraryReleaseDetailPage({
   if (view.kind === 'error') {
     return (
       <main>
-        <section className="empty-state" role="alert">
-          <p className="empty-state__eyebrow">LOAD ERROR</p>
+        <section className="auth-gate-card" role="alert">
           <h2>加载失败</h2>
           <p>{view.message}</p>
           <div className="empty-state-actions">
-            <button type="button" className="ghost-btn" onClick={() => void loadRelease(activeReleaseId)}>
+            <button type="button" className="primary-btn" onClick={() => void loadRelease(activeReleaseId)}>
               重新加载
             </button>
           </div>
@@ -276,16 +273,24 @@ export default function LibraryReleaseDetailPage({
   const { release, reports, docsText, siblings, compatibility } = view.data;
   const display = getDisplayEnhancement(release.variant.componentId);
   const frameworkName = release.variant.framework === 'react' ? 'React 19' : 'Vue 3';
+  const frameworkShort = release.variant.framework === 'react' ? 'React' : 'Vue';
   const cleanSubpath = release.variant.exportPath.replace(/^\.\//, '');
   const importSpecifier = cleanSubpath && cleanSubpath !== '.'
     ? `${release.package.name}/${cleanSubpath}`
     : release.package.name;
+  const peerFrameworkVersion = release.variant.framework === 'vue'
+    ? release.package.peerDependencies.vue
+    : release.package.peerDependencies.react;
+  const peerEchartsVersion = release.package.peerDependencies.echarts;
+  const packageLabel = `${release.package.name}@${release.package.version}`;
 
   const variantMeta: ComponentVariantMeta = {
     variantReleaseId: release.variantReleaseId,
     variantId: release.variant.variantId,
     framework: release.variant.framework,
     frameworkName,
+    ...(peerFrameworkVersion ? { frameworkVersion: peerFrameworkVersion } : {}),
+    ...(peerEchartsVersion ? { echartsVersion: peerEchartsVersion } : {}),
     packageName: release.package.name,
     packageVersion: release.package.version,
     exportName: release.variant.exportName,
@@ -300,138 +305,229 @@ export default function LibraryReleaseDetailPage({
     events: display?.events[release.variant.framework] ?? [],
   };
 
+  const hasApi = variantMeta.props.length > 0 || variantMeta.events.length > 0;
+
   return (
     <main data-testid="library-detail">
       <div className="detail-topbar">
-        <nav className="breadcrumb" aria-label="Breadcrumb">
-          <Link href="/library">我的资产库</Link>
-          <span>/</span>
-          <span>{display?.chineseName ?? release.variant.componentId}</span>
-        </nav>
+        <Link href="/library" className="back-link">
+          <span aria-hidden="true">←</span>
+          <span>公司组件</span>
+        </Link>
 
         {session && (
           <div className="session-bar">
             <span className="tag" data-testid="library-subject">{session.subject}</span>
-            <button type="button" className="filter-btn" onClick={handleLogout}>
+            <button type="button" className="subtle-btn" onClick={handleLogout}>
               退出登录
             </button>
           </div>
         )}
       </div>
 
-      <header className="detail-header">
-        <p className="eyebrow">{display?.category ?? '内部组件资产'} · {release.variant.exportName}</p>
-        <h1>{display?.chineseName ?? release.variant.componentId} ({release.variant.exportName})</h1>
-        <p className="lead">{display?.description ?? `已授权组件实现 ${release.variant.variantId}`}</p>
-      </header>
+      <header>
+        <div className="detail-title-row">
+          <h1>{display?.chineseName ?? release.variant.componentId}</h1>
 
-      {siblings.length > 0 && (
-        <div className="framework-switch-bar" role="tablist" aria-label="组件框架实现切换">
-          {siblings.map((sibling) => (
-            <button
-              key={sibling.variantReleaseId}
-              type="button"
-              role="tab"
-              aria-selected={sibling.variantReleaseId === release.variantReleaseId}
-              className={`framework-tab ${sibling.variantReleaseId === release.variantReleaseId ? 'active' : ''}`}
-              onClick={() => setActiveReleaseId(sibling.variantReleaseId)}
-            >
-              <span>{sibling.framework === 'react' ? 'React 19' : 'Vue 3'} 实现</span>
-              <span className={`tag ${sibling.framework === 'vue' ? 'tag-framework-vue' : 'tag-framework-react'}`}>
-                v{sibling.packageVersion}
-              </span>
-            </button>
-          ))}
-        </div>
-      )}
-
-      <section className="status-grid" aria-label="资产就绪与合规状态">
-        <div className="status-card">
-          <span className="label">可用状态 (Availability)</span>
-          <span className={`value ${release.availability === 'Ready' ? 'ready' : ''}`}>
-            {release.availability === 'Ready' && <span className="live-indicator"></span>}
-            {release.availability}
-          </span>
-        </div>
-
-        <div className="status-card">
-          <span className="label">检查报告来源 (Source)</span>
-          <span className="value automatic">{release.reportSource}</span>
-        </div>
-
-        <div className="status-card">
-          <span className="label">视觉基线 (Baseline)</span>
-          <span className="value accepted">{release.baselineStatus}</span>
-        </div>
-
-        <div className="status-card">
-          <span className="label">检索索引 (Index)</span>
-          <span className="value">{release.indexStatus}</span>
-        </div>
-
-        <div className="status-card">
-          <span className="label">发布包版本 (Version)</span>
-          <span className="value value--mono">
-            {release.package.name}@{release.package.version}
-          </span>
-        </div>
-      </section>
-
-      <ComponentPreview
-        key={`${release.variant.componentId}:${release.variantReleaseId}:${previewRevision}`}
-        componentId={release.variant.componentId}
-        componentName={release.variant.exportName}
-        variant={variantMeta}
-        refresh={() => setPreviewRevision((rev) => rev + 1)}
-        access="authenticated"
-      />
-
-      <section className="code-section" aria-label="快速引入代码">
-        <div className="code-header">精确版本依赖安装</div>
-        <div className="code-line code-line--install">
-          $ {variantMeta.installCommand}
-        </div>
-        <div className="code-header">ESM 模块导入</div>
-        <div className="code-line code-line--import">
-          {variantMeta.importCode}
-        </div>
-      </section>
-
-      <EchartsCompatibility
-        componentId={release.variant.componentId}
-        framework={release.variant.framework}
-        measured={compatibility}
-      />
-
-      <section className="spec-table-container" aria-label="检查报告">
-        <div className="spec-table-header">
-          <h2>检查报告 ({reports.length})</h2>
-        </div>
-        <div className="reports-body">
-          {reports.length === 0 ? (
-            <p>当前版本暂无关联检查报告。</p>
-          ) : (
-            <ul className="reports-list">
-              {reports.map((report) => (
-                <li key={report.id}>
-                  报告 {report.id} · 示例 {report.exampleId} · 基线结果 {report.baselineResult} · 生成时间：{report.createdAt}
-                </li>
+          {siblings.length > 0 && (
+            <div className="segmented-control" role="tablist" aria-label="组件框架实现切换">
+              {siblings.map((sibling) => (
+                <button
+                  key={sibling.variantReleaseId}
+                  type="button"
+                  role="tab"
+                  aria-selected={sibling.variantReleaseId === release.variantReleaseId}
+                  className="segmented-btn"
+                  onClick={() => setActiveReleaseId(sibling.variantReleaseId)}
+                >
+                  <span>{sibling.framework === 'react' ? 'React 19' : 'Vue 3'}</span>
+                </button>
               ))}
-            </ul>
+            </div>
           )}
         </div>
-      </section>
 
-      {docsText && (
-        <section className="spec-table-container" aria-label="组件文档产物">
-          <div className="spec-table-header">
-            <h2>组件文档 ({release.variant.docs.path})</h2>
-          </div>
-          <pre className="docs-pre">
-            {docsText}
-          </pre>
-        </section>
+        <div className="detail-meta-row">
+          <span className="detail-pkg-id">{packageLabel}</span>
+          <span className="detail-scope-meta">
+            公司组件 · {display?.category ?? '内部组件资产'} · {release.variant.exportName}
+          </span>
+        </div>
+      </header>
+
+      {release.reportSource === 'manual-upload' && (
+        <div className="manual-upload-notice" role="note">
+          <span aria-hidden="true">⚠</span>
+          <span>
+            <strong>来源提示：</strong>该版本为网页手动上传（manual-upload），未附带本地 Playwright 自动化验证签名，建议在本地环境安装验证后再用于生产。
+          </span>
+        </div>
       )}
+
+      <div className="detail-hero-grid">
+        <ComponentPreview
+          key={`${release.variant.componentId}:${release.variantReleaseId}:${previewRevision}`}
+          componentId={release.variant.componentId}
+          componentName={release.variant.exportName}
+          variant={variantMeta}
+          refresh={() => setPreviewRevision((rev) => rev + 1)}
+          access="authenticated"
+        />
+
+        <aside className="install-sidebar" aria-label="快速接入信息">
+          <h2 className="detail-section-title">接入 {frameworkShort} 项目</h2>
+          <div className="command-box">
+            <code>{variantMeta.installCommand}</code>
+          </div>
+          <CopyButton text={variantMeta.installCommand} label="复制安装命令" variant="primary" />
+
+          <div className="deps-block">
+            <h3>项目依赖</h3>
+            <ul className="deps-list">
+              {peerFrameworkVersion && <li>{frameworkShort} {peerFrameworkVersion}</li>}
+              {peerEchartsVersion && <li>ECharts {peerEchartsVersion}</li>}
+              {!peerFrameworkVersion && !peerEchartsVersion && (
+                <li>以包内 peerDependencies 声明为准</li>
+              )}
+            </ul>
+            <a href="#compatibility" className="deps-link">
+              查看依赖与兼容信息 <span aria-hidden="true">↗</span>
+            </a>
+          </div>
+        </aside>
+      </div>
+
+      <nav className="detail-section-nav" aria-label="详情章节">
+        <a href="#usage" className="is-primary-anchor">用法</a>
+        {hasApi && <a href="#api">API</a>}
+        <a href="#compatibility">依赖与兼容</a>
+        <a href="#verification">验证信息</a>
+        <a href="#reports">检查报告</a>
+        {docsText && <a href="#docs">组件文档</a>}
+      </nav>
+
+      <div className="detail-usage-grid">
+        <section id="usage" className="detail-import-panel" aria-label="快速引入代码">
+          <div className="detail-import-head">
+            <h2 className="detail-section-title">导入组件</h2>
+            <CopyButton text={variantMeta.importCode} label="复制导入代码" variant="subtle" />
+          </div>
+          <div className="command-box command-box--import">
+            <code>{variantMeta.importCode}</code>
+          </div>
+          <p className="detail-note">
+            {display?.description ?? `已授权组件实现 ${release.variant.variantId}`}
+          </p>
+        </section>
+
+        <StatusList
+          availability={release.availability}
+          reportSource={release.reportSource}
+          baselineStatus={release.baselineStatus}
+          indexStatus={release.indexStatus}
+          packageLabel={packageLabel}
+        />
+      </div>
+
+      <div className="detail-sections-stack">
+        {variantMeta.props.length > 0 && (
+          <section id="api" className="spec-table-container" aria-label="API 属性规范">
+            <div className="spec-table-header">
+              <h2 id="library-props-spec-heading">Props 属性规范</h2>
+            </div>
+
+            <div className="table-wrapper" tabIndex={0} role="region" aria-labelledby="library-props-spec-heading">
+              <table className="spec-table">
+                <thead>
+                  <tr>
+                    <th scope="col" style={{ width: '20%' }}>属性名</th>
+                    <th scope="col" style={{ width: '25%' }}>类型 (Type)</th>
+                    <th scope="col" style={{ width: '15%' }}>是否必填</th>
+                    <th scope="col" style={{ width: '40%' }}>说明</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {variantMeta.props.map((prop) => (
+                    <tr key={prop.name}>
+                      <td data-label="属性名"><span className="code-badge">{prop.name}</span></td>
+                      <td data-label="类型 (Type)"><span className="code-badge code-badge--type">{prop.type}</span></td>
+                      <td data-label="是否必填">
+                        {prop.required ? <span className="badge-required">必填</span> : <span className="badge-optional">可选</span>}
+                      </td>
+                      <td data-label="说明">{prop.description}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {variantMeta.events.length > 0 && (
+          <section id={variantMeta.props.length === 0 ? 'api' : undefined} className="spec-table-container" aria-label="事件规范">
+            <div className="spec-table-header">
+              <h2 id="library-events-spec-heading">Events 事件规范</h2>
+            </div>
+
+            <div className="table-wrapper" tabIndex={0} role="region" aria-labelledby="library-events-spec-heading">
+              <table className="spec-table">
+                <thead>
+                  <tr>
+                    <th scope="col" style={{ width: '25%' }}>事件名称</th>
+                    <th scope="col" style={{ width: '30%' }}>载荷类型 (Payload)</th>
+                    <th scope="col" style={{ width: '45%' }}>说明</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {variantMeta.events.map((evt) => (
+                    <tr key={evt.name}>
+                      <td data-label="事件名称"><span className="code-badge">{evt.name}</span></td>
+                      <td data-label="载荷类型 (Payload)"><span className="code-badge code-badge--payload">{evt.payload}</span></td>
+                      <td data-label="说明">{evt.description}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        <EchartsCompatibility
+          componentId={release.variant.componentId}
+          framework={release.variant.framework}
+          measured={compatibility}
+        />
+
+        <section id="reports" className="spec-table-container" aria-label="检查报告">
+          <div className="spec-table-header">
+            <h2>检查报告 ({reports.length})</h2>
+          </div>
+          <div className="reports-body">
+            {reports.length === 0 ? (
+              <p>当前版本暂无关联检查报告。</p>
+            ) : (
+              <ul className="reports-list">
+                {reports.map((report) => (
+                  <li key={report.id}>
+                    报告 {report.id} · 示例 {report.exampleId} · 基线结果 {report.baselineResult} · 生成时间：{report.createdAt}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </section>
+
+        {docsText && (
+          <section id="docs" className="spec-table-container" aria-label="组件文档产物">
+            <div className="spec-table-header">
+              <h2>组件文档 ({release.variant.docs.path})</h2>
+            </div>
+            <pre className="docs-pre">
+              {docsText}
+            </pre>
+          </section>
+        )}
+      </div>
     </main>
   );
 }
