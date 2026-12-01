@@ -28,7 +28,7 @@
 - `@company/platform-api` 与 `@company/preview-gateway` 的依赖闭包仅允许包含自身与 `@company/contracts`；服务端严禁依赖 `@company/charts-*`、`@company/gallery`、`@company/admin`、`@company/component-cli` 或 `examples/*`。
 - `apps/gallery/**`、`apps/admin/**` 不得导入 `apps/api/**` 或 `apps/preview-gateway/**`（即使 `import type` 也禁止，前后端契约统一走 `@company/contracts`）。
 - 仅 `@company/charts-core`、`@company/charts-vue`、`@company/charts-react`、`@company/component-cli` 的 `private` 为 `false`。公开包的运行时 `dependencies` 严禁包含私有包 `@company/contracts`；`component-cli` 引入契约运行时校验时必须在构建产物中内联。
-- 跨包引用只能通过包名与 `exports` 子路径导入，禁止通过相对路径直接导入其他包的 `src/`。
+- 跨包引用只能通过包名与 `exports` 子路径导入，禁止通过相对路径直接导入其他包的 `src/`。`scripts/verify-workspace.ts` 静态扫描各成员源码：相对路径进入其他成员目录、导入未声明的 `@company/*` 包、`@company/contracts` 使用 `document`/`window`/`localStorage`/`sessionStorage`/`navigator` 等浏览器专属全局均判定失败（契约包 tsconfig 保留 DOM lib 仅为 `URL`、`fetch`、`TextEncoder` 等通用 Web API 类型）。
 - 工作区内部依赖统一声明为 `workspace:*`（`pnpm pack` 时转为实际精确版本）；外部依赖必须锁定 `x.y.z` 精确版本，严禁出现循环依赖。
 
 ## 设计原则
