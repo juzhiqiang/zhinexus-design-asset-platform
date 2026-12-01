@@ -89,7 +89,9 @@ export default function JobDetailPage({
     try {
       const res = await fetch(`${platformApiOrigin}/v1/releases/${jobId}/retry`, {
         credentials: getAuthCredentials(session),
+        cache: 'no-store',
         redirect: 'error',
+        referrerPolicy: 'no-referrer',
         method: 'POST',
         headers: getAuthHeaders(session),
       });

@@ -16,6 +16,7 @@
   ],
   "exclude": [
     "tests/consumers/**",
-    "tests/admin/**"
+    "tests/admin/**",
+    "tests/gallery/**"
   ]
 }

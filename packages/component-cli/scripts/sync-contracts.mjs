@@ -39,13 +39,19 @@ const filesToSync = [
   'index.ts',
 ];
 
+const missing = filesToSync.filter(file => !fs.existsSync(path.join(contractsSrcDir, file)));
+if (missing.length) {
+  console.error(`Contract sources missing in packages/contracts/src: ${missing.join(', ')}`);
+  process.exit(1);
+}
+
+for (const entry of fs.readdirSync(targetContractsDir)) {
+  if (!filesToSync.includes(entry)) fs.rmSync(path.join(targetContractsDir, entry), { recursive: true, force: true });
+}
+
 for (const file of filesToSync) {
-  const sourceFile = path.join(contractsSrcDir, file);
-  const targetFile = path.join(targetContractsDir, file);
-  if (fs.existsSync(sourceFile)) {
-    const content = fs.readFileSync(sourceFile, 'utf8');
-    fs.writeFileSync(targetFile, content, 'utf8');
-  }
+  const content = fs.readFileSync(path.join(contractsSrcDir, file), 'utf8');
+  fs.writeFileSync(path.join(targetContractsDir, file), content, 'utf8');
 }
 
 console.log('Contracts successfully synchronized into packages/component-cli/src/contracts');

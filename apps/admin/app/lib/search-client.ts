@@ -91,6 +91,9 @@ export async function searchCandidates(
     throwIfAborted(signal); // 检查点 1：发起请求前
     response = await doFetch(`${apiUrl}/v1/search/candidates`, {
       ...(token==='__session__' ? {credentials:'include' as const} : {}),
+      cache: 'no-store',
+      redirect: 'error',
+      referrerPolicy: 'no-referrer',
       method: 'POST',
       headers: {
         'content-type': 'application/json',

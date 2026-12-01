@@ -24,6 +24,9 @@ export async function createUploadSession(
   const digest = await manifestDigest(manifest);
   const res = await fetch(`${apiUrl}/v1/uploads`, {
     credentials: token === '__session__' ? 'include' : 'omit',
+    cache: 'no-store',
+    redirect: 'error',
+    referrerPolicy: 'no-referrer',
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -103,6 +106,9 @@ export async function completeUploadSession(
 ): Promise<void> {
   const res = await fetch(`${apiUrl}/v1/uploads/${sessionId}/complete`, {
     credentials: token === '__session__' ? 'include' : 'omit',
+    cache: 'no-store',
+    redirect: 'error',
+    referrerPolicy: 'no-referrer',
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -130,6 +136,9 @@ export async function submitReleaseJob(
 ): Promise<ApiMessages['createReleaseResponse']> {
   const res = await fetch(`${apiUrl}/v1/releases`, {
     credentials: token === '__session__' ? 'include' : 'omit',
+    cache: 'no-store',
+    redirect: 'error',
+    referrerPolicy: 'no-referrer',
     method: 'POST',
     headers: {
       'content-type': 'application/json',
@@ -160,6 +169,9 @@ export async function fetchReleaseJob(
 ): Promise<ApiMessages['releaseJobResponse']> {
   const res = await fetch(`${apiUrl}/v1/releases/${jobId}`, {
     credentials: token === '__session__' ? 'include' : 'omit',
+    cache: 'no-store',
+    redirect: 'error',
+    referrerPolicy: 'no-referrer',
     method: 'GET',
     headers: {
       authorization: `Bearer ${token}`,

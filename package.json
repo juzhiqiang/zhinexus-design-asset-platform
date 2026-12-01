@@ -1,7 +1,7 @@
 {
   "name": "zhinexus-design-asset-platform",
   "private": true,
-  "version": "0.2.28",
+  "version": "0.2.29",
   "type": "module",
   "packageManager": "pnpm@12.18.0",
   "engines": {
@@ -10,7 +10,7 @@
   },
   "scripts": {
     "build": "turbo run build --cache=local:rw",
-    "typecheck": "pnpm build:services && turbo run typecheck --cache=local:rw && tsc -p tsconfig.json --noEmit && tsc -p tests/admin/tsconfig.json --noEmit",
+    "typecheck": "pnpm build:services && turbo run typecheck --cache=local:rw && tsc -p tsconfig.json --noEmit && tsc -p tests/admin/tsconfig.json --noEmit && tsc -p tests/gallery/tsconfig.json --noEmit",
     "dev": "tsx scripts/dev.ts",
     "dev:worker": "tsx scripts/dev.ts worker",
     "dev:infra-migrate": "tsx scripts/dev.ts migrate",

@@ -7,6 +7,18 @@ import { managedPlatformSubject } from '../../accounts/service.js';
 import { hashPassword } from './password.js';
 
 export type DevAdminConfig = { username: string; password: string };
+
+/** Explicit local opt-in only: there is no built-in default password. */
+export function devAdminFromEnvironment(env: NodeJS.ProcessEnv, options: PlatformOptions, warn: (message: string) => void = console.warn): DevAdminConfig | undefined {
+  if (env.NODE_ENV === 'production' || env.PLATFORM_DEV_ADMIN === 'false'
+    || options.oidc || options.access || options.localIdentity || options.identity) return undefined;
+  const password = env.PLATFORM_DEV_ADMIN_PASSWORD;
+  if (!password) {
+    warn('PLATFORM_DEV_ADMIN_PASSWORD is unset; local dev admin login is disabled. Set it (and optionally PLATFORM_DEV_ADMIN_USERNAME) to enable it.');
+    return undefined;
+  }
+  return { username: env.PLATFORM_DEV_ADMIN_USERNAME || 'admin', password };
+}
 const apiOrigin = 'http://127.0.0.1:3000';
 const issuer = apiOrigin + '/identity';
 const subject = 'dev-admin';

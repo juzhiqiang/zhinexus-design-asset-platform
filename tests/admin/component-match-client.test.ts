@@ -90,6 +90,7 @@ describe('组件精确查询客户端：公开签名 requestComponentMatch → C
     const fetchMock = stubFetch(async (input, init) => {
       expect(input).toBe(expectedUrl(query));
       expect(init?.method).toBe('GET');
+      expect(init).toMatchObject({ cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
       expect(init?.body).toBeUndefined();
       expect((init?.headers as Record<string, string>).authorization).toBe(`Bearer ${TOKEN}`);
       return jsonResponse(response);

@@ -58,6 +58,43 @@ function closure(name: string, stack: string[] = []): Set<string> {
   return result;
 }
 for (const name of graph.keys()) closure(name);
+// Source import boundaries (rules/architecture.md): imports may not escape their member through a relative path,
+// and @company/* imports must be the member itself or a declared dependency. Type-only imports are included.
+const ignoredDirs = new Set(['node_modules', 'dist', '.next', '.turbo', 'coverage', 'test-results', 'out']);
+const sourceFile = /\.(?:[cm]?[jt]sx?|vue)$/;
+const specifiers = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\brequire\s*\(\s*)['"]([^'"\n]+)['"]/g;
+const stripComments = (code: string) => code.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:'"`\\])\/\/.*$/gm, '$1')
+  // Template literals hold generated consumer code, not imports of this member.
+  .replace(/`(?:\\[\s\S]|[^`\\])*`/g, '``');
+function sourcesOf(dir: string): string[] {
+  return readdirSync(path.join(root, dir), { withFileTypes: true }).flatMap(entry => {
+    const relative = `${dir}/${entry.name}`;
+    if (entry.isDirectory()) return ignoredDirs.has(entry.name) ? [] : sourcesOf(relative);
+    return sourceFile.test(entry.name) && !entry.name.endsWith('.d.ts') ? [relative] : [];
+  });
+}
+const violations: string[] = [];
+for (const [dir, name] of expected) {
+  const allowed = new Set([name, ...graph.get(name)!]);
+  for (const file of sourcesOf(dir)) {
+    const code = stripComments(readFileSync(path.join(root, file), 'utf8'));
+    for (const [, specifier] of code.matchAll(specifiers)) {
+      if (specifier!.startsWith('.')) {
+        const target = path.resolve(path.dirname(path.join(root, file)), specifier!);
+        const owner = [...expected.keys()].find(other => !path.relative(path.join(root, other), target).startsWith('..'));
+        if (owner && owner !== dir) violations.push(`${file}: relative import into ${owner}: ${specifier}`);
+      } else if (specifier!.startsWith('@company/')) {
+        const pkg = specifier!.split('/').slice(0, 2).join('/');
+        if (!allowed.has(pkg)) violations.push(`${file}: undeclared internal import ${specifier}`);
+      }
+    }
+    // Contracts stay environment neutral: web-platform APIs (URL, fetch, TextEncoder) are fine, browser-only globals are not.
+    if (dir === 'packages/contracts' && /\b(?:document|window|localStorage|sessionStorage|navigator)\s*[.[]/.test(code)) {
+      violations.push(`${file}: browser-only global in @company/contracts`);
+    }
+  }
+}
+assert.deepEqual(violations, [], `Source import boundary violations:\n${violations.join('\n')}`);
 for (const name of ['@company/platform-api', '@company/preview-gateway', '@company/contracts']) {
   for (const dep of closure(name)) assert([name, '@company/contracts'].includes(dep), `${name}: unsafe service build dependency ${dep}`);
 }

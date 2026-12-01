@@ -24,7 +24,13 @@ export class ReleaseTags {
           if (!target) break;
           try {
             const ref = target.metadata as PackageRef;
-            if (await this.registry.latest(ref.name) !== ref.version) await this.registry.promote(ref);
+            if (await this.registry.latest(ref.name) !== ref.version) {
+              // Fencing: generation is the token. Re-check it on the lock-holding session right before the
+              // registry write; a superseded generation or a lost session must never write an older tag.
+              const current = await sql.query('SELECT 1 FROM release_tags WHERE name=$1 AND generation=$2', [name, target.generation]);
+              if (!current.rowCount) continue;
+              await this.registry.promote(ref);
+            }
             if (await this.registry.latest(ref.name) !== ref.version) throw new PlatformError('INFRA_UNAVAILABLE');
             const saved = await sql.query(`UPDATE release_tags SET applied_generation=$2,last_error=NULL,attempt=attempt+1,
               next_attempt_at=clock_timestamp()+interval '60 seconds',updated_at=clock_timestamp()

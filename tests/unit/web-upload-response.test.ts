@@ -38,13 +38,20 @@ describe('G1 web upload response validation', () => {
 
   it('accepts the complete existing wire contracts', async () => {
     const fixtures = makeApiFixtures();
-    vi.stubGlobal('fetch', vi.fn()
+    const fetchMock = vi.fn()
       .mockResolvedValueOnce(json(fixtures.createUploadResponse))
       .mockResolvedValueOnce(json(fixtures.completeUploadResponse))
-      .mockResolvedValueOnce(json(fixtures.createReleaseResponse)));
+      .mockResolvedValueOnce(json(fixtures.createReleaseResponse))
+      .mockResolvedValueOnce(json(fixtures.releaseJobResponse));
+    vi.stubGlobal('fetch', fetchMock);
     expect(await createUploadSession(apiUrl, 'token', makeFixture().manifest)).toEqual(fixtures.createUploadResponse);
     await expect(completeUploadSession(apiUrl, 'token', 'upload-synthetic')).resolves.toBeUndefined();
     expect(await submitReleaseJob(apiUrl, 'token', 'upload-synthetic', makeFixture().manifest, 'key')).toEqual(fixtures.createReleaseResponse);
+    await fetchReleaseJob(apiUrl, 'token', 'job-synthetic');
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+    for (const [, init] of fetchMock.mock.calls) {
+      expect(init).toMatchObject({ cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
+    }
   });
 
   it('rejects a truncated READY job instead of showing publication success', async () => {
