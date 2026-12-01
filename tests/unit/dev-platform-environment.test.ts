@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
 import { afterEach, expect, it } from 'vitest';
-import { requirePlatformDatabaseUrlForMigration, resolveLocalPlatformDatabaseUrl, resolveLocalPlatformEnvironment } from '../../scripts/dev-environment.js';
+import { requirePlatformDatabaseUrlForMigration, resolveLocalPlatformDatabaseUrl, resolveLocalPlatformEnvironment } from '../../scripts/dev.js';
 
 const rootPackage = JSON.parse(readFileSync(new URL('../../package.json', import.meta.url), 'utf8')) as { scripts: Record<string, string> };
 const temporaryDirectories: string[] = [];

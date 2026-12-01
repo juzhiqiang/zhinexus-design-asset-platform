@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { createServer } from 'node:http';
 import { spawnSync } from 'node:child_process';
 import { afterEach, expect, it, vi } from 'vitest';
-import { ensureLocalArtifactBucket, resolveLocalPlatformStorageEnvironment, resolveLocalRegistryToken } from '../../scripts/dev-storage.js';
+import { ensureLocalArtifactBucket, resolveLocalPlatformStorageEnvironment, resolveLocalRegistryToken } from '../../scripts/dev.js';
 
 const roots: string[] = [];
 function localRoot(value: unknown = { minioUser: 'local-test-user', minioPassword: 'local-test-secret', publisherPassword: 'local-publisher-secret' }) {

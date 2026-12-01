@@ -1,7 +1,7 @@
 import { readFile } from 'node:fs/promises';
 import { expect, it } from 'vitest';
 import { parse } from 'yaml';
-import { validateDeployment } from '../../scripts/verify-deployment.js';
+import { productionPreflight, validateDeployment } from '../../scripts/verify-deployment.js';
 
 const template = parse(await readFile('infra/compose.production.yaml', 'utf8'), { merge: true });
 const digest = `sha256:${'a'.repeat(64)}`;
@@ -35,7 +35,6 @@ function environment(): Record<string, string> {
 
 it.each(['PLATFORM_ACCESS_ADMINISTRATORS', 'PLATFORM_ACCESS_OUTBOUND', 'PLATFORM_ACCESS_INITIAL_OIDC'])(
   'does not pass preparation when the Web login dependency %s is missing', async key => {
-    const { productionPreflight } = await import('../../scripts/production-preflight.js');
     for (const value of [undefined, '', '   ']) {
       const report = productionPreflight(template, { ...environment(), [key]: value });
       expect(report.environment.status).toBe('unconfigured');
@@ -47,7 +46,6 @@ it.each(['PLATFORM_ACCESS_ADMINISTRATORS', 'PLATFORM_ACCESS_OUTBOUND', 'PLATFORM
 );
 
 it('rejects malformed, empty or unusable Web login JSON without leaking its values', async () => {
-  const { productionPreflight } = await import('../../scripts/production-preflight.js');
   const secret = 'private-input-must-not-be-logged';
   for (const key of ['PLATFORM_ACCESS_ADMINISTRATORS', 'PLATFORM_ACCESS_OUTBOUND', 'PLATFORM_ACCESS_INITIAL_OIDC']) {
     for (const value of [secret, 'null', '{}', '[]']) {
@@ -73,7 +71,6 @@ it('uses the service validators for Web callbacks, OIDC clients and outbound net
 });
 
 it('rejects login rules that cannot reach the initial issuer or authorize its administrator', async () => {
-  const { productionPreflight } = await import('../../scripts/production-preflight.js');
   for (const change of [
     { PLATFORM_ACCESS_OUTBOUND: JSON.stringify([{ hostname: 'unrelated.example.com', port: 443, networks: ['192.0.2.0/24'] }]) },
     { PLATFORM_ACCESS_OUTBOUND: JSON.stringify([{ hostname: 'identity.example.com', port: 444, networks: ['192.0.2.0/24'] }]) },
@@ -86,7 +83,6 @@ it('rejects login rules that cannot reach the initial issuer or authorize its ad
 });
 
 it('requires referenced Web client secrets to be explicitly injected into the API', async () => {
-  const { productionPreflight } = await import('../../scripts/production-preflight.js');
   const env = environment();
   env.PLATFORM_ACCESS_INITIAL_OIDC = JSON.stringify({ ...JSON.parse(env.PLATFORM_ACCESS_INITIAL_OIDC!), secretRef: 'WEB' });
   const secret = 'private-web-client-secret';
@@ -143,7 +139,6 @@ it('rejects database URLs that override the role through a query parameter', () 
 });
 
 it('reports missing resources and valid preparation without ever asserting production acceptance', async () => {
-  const { productionPreflight } = await import('../../scripts/production-preflight.js');
   const missing = productionPreflight(template);
   expect(missing.exitCode).toBe(2);
   expect(missing.environment.status).toBe('unconfigured');
@@ -157,7 +152,6 @@ it('reports missing resources and valid preparation without ever asserting produ
 });
 
 it('keeps missing fields, malformed templates and invalid configuration out of success without leaking values', async () => {
-  const { productionPreflight } = await import('../../scripts/production-preflight.js');
   expect(productionPreflight(template, {}).exitCode).toBe(2);
   const secret = 'sensitive-value-that-must-not-leak';
   const broken = productionPreflight(template, { ...environment(), PLATFORM_OIDC_ISSUER: secret });
@@ -181,7 +175,6 @@ it('selects the opt-in same-IP HTTPS preview port in both services and preflight
     PLATFORM_ACCESS_INITIAL_OIDC: JSON.stringify({ ...JSON.parse(environment().PLATFORM_ACCESS_INITIAL_OIDC!), webRedirectUri: 'https://192.0.2.13:8444/v1/auth/oidc/callback' }),
   };
   expect(validateDeployment(template, env)).toEqual([]);
-  const { productionPreflight } = await import('../../scripts/production-preflight.js');
   const result = productionPreflight(template, env);
   expect(result).toMatchObject({ previewMode: 'ip-port', productionAcceptance: false, exitCode: 0 });
   expect(result.pendingAcceptance).toContain('production-dns-tls-browser-isolation');

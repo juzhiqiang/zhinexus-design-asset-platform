@@ -1,4 +1,6 @@
 import { createHash } from 'node:crypto';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { manifestDigest, validateManifest, type ReleaseManifestV1, type CheckReportV1 } from '@company/contracts';
 import type { Database } from '../../apps/api/dist/db/database.js';
 import type { ArtifactStore } from '../../apps/api/dist/storage/artifact-store.js';
@@ -63,4 +65,34 @@ export async function checkConsistency(db: Database, store: ArtifactStore, regis
     if (createHash('sha256').update(await store.read(row.frozen_key,Number(row.bytes))).digest('hex') !== row.sha256) fail();
   }
   return { packages, variants, objects: rows.length };
+}
+
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) {
+  const [{ environmentOptions }, { Database }, { ArtifactStore }, { RegistryClient }] = await Promise.all([
+    import('../../apps/api/dist/platform.js'),
+    import('../../apps/api/dist/db/database.js'),
+    import('../../apps/api/dist/storage/artifact-store.js'),
+    import('../../apps/api/dist/releases/registry-client.js'),
+  ]);
+  let db: Database | undefined;
+  let store: ArtifactStore | undefined;
+  try {
+    const options = environmentOptions();
+    if (!options.databaseUrl || !options.storage || !process.env.PLATFORM_REGISTRY_ORIGIN || !process.env.PLATFORM_REGISTRY_TOKEN) {
+      throw new Error();
+    }
+    db = new Database(options.databaseUrl);
+    store = new ArtifactStore(options.storage);
+    const registry = new RegistryClient({
+      origin: process.env.PLATFORM_REGISTRY_ORIGIN,
+      token: process.env.PLATFORM_REGISTRY_TOKEN,
+    });
+    console.log(JSON.stringify({ consistent: true, ...(await checkConsistency(db, store, registry)) }));
+  } catch {
+    console.error('Storage consistency verification failed; check private configuration and restored references');
+    process.exitCode = 1;
+  } finally {
+    store?.close();
+    await db?.close();
+  }
 }
