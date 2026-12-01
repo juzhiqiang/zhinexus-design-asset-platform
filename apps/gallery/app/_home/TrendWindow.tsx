@@ -98,6 +98,15 @@ export function TrendWindow() {
         <filter id="trend-soften-strong" x="-20%" y="-20%" width="140%" height="140%">
           <feGaussianBlur stdDeviation="4" />
         </filter>
+        <mask id="home-trend-path" maskUnits="userSpaceOnUse" x="0" y="0" width="772" height="328">
+          <path d={CURVE} fill="none" stroke="white" strokeWidth="5" />
+        </mask>
+        <linearGradient id="home-trend-current">
+          <stop stopColor="#64C6FF" stopOpacity="0" />
+          <stop offset=".67" stopColor="#91EAFF" />
+          <stop offset=".9" stopColor="#F4FFFF" />
+          <stop offset="1" stopColor="#B1FAFF" stopOpacity="0" />
+        </linearGradient>
       </defs>
 
       {/* 柔焦环境反射 */}
@@ -193,6 +202,10 @@ export function TrendWindow() {
         strokeWidth="1"
         fill="none"
       />
+
+      <g mask="url(#home-trend-path)">
+        <rect className="home-trend-current" width="190" height="328" fill="url(#home-trend-current)" />
+      </g>
 
       {/* 曲面微刻节点 */}
       {NODES.map((node) => (

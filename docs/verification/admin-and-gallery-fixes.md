@@ -978,3 +978,13 @@ Pencil MCP `Get` 实查六张画板，六页共 702 个命名节点，未命名�
 基线 `8fa6033c`。`pnpm test:browser gallery-rendering.spec.ts --grep 'decorative entrances'` 在旧版因没有图表扫光失败；中间版本在切换系统动效偏好后因重播已触发扫光失败。最终 `pnpm test:browser gallery-rendering.spec.ts` 9 项通过，覆盖桌面图窗、四个流程节点和分层资产插画的一次性触发，继续验证键盘暂停、系统减少动态及回滚不重播，并新增 390 像素逐节点入场检查。Chromium 禁用脚本时实查标题、两张原图和公司组件入口仍可见。用本机 Chromium 抽查四段动效起始、播放中和结束帧，无页面异常。
 
 `pnpm build` 11 项通过（画廊实际重建且 `/` 保持预渲染），`pnpm --filter @company/gallery typecheck`、`pnpm exec vitest run tests/gallery`（57 项）、`pnpm verify:docs`、`pnpm verify:release` 和 `git diff --check` 通过。此验证仅覆盖 Chromium 及本机画廊，未执行真实 OIDC、部署或其他浏览器验收。原始架构文档未改。
+
+### 首页光轨与图表亮流验证
+
+基线 `99934101`。扩充后的 `pnpm test:browser gallery-rendering.spec.ts --grep 'homepage motion|decorative entrances'` 在旧版因缺少光轨元素、曲线亮流动画失败；实现后 `pnpm test:browser gallery-rendering.spec.ts` 9 项通过，包括双轨实际旋转、键盘暂停与恢复、减少动态时停止、首次图窗与八根柱体激活、四步流程光脉冲，以及既有不重播和手机逐步入场回归。
+
+`pnpm build` 11 项通过（画廊实际重建，`/` 保持预渲染），`pnpm --filter @company/gallery typecheck` 与 `pnpm exec vitest run tests/gallery`（57 项）通过。本机 Chromium 检查 320、390、768、1024、1440 像素宽度，无横向溢出或页面异常；禁用脚本且启用减少动态时，标题与公司组件链接正常，光轨静止。抽查本机生成的四段动效共 76 帧及手机截图，原标题、曲线形状、柱体高低与示意数据未改。
+
+本轮继续属于尚未发布的画廊 0.1.8 / 平台 0.2.24 同一首页设计周期，按发布规则合并升版，更新该节 CHANGELOG。未执行真实 OIDC、生产部署及其他浏览器验收。原始架构文档 SHA-256 保持 `e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723`。
+
+收口检查：`pnpm verify:docs`、`pnpm verify:release` 与 `git diff --check` 通过。

@@ -24,6 +24,7 @@ export function AssetStack() {
       <circle cx="62" cy="113" r="2" fill="#A5C3E8" />
       <circle cx="415" cy="122" r="2" fill="#AE9DEB" />
       <circle cx="422" cy="150" r="3" fill="#9BCBDC" />
+      <path className="home-asset-projection" d="m90 161 138 64 152-75-144-64Z" stroke="#9BCFFF" strokeWidth="2" />
       <use className="home-asset-layer" href="#home-asset-plate" y="91" />
       <use className="home-asset-layer" href="#home-asset-plate" y="52" />
       <g className="home-asset-layer">

@@ -111,24 +111,29 @@ test('homepage motion loads the metal ring and can be paused or reduced', async 
   await page.goto(`${galleryOrigin}/`);
   const ring = page.locator('.home-hero-ring');
   const title = page.locator('.home-title-accent');
+  const orbit = page.locator('.home-orbit-runner').first();
+  const field = page.locator('.home-hero-field');
   const pause = page.getByRole('checkbox', { name: '暂停首页动效' });
   await expect(ring).toBeVisible({ timeout: 2500 });
   await expect.poll(() => ring.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
-  for (const part of [ring, title]) {
+  for (const part of [ring, title, orbit, field]) {
     await expect(part).not.toHaveCSS('animation-name', 'none');
     await expect(part).toHaveCSS('animation-play-state', 'running');
   }
 
+  const orbitStart = await orbit.evaluate(node => getComputedStyle(node).transform);
+  await expect.poll(() => orbit.evaluate(node => getComputedStyle(node).transform)).not.toBe(orbitStart);
+
   await pause.focus();
   await pause.press('Space');
   await expect(pause).toBeChecked();
-  for (const part of [ring, title]) await expect(part).toHaveCSS('animation-play-state', 'paused');
+  for (const part of [ring, title, orbit, field]) await expect(part).toHaveCSS('animation-play-state', 'paused');
   await pause.press('Space');
   await expect(ring).toHaveCSS('animation-play-state', 'running');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(pause).toBeHidden();
-  for (const part of [ring, title]) {
+  for (const part of [ring, title, orbit, field]) {
     await expect(part).toBeVisible();
     await expect(part).toHaveCSS('animation-name', 'none');
   }
@@ -147,6 +152,8 @@ test('homepage plays decorative entrances once as the visitor reaches them', asy
   await page.goto(`${galleryOrigin}/`);
   const counts = page.locator('html');
   await expect(counts).toHaveAttribute('data-home-chart-sweep', '2');
+  await expect(counts).toHaveAttribute('data-home-trend-current', '1');
+  await expect(counts).toHaveAttribute('data-home-structure-prism', '8');
   await expect(counts).not.toHaveAttribute('data-home-badge-enter');
 
   const framework = page.getByRole('region', { name: '一种资产，两套原生实现' });
@@ -166,6 +173,7 @@ test('homepage plays decorative entrances once as the visitor reaches them', asy
   const workflow = page.getByRole('region', { name: '从发现到本地验证' });
   await workflow.getByRole('list').scrollIntoViewIfNeeded();
   await expect(counts).toHaveAttribute('data-home-track-enter', '4');
+  await expect(counts).toHaveAttribute('data-home-track-signal', '4');
   await framework.locator('.home-framework-pair').scrollIntoViewIfNeeded();
   await expect.poll(() => framework.locator('.home-framework-badge').evaluateAll(badges => (
     badges.flatMap(badge => badge.getAnimations()).length

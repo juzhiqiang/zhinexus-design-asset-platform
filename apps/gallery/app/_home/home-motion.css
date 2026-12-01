@@ -1,6 +1,22 @@
 .home-intro { --home-ease-out: cubic-bezier(.23, 1, .32, 1); }
 
+.home-hero-field {
+  position: absolute;
+  inset: 1% 4% 0;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 34% 45%, #286e9673, transparent 52%),
+              radial-gradient(ellipse at 74% 60%, #6954c975, transparent 53%);
+  opacity: .63;
+}
+.home-orbit-runner, .home-trend-current, .home-structure-prism, .home-asset-projection { opacity: 0; }
+.home-orbit-runner { transform-origin: 0 0; }
+.home-asset-projection { transform-box: fill-box; transform-origin: center; }
+
 @media (prefers-reduced-motion: no-preference) {
+  .home-hero-field { animation: home-field-drift 10s ease-in-out infinite alternate; }
+  .home-orbit-runner { animation: home-orbit-flight 10s linear -1.9s infinite; }
+  .home-orbit-runner-violet { animation-duration: 13s; animation-delay: -4s; animation-direction: reverse; }
+
   .home-lead[data-home-revealed] :is(.home-lead-copy > p, .home-lead-copy > h1, .home-hero-visual) {
     animation: home-intro-enter 280ms var(--home-ease-out) backwards;
   }
@@ -14,39 +30,67 @@
     inset: 0;
     opacity: 0;
     background: linear-gradient(112deg, transparent 34%, #b1e9ff14 42%, #cfefff65 50%, #a9cbff17 57%, transparent 66%);
-    animation: home-chart-sweep 600ms linear backwards;
+    animation: home-chart-sweep 920ms linear backwards;
   }
-  .home-art-structure[data-home-revealed] .home-chart-glass::before { animation-delay: 70ms; }
+  .home-art-structure[data-home-revealed] .home-chart-glass::before { animation-delay: 130ms; }
+  .home-art[data-home-revealed] .home-trend-current { animation: home-trend-current 1.32s linear 120ms backwards; }
+  .home-art-structure[data-home-revealed] .home-structure-prism { animation: home-structure-prism 680ms var(--home-ease-out) backwards; }
 
   .home-framework-badge[data-home-revealed] { animation: home-badge-enter 380ms var(--home-ease-out) backwards; }
   .home-framework-react .home-framework-badge[data-home-revealed] { animation-delay: 65ms; }
+  .home-framework-badge[data-home-revealed]::before { animation: home-badge-orbit 980ms var(--home-ease-out) backwards; }
+  .home-framework-react .home-framework-badge[data-home-revealed]::before { animation-delay: 65ms; }
 
   .home-process li[data-home-revealed]::before {
     --home-track-start: scaleX(.6);
     transform-origin: left center;
-    animation: home-track-enter 320ms var(--home-ease-out) backwards;
+    animation: home-track-enter 420ms var(--home-ease-out) backwards;
   }
-  .home-process li[data-home-revealed] .home-step-node { animation: home-intro-enter 320ms var(--home-ease-out) backwards; }
+  .home-process li[data-home-revealed] .home-step-node { z-index: 2; animation: home-intro-enter 320ms var(--home-ease-out) backwards; }
+  .home-process li[data-home-revealed]::after {
+    content: "";
+    position: absolute;
+    inset: 43px auto auto 0;
+    inline-size: 30%;
+    block-size: 1px;
+    z-index: 1;
+    pointer-events: none;
+    opacity: 0;
+    background: linear-gradient(90deg, transparent, #83cffa 85%, #e2f8ff);
+    animation: home-track-signal 620ms linear backwards;
+  }
+  .home-process li:nth-child(n+3)[data-home-revealed]::after { background: linear-gradient(90deg, transparent, #ae98ff 85%, #f2e6ff); }
   @media (min-width: 761px) {
-    .home-process li:nth-child(2) { --home-step-delay: 55ms; }
-    .home-process li:nth-child(3) { --home-step-delay: 110ms; }
-    .home-process li:nth-child(4) { --home-step-delay: 165ms; }
+    .home-process li:nth-child(2) { --home-step-delay: 95ms; }
+    .home-process li:nth-child(3) { --home-step-delay: 190ms; }
+    .home-process li:nth-child(4) { --home-step-delay: 285ms; }
     .home-process li[data-home-revealed]::before,
+    .home-process li[data-home-revealed]::after,
     .home-process li[data-home-revealed] .home-step-node { animation-delay: var(--home-step-delay, 0ms); }
   }
 
-  .home-company-art[data-home-revealed] .home-asset-layer { animation: home-plate-enter 440ms var(--home-ease-out) backwards; }
-  .home-company-art[data-home-revealed] .home-asset-layer:nth-last-child(2) { animation-delay: 60ms; }
-  .home-company-art[data-home-revealed] .home-asset-layer:last-child { animation-delay: 120ms; }
+  .home-company-art[data-home-revealed] .home-asset-projection { animation: home-asset-project 1.05s var(--home-ease-out) backwards; }
+  .home-company-art[data-home-revealed] .home-asset-layer { animation: home-plate-enter 640ms var(--home-ease-out) backwards; }
+  .home-company-art[data-home-revealed] .home-asset-layer:nth-last-child(2) { animation-delay: 80ms; }
+  .home-company-art[data-home-revealed] .home-asset-layer:last-child { animation-delay: 160ms; }
 
-  .home-intro:has(.home-motion-toggle:checked) :is(.home-lead-copy > p, .home-lead-copy > h1, .home-hero-visual, .home-framework-badge, .home-step-node, .home-asset-layer),
-  .home-intro:has(.home-motion-toggle:checked) :is(.home-chart-glass, .home-process li)::before { animation-play-state: paused; }
+  .home-intro:has(.home-motion-toggle:checked) :is(.home-lead-copy > p, .home-lead-copy > h1, .home-hero-visual, .home-hero-field, .home-orbit-runner, .home-trend-current, .home-structure-prism, .home-framework-badge, .home-step-node, .home-asset-layer, .home-asset-projection),
+  .home-intro:has(.home-motion-toggle:checked) :is(.home-chart-glass, .home-framework-badge, .home-process li)::before,
+  .home-intro:has(.home-motion-toggle:checked) .home-process li::after { animation-play-state: paused; }
 
   @media (max-width: 760px) {
     .home-process li[data-home-revealed]::before {
       --home-track-start: scaleY(.6);
       transform-origin: center top;
     }
+    .home-process li[data-home-revealed]::after {
+      inset: 0 auto auto 36px;
+      inline-size: 1px;
+      block-size: 30%;
+      background: linear-gradient(180deg, transparent, #83cffa 85%, #e2f8ff);
+      animation-name: home-track-signal-vertical;
+    }
+    .home-process li:nth-child(n+3)[data-home-revealed]::after { background: linear-gradient(180deg, transparent, #ae98ff 85%, #f2e6ff); }
   }
   @media (hover: hover) and (pointer: fine) {
     .home-intro:not(:has(.home-motion-toggle:checked)) :is(.home-primary, .home-secondary, .story-link) > span {
@@ -58,6 +102,38 @@
   }
 }
 
+@media (forced-colors: active) {
+  .home-hero-field, .home-orbit-lanes { display: none; }
+}
+
+@keyframes home-field-drift { to { transform: translate(2%, -3%) scale(1.09); opacity: 1; } }
+@keyframes home-orbit-flight {
+  from { transform: rotate(0deg); opacity: .94; }
+  to { transform: rotate(360deg); opacity: .94; }
+}
+@keyframes home-trend-current {
+  from { transform: translateX(-190px); opacity: 0; }
+  15%, 84% { opacity: .92; }
+  to { transform: translateX(710px); opacity: 0; }
+}
+@keyframes home-structure-prism { 0%, 100% { opacity: 0; } 24% { opacity: .82; } }
+@keyframes home-badge-orbit { from { opacity: .15; transform: rotate(-86deg) scale(.94); } }
+@keyframes home-track-signal {
+  from { transform: translateX(0); opacity: 0; }
+  22%, 76% { opacity: .9; }
+  to { transform: translateX(230%); opacity: 0; }
+}
+@keyframes home-track-signal-vertical {
+  from { transform: translateY(0); opacity: 0; }
+  22%, 76% { opacity: .9; }
+  to { transform: translateY(230%); opacity: 0; }
+}
+@keyframes home-asset-project {
+  from { transform: scale(.72); opacity: 0; }
+  33% { opacity: .8; }
+  to { transform: scale(1.14); opacity: 0; }
+}
+
 @keyframes home-intro-enter { from { opacity: .8; transform: translateY(7px); } }
 @keyframes home-chart-sweep {
   from { opacity: 0; transform: translateX(-85%); }
@@ -66,4 +142,4 @@
 }
 @keyframes home-badge-enter { from { opacity: .64; transform: translateY(10px) rotate(-7deg) scale(.92); } }
 @keyframes home-track-enter { from { opacity: .45; transform: var(--home-track-start); } }
-@keyframes home-plate-enter { from { opacity: .65; transform: translateY(12px); } }
+@keyframes home-plate-enter { from { opacity: .34; transform: translateY(-30px); } }

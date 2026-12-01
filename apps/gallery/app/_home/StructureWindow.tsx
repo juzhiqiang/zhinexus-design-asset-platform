@@ -155,6 +155,9 @@ export function StructureWindow() {
         <filter id="struct-focus-blur" x="-80%" y="-80%" width="260%" height="260%">
           <feGaussianBlur stdDeviation="4" />
         </filter>
+        <linearGradient id="home-structure-prism" x2="0%" y2="100%">
+          <stop stopColor="#F0E9FF" /><stop offset="1" stopColor="#927DFF" stopOpacity="0" />
+        </linearGradient>
       </defs>
 
       {/* 柔焦环境反射 */}
@@ -191,7 +194,7 @@ export function StructureWindow() {
       <path d="M61 258h368" stroke="#BFA9FF15" strokeWidth="1" fill="none" />
 
       {/* 八根缎面金属序列柱 */}
-      {COLUMNS.map((column) => {
+      {COLUMNS.map((column, index) => {
         const { x, y, height, tone, accent, label } = column;
         return (
           <g key={label}>
@@ -228,6 +231,10 @@ export function StructureWindow() {
               stroke="#E6E9FF68"
               strokeWidth="1"
             />
+            <g className="home-structure-prism" style={{ animationDelay: `${145 + index * 55}ms` }}>
+              <path d={`M${x} ${y + 8}l13-8h25l-13 8z`} fill="#DAD2FF" />
+              <path d={`M${x + 2} ${y + 9}h22v${height - 9}h-22z`} fill="url(#home-structure-prism)" />
+            </g>
             {/* 左缘银白倒角 / 右缘紫钛倒角 / 窄幅柔亮反射 */}
             <rect x={x} y={y + 9} width="1" height={height - 9} fill="url(#col-bevel-left)" />
             <rect x={x + 24} y={y + 9} width="0.7" height={height - 9} fill="url(#col-bevel-right)" />
