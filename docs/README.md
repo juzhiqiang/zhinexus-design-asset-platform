@@ -1,6 +1,6 @@
 # Zhinexus 设计资产平台 — 文档索引
 
-本文件是 `docs/` 的总索引与唯一阅读入口。2026-12-01 第六轮整合精简后，`docs/` 保留 **50 篇现行与归档文档**（含本索引共 51 篇）：操作指南、工程基线、有效契约、分期用法、核心计划与提案、设计说明、验收材料以及 13 篇验证汇编。被清理的短期过程计划（2026-11-26～29 共 12 篇）与被替代的过程设计预览目录（`2026-11-30-gemini` 与 `2026-11-30-gemini-glass`）均可通过 Git 历史完整恢复；21 篇 2026-11-26～30 独立验证记录已一字不改归并入两篇新汇编。
+本文件是 `docs/` 的总索引与唯一阅读入口。2026-12-01 第六轮整合精简并补充浏览器测试环境指南后，`docs/` 保留 **51 篇现行与归档文档**（含本索引共 52 篇）：操作指南、工程基线、有效契约、分期用法、核心计划与提案、设计说明、验收材料以及 13 篇验证汇编。被清理的短期过程计划（2026-11-26～29 共 12 篇）与被替代的过程设计预览目录（`2026-11-30-gemini` 与 `2026-11-30-gemini-glass`）均可通过 Git 历史完整恢复；21 篇 2026-11-26～30 独立验证记录已一字不改归并入两篇新汇编。
 
 ## 目录结构
 
@@ -8,7 +8,7 @@
 docs/
 ├── README.md                     本文件：总索引、事实来源速查、阅读约定
 ├── versions.discovery.json       版本发现证据（status 为 official-discovery-only，勿移动）
-├── guides/                       使用与运维指南（12 篇）——「现在怎么做」
+├── guides/                       使用与运维指南（13 篇）——「现在怎么做」
 ├── foundation/                   工程基线验证（2 篇，AGENTS.md 指定的事实来源）
 ├── specs/                        仍然成立的契约与边界（4 篇）
 ├── phases/
@@ -51,11 +51,12 @@ docs/
 
 ## 分类导航
 
-### 指南 `docs/guides/`（12 篇）
+### 指南 `docs/guides/`（13 篇）
 
 | 文件 | 主题 |
 |---|---|
 | [quickstart.md](guides/quickstart.md) | 本地开发、三存储启动与运维演练入口 |
+| [browser-testing.md](guides/browser-testing.md) | Playwright Chromium 安装、环境变量与 worktree 浏览器测试排查 |
 | [juz-workbench.md](guides/juz-workbench.md) | `juz` 本地工作台创建、双框架调试与冻结预览 |
 | [component-inputs.md](guides/component-inputs.md) | `api/demo.json` 多场景输入与低代码/工作台契约 |
 | [project-publishing.md](guides/project-publishing.md) | 从真实业务项目发布已有组件包（CLI / 后台） |
