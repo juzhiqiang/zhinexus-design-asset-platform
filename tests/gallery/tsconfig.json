@@ -1,0 +1,8 @@
+{
+  "extends": "../../apps/gallery/tsconfig.json",
+  "compilerOptions": {
+    "noEmit": true,
+    "types": ["node"]
+  },
+  "include": ["../../apps/gallery/next-env.d.ts", "./**/*.ts"]
+}
