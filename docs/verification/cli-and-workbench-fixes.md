@@ -374,3 +374,65 @@ Windows，全局 pnpm 12.18.0。完整构建、类型检查和测试使用仓库
 - 已安装 CLI 的冻结分发包 `packages/component-cli/.release/juz-cli-0.1.5.tgz` SHA-256 保持 `2936c1d960e00cebba82a26d2a6a3db6f33d198d0d8ef4d571efe01d5e5544c1`；本轮没有重新打包或安装。
 - 本轮未重跑独立平台测试与全站 `test:browser`，未代用户发布组件；真实签名、撤权和安装后 CLI 验证见开发记录，不以本轮普通回归替代外部生产 G2 验收。
 - 未更改用户开发服务、容器、数据库、账号授权、凭据或冻结发布材料；本任务未执行 push、创建 tag 或向注册表发布。网页主动续签与外部 OIDC refresh 仍不在本轮范围。
+
+### 2026-12-01-cli-release-provenance.md
+
+### CLI 发布前材料复核与消费者实测版本修复验证
+
+日期：2026-12-01（Asia/Shanghai）。本记录为新增独立记录，不改写上方历史验收。
+
+#### 范围与基线
+
+- 基线 `main` `309ac948`（根 0.2.26），分支 `fix/cli-release-provenance`，在独立 worktree 实施，主工作区 tracked 文件未修改。画廊整卡修复先行合入 `main` 并占用 0.2.27，本修复随后 rebase 到 `main` `f037a787`，根版本顺延为 0.2.28；rebase 后的复验见下方「rebase 后复验」。
+- 来源：2026-12-01 整体架构审查列出的高级别问题。修复两项：`component release` 上传前不复核冻结材料；`prepare-release` / `check` 的报告与兼容记录写死框架、ECharts 与 CLI 版本。
+- 审查中的「兼容性证据接口直接写入 passed」经核对属于既有设计（维护者提交本地探针证据，服务端零信任核对后入库，见 `sdk-release.md` B2 交付），本轮不改；`prepare-release` 报告 `baselineResult: 'NEW'` 表示未对比基线，符合契约，本轮不改。
+- 没有共享契约、Schema、工作区成员、服务端或发布协议变化。原架构 SHA-256 保持 `E59BB77EDE1497D349FCC5EAE49BF892E1C92572F4777535FF13B89E1A371723`。
+
+#### 实现
+
+- `packages/component-cli/src/local/release.ts`：读取 Bundle 后只取清单内文件，调用契约 `validateReleaseBundle` 复核字节数、SHA-256、报告结构与环境键；失败抛出 `BUNDLE_INVALID`，不发出任何平台请求。清单外的本地会话文件不上传、不参与校验，断点恢复不受影响。
+- 新增 `packages/component-cli/src/local/consumer-versions.ts`：从干净消费者 `node_modules` 读取 vue / react / react-dom / echarts 精确版本，缺失或非精确版本抛出 `CONSUMER_VERSION_UNKNOWN`。
+- `local/manifest.ts` 与 `commands/check.ts`：截图环境、兼容记录使用上述实测版本；`toolVersion` 使用 `readCliToolVersion()`。
+
+#### RED 与定向验证
+
+| 命令 | 结果 |
+| --- | --- |
+| `vitest run tests/unit/cli-release-bundle-integrity.test.ts`（修复前） | RED：同长度篡改与清单外文件两例均未被拦截，实际发出 `POST /v1/uploads` |
+| `vitest run tests/unit/cli-consumer-versions.test.ts`（修复前） | RED：模块不存在 |
+| 上述两文件（修复后） | 2 文件 6/6 通过 |
+| `vitest run` CLI 发布相关既有单元测试 4 文件 + 新文件 | 5 文件 57/57 通过 |
+| `vitest run tests/integration/cli-bundle.test.ts` | 3/3 通过；本地 Chromium 真实生成 14 个实现，新增断言报告 `toolVersion` 等于 CLI 版本、兼容记录版本等于报告实测环境 |
+
+#### 工程验证
+
+Windows，全局 pnpm 12.18.0，仓库已有 Node v26.13.0（系统 Node v24.6.0 无法安装当前依赖）。worktree 内 `.tools` 的 Node、pnpm、Playwright 目录以目录链接指向主仓库同名目录；测试使用 Windows 自带 `tar`，并设置 `PLAYWRIGHT_BROWSERS_PATH` 与 `T17_MATRIX_PLAYWRIGHT_BROWSERS_PATH` 指向本机浏览器缓存。
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm verify:workspace` | 通过 |
+| `turbo run build --force` | 退出 0 |
+| `pnpm typecheck` | 退出 1：`tests/gallery/home-design.test.ts`、`subpages-design.test.ts` 相对导入缺扩展名（TS2835），为 `main` 既有问题（`37d8dd29` 引入），本轮未触碰；`@company/component-cli` typecheck 与 `tests/admin` tsc 通过 |
+| `pnpm test:t10` | 168 例：161 通过、7 既有跳过、0 失败 |
+| 根 `vitest run` 首轮 | 202 文件：189 通过、13 失败（缺仓库本地 Node / pnpm / Chromium，worktree 环境原因） |
+| 补齐工具链后重跑 13 个失败文件 | 12 文件通过；`t17-matrix/browser.test.ts` 设置浏览器路径后 22/22 通过 |
+
+#### 验收边界
+
+- 未运行 `test:browser`、`test:platform` 与真实三存储发布；未重新打包或安装 juz 分发包，未代用户发布组件。
+- `pnpm typecheck` 未全绿，原因见上表，需另行修复画廊测试导入。
+- 未执行 push、tag 或注册表发布。
+
+#### rebase 后复验
+
+修复提交 rebase 到 `main` `f037a787`（含画廊整卡修复，根 0.2.27）后，根版本升至 0.2.28，CLI 仍为 0.1.7。
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm verify:workspace` | 通过 |
+| `pnpm verify:docs` | 通过 |
+| `pnpm verify:release` | 通过：根 0.2.28 与 CHANGELOG 首节一致 |
+| `pnpm --filter @company/component-cli typecheck` / `build` | 均退出 0 |
+| `vitest run` 发布相关单元测试 6 文件 + `tests/integration/cli-bundle.test.ts` | 7 文件 63/63 通过 |
+
+`main` 新增的画廊改动与本修复文件不重叠，未重跑全量 `vitest run` 与 `test:t10`。
