@@ -321,7 +321,7 @@ export default function CompanyLibraryPage() {
                     <div className="card-header">
                       <div>
                         <h2 className="card-title">
-                          <Link href={detailHref}>{display?.chineseName ?? item.componentId}</Link>
+                          <Link href={detailHref} className="card-primary-link">{display?.chineseName ?? item.componentId}</Link>
                         </h2>
                         <div className="card-subtitle">
                           {display?.name ?? item.componentId} ({item.componentId})

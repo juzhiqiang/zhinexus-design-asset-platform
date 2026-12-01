@@ -58,7 +58,8 @@ test.describe('Gallery /library authenticated catalog & detail isolation', () =>
     await page.goto(`${origin}/library`);
     await expect(page.getByTestId('library-subject')).toHaveText('alice');
     await expect(page.getByTestId('library-grid')).toContainText('折线图');
-    await page.getByRole('link', { name: /查看已授权详情与预览/ }).click();
+    await page.locator('.component-card').click({ position: { x: 8, y: 8 } });
+    await expect(page).toHaveURL(`${origin}/library/release-vue`);
 
     await expect(page.getByTestId('library-detail')).toBeVisible();
     await expect(page.locator('.status-grid')).toContainText('@company/charts-vue@0.0.12');
@@ -67,6 +68,28 @@ test.describe('Gallery /library authenticated catalog & detail isolation', () =>
     await expect(page.locator('iframe.preview-frame')).toHaveAttribute('src', ipBootstrap);
     // 内部详情使用 /v1/me/variant-releases/:id/compatibility，不得按公开目录 /v1/components 选版本
     expect(publicCatalogCalls).toBe(0);
+  });
+
+  test('company card framework links keep their own destination and selected framework sets the card destination', async ({ page }) => {
+    const catalog = catalogFixture('vue');
+    catalog.items[0]!.variants.push(...catalogFixture('react').items[0]!.variants);
+    await page.route('**/v1/auth/oidc/session', (route) =>
+      route.fulfill({ json: { authenticated: true, administrator: false, subject: 'alice', roles: ['reader'] } }),
+    );
+    await page.route('**/v1/me/components**', (route) => route.fulfill({ json: catalog }));
+    await page.route('**/v1/me/variant-releases/release-react', (route) =>
+      route.fulfill({ status: 404, json: { code: 'NOT_FOUND' } }),
+    );
+
+    await page.goto(`${origin}/library`);
+    await page.getByRole('link', { name: 'React 19 · v0.0.12', exact: true }).click();
+    await expect(page).toHaveURL(`${origin}/library/release-react`);
+    await expect(page.getByTestId('library-detail-not-found')).toBeVisible();
+
+    await page.goto(`${origin}/library`);
+    await page.getByRole('tab', { name: 'React 19', exact: true }).click();
+    await page.locator('.component-card').click({ position: { x: 8, y: 8 } });
+    await expect(page).toHaveURL(`${origin}/library/release-react`);
   });
 
   test('unauthorized user (403) cannot view private list or detail and sees zero iframes', async ({ page }) => {

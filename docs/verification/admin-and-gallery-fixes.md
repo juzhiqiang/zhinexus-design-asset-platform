@@ -1043,3 +1043,16 @@ Pencil MCP `Get` 实查六张画板，六页共 702 个命名节点，未命名�
 - `pnpm typecheck`：实际执行失败，仅剩既有 `tests/gallery/home-design.test.ts`／`subpages-design.test.ts` 无扩展名导入的 TS2835 及连带 TS7031；本轮新用例未新增根类型错误。未执行全量服务测试、真实 OIDC、其他浏览器、真实手机或线上部署；后台检查仍使用模拟 visibility 事件。
 - `pnpm verify:workspace`、`pnpm verify:docs`、`pnpm verify:release` 与 `git diff --check` 通过，文档检查只有既有非阻断提示。原始架构文档 SHA-256 保持 `e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723`。
 - 本轮属于平台 `0.2.26`／画廊 `0.1.10` 同一未发布首页细化周期，按规则合并升版，只补当前版本 CHANGELOG；不重复递增版本、不推送。Modern Web Guidance 检索并完整读取 `motion`，应用“Prefer to animate `opacity` and `transform`”及 no-preference 中启用动效的规则。
+
+### 2026-12-01 目录卡片整卡跳转
+
+基线 `309ac948`，分支 `fix/gallery-card-navigation`。公开目录与公司组件的标题保留原生 Next Link，通过单个 `card-primary-link::after` 覆盖整卡；只提升其他链接和按钮的层级，重试预览图和 Vue／React 详情入口仍独立响应。主链接键盘聚焦时显示整卡描边，公司卡片主入口沿用当前筛选实现。没有添加点击处理器、依赖或改变布局、权限与 API。
+
+- RED：`pnpm exec playwright test --config tests/gallery-resilience.playwright.config.ts --grep 'public cards open details from padding' --max-failures=1`，390px 点击卡片留白后仍停在 `/components`，按预期失败。
+- GREEN：`pnpm exec playwright test --config tests/gallery-resilience.playwright.config.ts --output test-results/gallery-card-navigation`，10 项通过（13.4s），由配置实际重建画廊生产产物。覆盖 390／1440px 留白、描述、预览图点击、原生修饰键新标签页、Shift+Tab 聚焦和 Enter、禁用脚本跳转、预览图失败重试与框架切换、320–1440px 无溢出。新标签页测试初次监听 `page.popup` 超时；截图已显示详情新标签页实际打开，改为监听浏览器上下文的 `page` 事件后通过，未为测试更改导航实现。
+- 先关闭 `pnpm dev` 并确认 5173–5177 无监听，再设置 `NEXT_PUBLIC_SITE_URL=http://127.0.0.1:5173` 执行 `pnpm build`：11 项成功、8 项缓存，画廊／后台／CLI 实际重建。保持相同环境执行 `pnpm test:browser gallery-library-auth.spec.ts gallery-subpages.spec.ts gallery-rendering.spec.ts --trace retain-on-failure`：25 项通过（15.9s）。公司组件整卡进入真实详情视图；独立 React 链接与 React 筛选后的主入口到达正确实现路径，未登录和撤权隔离回归通过。上述鉴权数据及资源使用本机测试 fixture，不冒充真实 OIDC／线上发布验收。
+- `pnpm --filter @company/gallery typecheck` 通过；`pnpm exec vitest run tests/gallery`：8 文件、62 项通过。`pnpm typecheck` 实际执行失败，错误仍仅为 `tests/gallery/home-design.test.ts`／`subpages-design.test.ts` 既有 NodeNext 无扩展名导入的 TS2835 及连带 TS7031，本轮浏览器测试无新增类型错误。
+- 主代理检查本机 Chromium 的 1440／390px 目录及整卡键盘焦点截图，卡片尺寸、留白、按钮与整卡描边正常；截图留在忽略目录 `test-results/gallery-card-navigation`。未验证其他浏览器、真实手机、真实登录、全量服务测试或线上部署。
+- `pnpm verify:workspace`、`pnpm verify:docs`、`pnpm verify:release` 与 `git diff --check` 通过，文档检查仅有既有非阻断提示。工具链实际为 pnpm 12.18.0、Node v24.6.0；原始架构文档 SHA-256 保持 `e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723`。
+- 本轮按独立卡片交互修复升级平台至 `0.2.27`、画廊至 `0.1.11`，版本与 CHANGELOG 独立提交；不合并、不推送。Modern Web Guidance 检索并完整读取 `card`，应用“use a native link for navigation”与“keep links and buttons for independent actions as separate native controls”，扩展主链接点击范围且不提升整块内容容器。
+- 独立只读审查未发现 Critical／Important／Minor 缺陷，核对覆盖层、缩略图重试层叠、框架目标、焦点描边与测试断言；审查方未独立运行浏览器。文字拖选命中变化作为整卡链接的交互取舍保留，不额外加入复制功能。

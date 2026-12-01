@@ -255,7 +255,7 @@ export function CatalogViewer({
                   <div className="card-header">
                     <div>
                       <h2 className="card-title">
-                        <Link href={detailHref}>{item.chineseName}</Link>
+                        <Link href={detailHref} className="card-primary-link">{item.chineseName}</Link>
                       </h2>
                       <div className="card-subtitle">{item.name} ({item.id})</div>
                     </div>

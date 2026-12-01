@@ -7,6 +7,63 @@ async function setApiState(request: APIRequestContext, catalog: 'ready' | 'empty
   expect(response.ok()).toBe(true);
 }
 
+for (const width of [390, 1440]) {
+  test(`public cards open details from padding, description, and thumbnail at ${width}px`, async ({ page, request }) => {
+    await setApiState(request, 'ready', 'success');
+    await page.setViewportSize({ width, height: 900 });
+    for (const target of ['padding', '.card-desc', '.card-thumbnail-frame']) {
+      await page.goto('/components');
+      const card = page.locator('.component-card');
+      const position = await card.evaluate((element, selector) => {
+        if (selector === 'padding') return { x: 8, y: 8 };
+        const rect = element.getBoundingClientRect();
+        const targetRect = element.querySelector(selector)!.getBoundingClientRect();
+        return { x: targetRect.left - rect.left + targetRect.width / 2, y: targetRect.top - rect.top + targetRect.height / 2 };
+      }, target);
+      await card.click({ position });
+      await expect(page).toHaveURL(/\/components\/line$/);
+      await expect(page.getByRole('heading', { level: 1 })).toContainText('折线图');
+    }
+  });
+}
+
+test('public card links support new tabs and visible keyboard focus', async ({ page, request }, testInfo) => {
+  await setApiState(request, 'ready', 'success');
+  await page.goto('/components');
+  const [detailTab] = await Promise.all([
+    page.context().waitForEvent('page'),
+    page.locator('.component-card').click({ position: { x: 8, y: 8 }, modifiers: ['ControlOrMeta'] }),
+  ]);
+  await expect(detailTab).toHaveURL(/\/components\/line$/);
+  await expect(page).toHaveURL(/\/components$/);
+  await detailTab.close();
+
+  await page.locator('.card-arrow').focus();
+  await page.keyboard.press('Shift+Tab');
+  await expect(page.locator('.card-title a')).toBeFocused();
+  const focusRing = await page.locator('.card-title a').evaluate((link) => {
+    const ring = getComputedStyle(link, '::after');
+    return { visible: link.matches(':focus-visible'), outline: ring.outlineStyle, width: ring.outlineWidth };
+  });
+  expect(focusRing).toEqual({ visible: true, outline: 'solid', width: '2px' });
+  await page.screenshot({ path: testInfo.outputPath('catalog-card-focus.png'), fullPage: true });
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL(/\/components\/line$/);
+});
+
+test('public cards open details without JavaScript', async ({ browser, request }) => {
+  await setApiState(request, 'ready', 'success');
+  const context = await browser.newContext({ javaScriptEnabled: false });
+  try {
+    const page = await context.newPage();
+    await page.goto('http://127.0.0.1:5183/components');
+    await page.locator('.component-card').click({ position: { x: 8, y: 8 } });
+    await expect(page).toHaveURL(/\/components\/line$/);
+  } finally {
+    await context.close();
+  }
+});
+
 test('home and public catalog content fit narrow and desktop viewports', async ({ page, request }, testInfo) => {
   await setApiState(request, 'ready');
 
@@ -152,6 +209,7 @@ test('failed thumbnails retry until recovery and framework changes reset image s
   const reservedHeight = await page.locator('.card-thumbnail-frame').evaluate((frame) => frame.getBoundingClientRect().height);
   await page.screenshot({ path: testInfo.outputPath('thumbnail-failed.png'), fullPage: true });
   await page.getByRole('button', { name: '重试预览图' }).click();
+  await expect(page).toHaveURL(/\/components$/);
   await expect.poll(async () => {
     const attempts = await (await request.get(apiOrigin + '/__test/artifact-attempts')).json() as Record<string, number>;
     return attempts['release-vue'] ?? 0;

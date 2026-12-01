@@ -407,6 +407,8 @@ a:hover {
 }
 
 .component-card {
+  position: relative;
+  isolation: isolate;
   min-inline-size: 0;
   display: flex;
   flex-direction: column;
@@ -422,6 +424,28 @@ a:hover {
   border-color: var(--gallery-border-strong);
   background: var(--gallery-surface-hover);
   transform: translateY(-2px);
+}
+
+.card-primary-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--gallery-radius-card);
+}
+
+.component-card :is(a:not(.card-primary-link), button) {
+  position: relative;
+  z-index: 2;
+}
+
+.card-primary-link:focus-visible {
+  outline: none;
+}
+
+.card-primary-link:focus-visible::after {
+  outline: 2px solid var(--gallery-accent);
+  outline-offset: 3px;
 }
 
 .card-header {
