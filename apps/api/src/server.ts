@@ -1,20 +1,10 @@
 import { buildServer } from './app.js';
 import { environmentOptions } from './platform.js';
+import { devAdminFromEnvironment } from './identity/local/dev-admin.js';
 
 const options = environmentOptions();
-if (
-  process.env.NODE_ENV !== 'production'
-  && process.env.PLATFORM_DEV_ADMIN !== 'false'
-  && !options.oidc
-  && !options.access
-  && !options.localIdentity
-  && !options.identity
-) {
-  options.devAdmin = {
-    username: process.env.PLATFORM_DEV_ADMIN_USERNAME || 'admin',
-    password: process.env.PLATFORM_DEV_ADMIN_PASSWORD || 'ZhinexusAdmin!2026',
-  };
-}
+const devAdmin = devAdminFromEnvironment(process.env, options);
+if (devAdmin) options.devAdmin = devAdmin;
 
 const app = await buildServer(options);
 app.enableShutdownHooks();
