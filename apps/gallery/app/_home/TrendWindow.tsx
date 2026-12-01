@@ -155,6 +155,7 @@ export function TrendWindow() {
       <path d="M691 277l36-27m-36-117l36-27" stroke="#B3D4FF30" strokeWidth="1" fill="none" />
 
       {/* 趋势体积投影幕 */}
+      <g className="home-trend-surface">
       <path d={`${CURVE}L676 277H60Z`} fill="url(#trend-volume)" />
       {/* 地面柔影 + 参照轨迹 */}
       <path
@@ -205,6 +206,7 @@ export function TrendWindow() {
 
       <g mask="url(#home-trend-path)">
         <rect className="home-trend-current" width="190" height="328" fill="url(#home-trend-current)" />
+        <rect className="home-trend-live" width="190" height="328" fill="url(#home-trend-current)" />
       </g>
 
       {/* 曲面微刻节点 */}
@@ -238,6 +240,7 @@ export function TrendWindow() {
       />
       <circle cx="567" cy="179" r="5" stroke="#EAF8FF" fill="#0C1A38" />
       <circle cx="567" cy="179" r="2" fill="#EAF8FF" />
+      </g>
 
       {/* 注释细引线 */}
       <path d="M593 147v9l-16 13" stroke="#80AEE95B" strokeWidth="1" fill="none" />

@@ -197,7 +197,7 @@ export function StructureWindow() {
       {COLUMNS.map((column, index) => {
         const { x, y, height, tone, accent, label } = column;
         return (
-          <g key={label}>
+          <g className="home-structure-column" key={label} style={{ animationDelay: `${index * 55}ms` }}>
             <ellipse
               cx={x + 19}
               cy="263"
@@ -235,6 +235,7 @@ export function StructureWindow() {
               <path d={`M${x} ${y + 8}l13-8h25l-13 8z`} fill="#DAD2FF" />
               <path d={`M${x + 2} ${y + 9}h22v${height - 9}h-22z`} fill="url(#home-structure-prism)" />
             </g>
+            <path className="home-structure-live" style={{ animationDelay: `${index * 90}ms` }} d={`M${x} ${y + 8}l13-8h25l-13 8z`} fill="#F0E9FF" />
             {/* 左缘银白倒角 / 右缘紫钛倒角 / 窄幅柔亮反射 */}
             <rect x={x} y={y + 9} width="1" height={height - 9} fill="url(#col-bevel-left)" />
             <rect x={x + 24} y={y + 9} width="0.7" height={height - 9} fill="url(#col-bevel-right)" />

@@ -1016,3 +1016,17 @@ Pencil MCP `Get` 实查六张画板，六页共 702 个命名节点，未命名�
 - 原始架构文档 SHA-256 仍为 e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723，未修改契约、依赖或已有发布产物。
 
 收口补充：pnpm verify:workspace、pnpm verify:docs、pnpm verify:release 与 git diff --check 均通过；文档检查仅报告既有历史链接提示。
+
+### 2026-12-01 首页动效增强
+
+基线 `6ec8a01f`，分支 `feat/home-motion-choreography`。在现有首页版式上增强首屏／章节错峰、趋势揭示、八柱生长、间歇巡游高光、双框架核心光路和资产浮动。桌面装饰使用原生 CSS 滚动时间线；不支持时为静态构图。未修改 `SiteHeader`、契约、依赖、示意数值或原始架构文档。
+
+- 参考：本机 Playwright 实际访问 Linear、Resend 与 Vercel 官网；等待字体和首屏入场后重新检查 Linear／Resend 的画面及实际 CSS 动画，提取分层呈现、文字错峰、慢速光影的节奏。参考截图在忽略目录 `test-results/motion-references`，未将早期未加载完成的帧当作设计结论。
+- RED：使用连接本机 dev 的临时 Playwright 配置运行新增前三项用例；分别因旧入场仅 280ms、无持续趋势光层、滚动时装饰深度不变而失败。GREEN：新增 4 项通过，之后补入入场事件暂停取帧与空动画守卫，避免有限动画已结束造成测试竞态。
+- `pnpm build`：11 项成功，8 项使用缓存；画廊、后台与 CLI 实际重建，画廊 `/` 继续静态预渲染。构建前已关闭本机 dev，释放 5173–5177 端口。
+- `pnpm --filter @company/gallery typecheck`：实际执行通过。`pnpm exec vitest run tests/gallery`：8 文件、62 项通过。
+- `pnpm test:browser home-motion.spec.ts gallery-rendering.spec.ts gallery-subpages.spec.ts`：最终 21 项通过（11.6s）。覆盖真实入场帧、巡游 transform 变化、离屏暂停后动画时间冻结、后台 visibility 事件、动态减少动态偏好与恢复、无脚本 320px、原有一次入场不重播、框架 tab 键盘切换，以及五种宽度的导航／历史回归。后台处理通过模拟 `document.hidden` 并触发 `visibilitychange` 验证，未等同于操作系统切窗测试。
+- 本机 Chromium 检查桌面首屏入场及稳定帧、共享核心、目录和团队区画面，以及 390／320px 全页截图；窄屏 `scrollWidth` 分别为 390／320，无新增横向溢出。实际截图留在忽略目录 `test-results/home-motion`；手机浮动位移为桌面一半。
+- 根 `pnpm typecheck`：已执行，新增测试的空值类型错误修正后再次执行，现只剩基线 `tests/gallery/home-design.test.ts` 和 `subpages-design.test.ts` 的 NodeNext 无扩展名导入（TS2835）及连带 TS7031；根检查未通过，不计为通过。未运行全量服务测试、真实 OIDC、其他浏览器、真实手机或线上部署。
+- `pnpm verify:workspace`、`pnpm verify:docs`、`pnpm verify:release` 与 `git diff --check` 已执行；文档检查仅报告既有历史链接提示。原始架构文档 SHA-256 保持 `e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723`。
+- 独立只读审查未发现 Critical／Important／Minor 问题；原生滚动时间线按滚动进度运行，减少动态时禁用；恢复正常偏好不重播入场。审查方未独立运行浏览器或检查截图，上述运行证据均来自主代理实测。

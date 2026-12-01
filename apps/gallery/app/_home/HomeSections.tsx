@@ -26,11 +26,11 @@ export function HomeSections() {
   return (
     <div className="home-shell home-details">
       <section className="home-framework" aria-labelledby="framework-title">
-        <div className="home-chapter">
+        <div className="home-chapter" data-home-reveal>
           <span className="home-chapter-index" aria-hidden="true">01 / NATIVE BY DESIGN</span>
           <div className="home-chapter-head"><h2 id="framework-title">一种资产，两套原生实现</h2><p>不用改变熟悉的开发方式。<br />Vue 与 React 共享 ECharts 6 核心，<br />各自实现、发布和验证。</p></div>
         </div>
-        <div className="home-framework-pair" data-home-reveal>
+        <div className="home-framework-pair" data-home-reveal data-home-scene>
           <CoreCircuit />
           <div className="home-framework-node home-framework-vue">
             <div className="home-framework-badge" data-home-reveal><VueMark /></div>
@@ -49,14 +49,14 @@ export function HomeSections() {
       </section>
 
       <section className="home-capabilities" aria-labelledby="capability-title">
-        <div className="home-chapter">
+        <div className="home-chapter" data-home-reveal>
           <span className="home-chapter-index" aria-hidden="true">02 / MORE THAN A PREVIEW</span>
           <div className="home-chapter-head"><h2 id="capability-title">从看见效果，<br />到放心落地。</h2><p>画面之外，接入需要的信息同样重要。<br />预览、API、依赖和检查来源，逐项确认。</p></div>
         </div>
         <div className="home-capability-grid">
           <article className="home-capability home-capability-preview">
             <div className="home-feature-copy"><span className="home-feature-label">DISCOVER / PREVIEW</span><h3>先看见，再决定。</h3><p>从效果出发挑选组件，在隔离的沙箱里预览。</p></div>
-            <div className="home-catalog-scene" data-home-reveal aria-hidden="true">
+            <div className="home-catalog-scene" data-home-reveal data-home-scene aria-hidden="true">
               <div className="home-catalog-toolbar"><span><HomeIcon name="search" size={15} /> 发现你的下一个组件</span><span>示意界面</span></div>
               <div className="home-catalog-visuals">
                 <div className="home-catalog-line"><div><span>Line chart</span><span>01 / TREND</span></div><ProductChart /><span className="home-catalog-kind">折线图</span></div>
@@ -75,19 +75,19 @@ export function HomeSections() {
           </article>
           <article className="home-capability home-capability-version">
             <div className="home-feature-copy"><span className="home-feature-label">EXPLICIT / REPEATABLE</span><h3>每一次接入，都明确。</h3><p>选定框架、核对依赖，再安装精确版本。</p></div>
-            <div className="home-version-art" aria-hidden="true"><div className="home-version-cube"><HomeIcon name="package" size={44} /></div><div className="home-version-path"><span>组件</span><i /><span>框架</span><i /><strong>版本</strong></div></div>
+            <div className="home-version-art" data-home-scene aria-hidden="true"><div className="home-version-cube"><HomeIcon name="package" size={44} /></div><div className="home-version-path"><span>组件</span><i /><span>框架</span><i /><strong>版本</strong></div></div>
           </article>
         </div>
       </section>
 
       <section className="home-process" aria-labelledby="process-title">
-        <div className="home-chapter">
+        <div className="home-chapter" data-home-reveal>
           <span className="home-chapter-index" aria-hidden="true">03 / FROM DISCOVERY TO DELIVERY</span>
           <div className="home-chapter-head"><h2 id="process-title">从发现到本地验证</h2><Link className="story-link" href="/guide">查看使用指南 <span aria-hidden="true">↗</span></Link></div>
         </div>
         <ol role="list">
           {steps.map(([icon, title, description, label], index) => (
-            <li key={title} data-home-reveal>
+            <li key={title} data-home-reveal data-home-scene>
               <div className="home-step-node" aria-hidden="true"><HomeIcon name={icon} size={21} /><span>0{index + 1}</span></div>
               <div className="home-step-copy"><span className="home-step-label" aria-hidden="true">{label}</span><h3>{title}</h3><p>{description}</p></div>
               <StepScene index={index} />
@@ -103,7 +103,7 @@ export function HomeSections() {
           <p>把项目里的好组件，沉淀为可以反复使用的团队资产。<br className="home-section-break" />登录后查看你有权限访问的公司组件。</p>
           <Link className="home-primary" href="/library" prefetch={false}>进入公司组件 <span aria-hidden="true">→</span></Link>
         </div>
-        <div className="home-company-universe">
+        <div className="home-company-universe" data-home-scene>
           <div className="home-company-orbit home-company-orbit-back" aria-hidden="true" />
           <div className="home-company-orbit" aria-hidden="true" />
           <AssetStack />

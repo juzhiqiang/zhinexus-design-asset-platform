@@ -1,4 +1,7 @@
 .home-intro { --home-ease-out: cubic-bezier(.23, 1, .32, 1); }
+.home-intro [data-home-scene] { --home-motion-state: paused; }
+.home-intro [data-home-scene][data-home-active] { --home-motion-state: running; }
+.home-intro[data-home-paused] [data-home-scene] { --home-motion-state: paused; }
 
 .home-hero-field {
   position: absolute;
@@ -11,17 +14,80 @@
 .home-orbit-runner, .home-trend-current, .home-structure-prism, .home-asset-projection { opacity: 0; }
 .home-orbit-runner { transform-origin: 0 0; }
 .home-asset-projection { transform-box: fill-box; transform-origin: center; }
+.home-trend-live, .home-structure-live, .home-circuit-flow, .home-asset-live { opacity: 0; }
+.home-asset-live { transform-box: fill-box; transform-origin: center; }
 
 @media (prefers-reduced-motion: no-preference) {
   .home-hero-field { animation: home-field-drift 10s ease-in-out infinite alternate; }
   .home-orbit-runner { animation: home-orbit-flight 10s linear -1.9s infinite; }
   .home-orbit-runner-violet { animation-duration: 13s; animation-delay: -4s; animation-direction: reverse; }
 
-  .home-lead[data-home-revealed] :is(.home-lead-copy > p, .home-lead-copy > h1, .home-hero-visual) {
-    animation: home-intro-enter 280ms var(--home-ease-out) backwards;
+  .home-lead[data-home-revealed] :is(.home-lead-copy > p, .home-lead-copy > h1, .home-lead-actions) {
+    animation: home-intro-enter 720ms var(--home-ease-out) backwards;
   }
-  .home-lead[data-home-revealed] .home-lead-copy > h1 { animation-delay: 45ms; }
-  .home-lead[data-home-revealed] :is(.home-lead-copy > p:not(.home-index), .home-hero-visual) { animation-delay: 90ms; }
+  .home-lead[data-home-revealed] .home-lead-copy > h1 { animation-delay: 60ms; }
+  .home-lead[data-home-revealed] .home-lead-copy > p:not(.home-index) { animation-delay: 120ms; }
+  .home-lead[data-home-revealed] .home-lead-actions { animation-delay: 180ms; }
+  .home-lead[data-home-revealed] .home-hero-visual { animation: home-hero-arrive 1.2s var(--home-ease-out) 120ms backwards; }
+  .home-chapter[data-home-revealed] :is(.home-chapter-index, h2, p, .story-link) { animation: home-intro-enter 720ms var(--home-ease-out) backwards; }
+  .home-chapter[data-home-revealed] h2 { animation-delay: 60ms; }
+  .home-chapter[data-home-revealed] :is(p, .story-link) { animation-delay: 120ms; }
+
+  .home-art[data-home-revealed] .home-trend-surface { animation: home-trend-grow 1.4s var(--home-ease-out) 120ms backwards; }
+  .home-art[data-home-revealed] .home-structure-column {
+    transform-box: fill-box;
+    transform-origin: center bottom;
+    animation: home-column-grow 920ms var(--home-ease-out) backwards;
+  }
+  .home-trend-live { animation: home-trend-travel 6s linear 1.4s infinite; }
+  .home-structure-live { animation: home-prism-breathe 4.8s linear infinite; }
+  .home-circuit-flow { animation: home-core-flow 4.8s linear 1.4s infinite; }
+  .home-circuit-flow-left { --home-trace-distance: -240px; }
+  .home-core-chip::after {
+    content: "";
+    position: absolute;
+    inset: -16px;
+    border: 1px solid #9edbff70;
+    border-radius: 30px;
+    pointer-events: none;
+    opacity: 0;
+    animation: home-core-halo 4.8s var(--home-ease-out) infinite;
+  }
+  .home-catalog-scene[data-home-revealed] .home-demo-curve { animation: home-trend-grow 1.4s var(--home-ease-out) 180ms backwards; }
+  .home-catalog-floating { animation: home-float 6s ease-in-out infinite; }
+  .home-version-cube { animation: home-package-float 6s ease-in-out infinite; }
+  .home-company-universe .home-asset-live { animation: home-asset-echo 4.8s var(--home-ease-out) infinite; }
+  .home-asset-satellite { animation: home-float 6s ease-in-out infinite; }
+  .home-asset-satellite-preview { animation-delay: -2s; }
+  .home-asset-satellite-docs { animation-delay: -4s; }
+  .home-intro :is(.home-hero-ring, .home-lead h1 span, .home-hero-field, .home-orbit-runner,
+    .home-trend-live, .home-structure-live, .home-circuit-flow, .home-catalog-floating,
+    .home-version-cube, .home-asset-live, .home-asset-satellite),
+  .home-intro .home-core-chip::after { animation-play-state: var(--home-motion-state, paused); }
+
+  /* Decorative scroll depth is progressive enhancement; content stays in normal flow. */
+  @supports ((animation-timeline: view()) and (animation-range: entry)) {
+    @media (min-width: 821px) {
+      .home-hero-art { overflow: clip; }
+      .home-lead { view-timeline: --home-hero block; }
+      .home-ring-plane {
+        animation: home-hero-depth auto linear both;
+        animation-timeline: --home-hero;
+        animation-range: exit 0% exit 100%;
+      }
+      .home-orbits {
+        animation: home-orbit-depth auto linear both;
+        animation-timeline: --home-hero;
+        animation-range: exit 0% exit 100%;
+      }
+      .home-company-universe { view-timeline: --home-assets block; }
+      .home-company-art {
+        animation: home-assets-depth auto linear both;
+        animation-timeline: --home-assets;
+        animation-range: entry 0% exit 100%;
+      }
+    }
+  }
 
   .home-chart-glass { position: absolute; inset: 0; overflow: clip; border-radius: inherit; pointer-events: none; }
   .home-art[data-home-revealed] .home-chart-glass::before {
@@ -87,6 +153,9 @@
 
 
   @media (max-width: 760px) {
+    .home-lead[data-home-revealed] .home-hero-visual { animation-name: home-hero-arrive-compact; }
+    .home-catalog-floating, .home-asset-satellite { animation-name: home-float-compact; }
+    .home-version-cube { animation-name: home-package-float-compact; }
     .home-process li[data-home-revealed]::before {
       --home-track-start: scaleY(.6);
       transform-origin: center top;
@@ -142,7 +211,39 @@
   to { transform: scale(1.14); opacity: 0; }
 }
 
-@keyframes home-intro-enter { from { opacity: .8; transform: translateY(7px); } }
+@keyframes home-intro-enter { from { opacity: .4; transform: translateY(24px); } }
+@keyframes home-hero-arrive { from { opacity: .3; transform: perspective(1000px) translateY(28px) rotateY(-16deg) scale(.94); } }
+@keyframes home-hero-arrive-compact { from { opacity: .4; transform: translateY(16px) scale(.97); } }
+@keyframes home-trend-grow { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0); } }
+@keyframes home-column-grow { from { opacity: .3; transform: scaleY(.4); } }
+@keyframes home-trend-travel {
+  0% { transform: translateX(-190px); opacity: 0; }
+  6%, 30% { opacity: 1; }
+  40%, 100% { transform: translateX(710px); opacity: 0; }
+}
+@keyframes home-prism-breathe { 0%, 44%, 100% { opacity: 0; } 16% { opacity: .92; } }
+@keyframes home-core-flow {
+  0% { transform: translateX(0); opacity: 0; }
+  8%, 28% { opacity: 1; }
+  40%, 100% { transform: translateX(var(--home-trace-distance, 240px)); opacity: 0; }
+}
+@keyframes home-core-halo {
+  0% { opacity: 0; transform: scale(.95); }
+  16% { opacity: .7; }
+  55%, 100% { opacity: 0; transform: scale(1.18); }
+}
+@keyframes home-float { 50% { transform: translateY(-8px); } }
+@keyframes home-package-float { 50% { transform: translateY(-8px) rotate(-4deg); } }
+@keyframes home-float-compact { 50% { transform: translateY(-4px); } }
+@keyframes home-package-float-compact { 50% { transform: translateY(-4px) rotate(-7deg); } }
+@keyframes home-asset-echo {
+  0% { transform: scale(.9); opacity: 0; }
+  16% { opacity: .85; }
+  60%, 100% { transform: scale(1.18); opacity: 0; }
+}
+@keyframes home-hero-depth { to { transform: translateY(72px) rotate(4deg); } }
+@keyframes home-orbit-depth { to { transform: translateY(-32px) rotate(-6deg); } }
+@keyframes home-assets-depth { from { transform: translateY(24px); } to { transform: translateY(-24px); } }
 @keyframes home-chart-sweep {
   from { opacity: 0; transform: translateX(-85%); }
   25% { opacity: 1; }

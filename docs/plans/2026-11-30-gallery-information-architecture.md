@@ -233,3 +233,12 @@ ZHINEXUS     首页   组件画廊   使用指南                 登录 / 账�
 - [x] GREEN：首页和指南复用 `SiteHeader`，样式及响应式、系统偏好规则收进 CSS Module，删除全局和首页重复导航样式；指南目录及锚点避开统一吸顶导航。
 - [x] 验证：生产构建、画廊类型检查、62 项画廊单测、17 项生产浏览器回归通过；覆盖 1440、768、560、390、320px 跨路由及历史前进后退，另检查实际桌面／手机截图和无脚本导航。
 - [x] 留痕：README、独立验证记录与 PATCH 版本日志同步。根 `pnpm typecheck` 已执行，因两份基线测试使用无扩展名导入而失败，未将其报告为通过；详见[修复验证汇编](../verification/admin-and-gallery-fixes.md#2026-12-01-siteheader-切换路由尺寸修复)。
+
+## 21. 2026-12-01 首页动效增强
+
+基线 `6ec8a01f`。沿用现有内容、版式、字体、图形和共享导航；参考实际访问的 Linear 分层入场与 Resend 慢速光影，增强首屏错峰、图表生长和可见场景的间歇光路。只用 CSS / IntersectionObserver，不增加依赖，不改契约、API 或示意数据。原生滚动时间线仅用于装饰层，能力不足时保留静态构图。
+
+- [x] RED：新增 `tests/browser/home-motion.spec.ts`，验证实际入场帧、巡游光的持续变化、离屏与后台暂停、动态切换减少动态偏好、无脚本可读。
+- [x] GREEN：更新 `_home` 动效控制器、局部 CSS 与 SVG 装饰层，循环与一次入场分别控制；手机保留较小位移。
+- [x] 验证：`pnpm build`、`pnpm --filter @company/gallery typecheck`、`pnpm exec vitest run tests/gallery`、`pnpm test:browser home-motion.spec.ts gallery-rendering.spec.ts gallery-subpages.spec.ts`（21 项）、`pnpm verify:workspace`、`pnpm verify:docs`、`pnpm verify:release`；检查桌面／手机真实截图与多帧。根类型检查的基线失败单独记录。
+- [x] 收口：独立代码审查未发现待修复问题，更新 README、当前设计及独立验证记录；中文功能提交和独立 PATCH 升版提交，不合并、不推送。

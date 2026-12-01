@@ -44,6 +44,8 @@ export function CoreCircuit() {
       <g fill="#b4dbf1">{[240, 380, 480, 720, 820, 960].map(x => <circle key={x} cx={x} cy="140" r="3" />)}</g>
       <path className="home-circuit-pulse home-circuit-pulse-left" d="M465 140h55" stroke="#c8fff6" strokeWidth="3" />
       <path className="home-circuit-pulse home-circuit-pulse-right" d="M680 140h55" stroke="#ded2ff" strokeWidth="3" />
+      <path className="home-circuit-flow home-circuit-flow-left" d="M465 140h55" stroke="#c8fff6" strokeWidth="3" />
+      <path className="home-circuit-flow" d="M680 140h55" stroke="#ded2ff" strokeWidth="3" />
       <g stroke="#5a718a" opacity=".45"><path d="M30 56V30h26m1088 0h26v26M30 244v26h26m1088 0h26v-26" /><path d="M48 150h22m1060 0h22M600 18v14m0 236v14" /></g>
     </svg>
   );

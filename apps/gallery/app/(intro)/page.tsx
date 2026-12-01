@@ -25,7 +25,7 @@ export default function PublicIntroPage() {
         <HomeReveals />
         <div className="home-stage">
           <div className="home-shell">
-            <section className="home-lead" data-home-reveal aria-labelledby="home-title">
+            <section className="home-lead" data-home-reveal data-home-scene aria-labelledby="home-title">
               <div className="home-lead-copy">
                 <p className="home-index">ZHINEXUS <span aria-hidden="true">/</span> 图表与组件资产平台</p>
                 <h1 id="home-title"><span className="home-title-light">把团队经验，</span><br /><span className="home-title-accent">变成创作的起点。</span></h1>
@@ -44,7 +44,7 @@ export default function PublicIntroPage() {
               </div>
               <div className="home-charts">
                 <figure>
-                  <div className="home-art" data-home-reveal role="img" aria-label="冰蓝色趋势曲线与对照线。示意趋势指数：74.8。">
+                  <div className="home-art" data-home-reveal data-home-scene role="img" aria-label="冰蓝色趋势曲线与对照线。示意趋势指数：74.8。">
                     <TrendWindow />
                     <span className="home-chart-glass" aria-hidden="true" />
                     <span className="home-art-label">01 / TREND</span>
@@ -56,7 +56,7 @@ export default function PublicIntroPage() {
                   <figcaption><h3>趋势与洞察</h3><p>观察时间序列的变化与对照。</p></figcaption>
                 </figure>
                 <figure>
-                  <div className="home-art home-art-structure" data-home-reveal role="img" aria-label="八根高低不同的紫蓝色立体柱，右侧柱体最高。">
+                  <div className="home-art home-art-structure" data-home-reveal data-home-scene role="img" aria-label="八根高低不同的紫蓝色立体柱，右侧柱体最高。">
                     <StructureWindow />
                     <span className="home-chart-glass" aria-hidden="true" />
                     <span className="home-art-label">02 / STRUCTURE</span>
