@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { AssetStack } from '../_home/AssetStack';
 import { HeroArtwork } from '../_home/HeroArtwork';
 import { HomeIcon, ReactMark, VueMark } from '../_home/icons';
 import { IntroFrame } from '../_home/IntroFrame';
@@ -71,35 +72,50 @@ export default function PublicIntroPage() {
           </div>
         </div>
         <div className="home-shell home-details">
-          <section className="home-framework story-content" aria-labelledby="framework-title">
-            <h2 id="framework-title">一种资产，两套原生实现</h2>
-            <p>Vue 与 React 共享 ECharts 6 核心能力，各自实现、发布和验证。</p>
+          <section className="home-framework" aria-labelledby="framework-title">
+            <div className="home-chapter">
+              <span className="home-chapter-index" aria-hidden="true">01 / FRAMEWORKS</span>
+              <div className="home-chapter-head">
+                <h2 id="framework-title">一种资产，两套原生实现</h2>
+                <p>Vue 与 React 共享 ECharts 6 核心能力，各自实现、发布和验证。</p>
+              </div>
+            </div>
             <div className="home-framework-pair">
               <div className="home-framework-card home-framework-vue">
                 <div className="home-framework-badge"><VueMark /></div>
-                <div><h3>Vue 3</h3><p>按 Vue 项目使用的版本接入，查看 Vue 实现的预览与检查。</p></div>
+                <div className="home-framework-copy"><h3>Vue 3</h3><p>按 Vue 项目使用的版本接入，查看 Vue 实现的预览与检查。</p></div>
               </div>
               <div className="home-framework-card home-framework-react">
                 <div className="home-framework-badge"><ReactMark /></div>
-                <div><h3>React 19</h3><p>按 React 项目使用的版本接入，查看 React 实现的预览与检查。</p></div>
+                <div className="home-framework-copy"><h3>React 19</h3><p>按 React 项目使用的版本接入，查看 React 实现的预览与检查。</p></div>
               </div>
             </div>
           </section>
-          <section className="home-process story-content" aria-labelledby="process-title">
-            <h2 id="process-title">从发现到本地验证</h2>
+          <section className="home-process" aria-labelledby="process-title">
+            <div className="home-chapter">
+              <span className="home-chapter-index" aria-hidden="true">02 / WORKFLOW</span>
+              <div className="home-chapter-head">
+                <h2 id="process-title">从发现到本地验证</h2>
+                <Link className="story-link" href="/guide">查看使用指南 <span aria-hidden="true">↗</span></Link>
+              </div>
+            </div>
             <ol role="list">
               {steps.map(([icon, title, description], index) => (
                 <li key={title}>
-                  <div className="home-step-node" aria-hidden="true"><HomeIcon name={icon} size={20} /><span>0{index + 1}</span></div><h3>{title}</h3><p>{description}</p>
+                  <div className="home-step-node" aria-hidden="true"><HomeIcon name={icon} size={23} /><span>0{index + 1}</span></div>
+                  <div className="home-step-copy"><h3>{title}</h3><p>{description}</p></div>
                 </li>
               ))}
             </ol>
-            <Link className="story-link" href="/guide">查看使用指南 <span aria-hidden="true">↗</span></Link>
           </section>
-          <section className="home-company story-content" aria-labelledby="company-title">
-            <div className="home-company-icon"><HomeIcon name="layers" size={30} /></div>
-            <div className="home-company-copy"><h2 id="company-title">在团队项目中复用公司组件</h2><p>登录后查看你有权限访问的公司组件。</p></div>
-            <Link className="home-primary" href="/library" prefetch={false}>进入公司组件 <span aria-hidden="true">→</span></Link>
+          <section className="home-company" aria-labelledby="company-title">
+            <div className="home-company-copy">
+              <span className="home-chapter-index" aria-hidden="true">03 / COMPANY LIBRARY</span>
+              <h2 id="company-title">在团队项目中<br className="home-company-break" />复用公司组件</h2>
+              <p>登录后查看你有权限访问的公司组件。</p>
+              <Link className="home-primary" href="/library" prefetch={false}>进入公司组件 <span aria-hidden="true">→</span></Link>
+            </div>
+            <AssetStack />
           </section>
         </div>
       </main>

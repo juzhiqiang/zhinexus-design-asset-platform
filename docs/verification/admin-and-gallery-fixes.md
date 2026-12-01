@@ -967,3 +967,7 @@ Pencil MCP `Get` 实查六张画板，六页共 702 个命名节点，未命名�
 基线 `000ec92a`。`pnpm test:browser gallery-rendering.spec.ts --grep 'homepage motion'` 在旧版本因找不到金属环按预期失败。实现后 `pnpm test:browser gallery-rendering.spec.ts` 7 项通过，包括真实图片解码、键盘暂停/恢复、减少动态效果时静止和原图表排版回归。`pnpm build` 11 项通过（画廊重新构建，`/` 仍预渲染），`pnpm --filter @company/gallery typecheck` 通过，`pnpm exec vitest run tests/gallery` 57 项通过。
 
 本机 Chromium 158.0.8127.18 检查 1440、1024、820、768、390 和 320 像素宽度，无横向溢出或脚本异常。对照两帧确认金属环透视姿态产生变化，检查标题流光、强制色下的标题静态状态、桌面首屏两张图和手机下半页布局。实际 OIDC 与生产部署不在本次范围。原始架构文档 SHA-256 保持 `e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723`。
+
+### 首页图表之后的版式验证
+
+基线 `aa96c3b6`。调整仅限首页两张图表之后。`pnpm build`、`pnpm --filter @company/gallery typecheck`、`pnpm exec vitest run tests/gallery`（57 项）、`pnpm test:browser gallery-rendering.spec.ts`（7 项）通过。用 Chromium 检查 1440、1024、768、390、320 像素宽的正式页面，确认标题未改、图标和文字不重叠、宽屏流程横排及窄屏流程纵排、无横向溢出和页面异常。从手机视口用键盘打开指南和资产库，未执行真实 OIDC 登录。
