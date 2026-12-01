@@ -2,10 +2,12 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { AssetStack } from '../_home/AssetStack';
 import { HeroArtwork } from '../_home/HeroArtwork';
+import { HomeReveals } from '../_home/HomeReveals';
 import { HomeIcon, ReactMark, VueMark } from '../_home/icons';
 import { IntroFrame } from '../_home/IntroFrame';
 import { StructureWindow } from '../_home/StructureWindow';
 import { TrendWindow } from '../_home/TrendWindow';
+import '../_home/home-motion.css';
 
 export const metadata: Metadata = {
   title: { absolute: 'Zhinexus 组件资产平台' },
@@ -26,10 +28,11 @@ function ChartAxis({ labels }: { labels: string[] }) {
 export default function PublicIntroPage() {
   return (
     <IntroFrame current="/">
-      <main>
+      <main className="home-intro">
+        <HomeReveals />
         <div className="home-stage">
           <div className="home-shell">
-            <section className="home-lead" aria-labelledby="home-title">
+            <section className="home-lead" data-home-reveal aria-labelledby="home-title">
               <div className="home-lead-copy">
                 <p className="home-index">ZHINEXUS <span aria-hidden="true">/</span> 图表与组件资产平台</p>
                 <h1 id="home-title"><span className="home-title-light">把团队经验，</span><br /><span className="home-title-accent">变成创作的起点。</span></h1>
@@ -48,8 +51,9 @@ export default function PublicIntroPage() {
               </div>
               <div className="home-charts">
                 <figure>
-                  <div className="home-art" role="img" aria-label="冰蓝色趋势曲线与对照线。示意趋势指数：74.8。">
+                  <div className="home-art" data-home-reveal role="img" aria-label="冰蓝色趋势曲线与对照线。示意趋势指数：74.8。">
                     <TrendWindow />
+                    <span className="home-chart-glass" aria-hidden="true" />
                     <span className="home-art-label">01 / TREND</span>
                     <div className="home-trend-value">74.8 <span>趋势指数 · 示意</span></div>
                     <div className="home-art-legend"><span>本期</span><span>对照</span></div>
@@ -59,8 +63,9 @@ export default function PublicIntroPage() {
                   <figcaption><h3>趋势与洞察</h3><p>观察时间序列的变化与对照。</p></figcaption>
                 </figure>
                 <figure>
-                  <div className="home-art home-art-structure" role="img" aria-label="八根高低不同的紫蓝色立体柱，右侧柱体最高。">
+                  <div className="home-art home-art-structure" data-home-reveal role="img" aria-label="八根高低不同的紫蓝色立体柱，右侧柱体最高。">
                     <StructureWindow />
+                    <span className="home-chart-glass" aria-hidden="true" />
                     <span className="home-art-label">02 / STRUCTURE</span>
                     <span className="home-structure-label">空间序列</span>
                     <ChartAxis labels={['01', '02', '03', '04', '05', '06', '07', '08']} />
@@ -82,11 +87,11 @@ export default function PublicIntroPage() {
             </div>
             <div className="home-framework-pair">
               <div className="home-framework-card home-framework-vue">
-                <div className="home-framework-badge"><VueMark /></div>
+                <div className="home-framework-badge" data-home-reveal><VueMark /></div>
                 <div className="home-framework-copy"><h3>Vue 3</h3><p>按 Vue 项目使用的版本接入，查看 Vue 实现的预览与检查。</p></div>
               </div>
               <div className="home-framework-card home-framework-react">
-                <div className="home-framework-badge"><ReactMark /></div>
+                <div className="home-framework-badge" data-home-reveal><ReactMark /></div>
                 <div className="home-framework-copy"><h3>React 19</h3><p>按 React 项目使用的版本接入，查看 React 实现的预览与检查。</p></div>
               </div>
             </div>
@@ -101,7 +106,7 @@ export default function PublicIntroPage() {
             </div>
             <ol role="list">
               {steps.map(([icon, title, description], index) => (
-                <li key={title}>
+                <li key={title} data-home-reveal>
                   <div className="home-step-node" aria-hidden="true"><HomeIcon name={icon} size={23} /><span>0{index + 1}</span></div>
                   <div className="home-step-copy"><h3>{title}</h3><p>{description}</p></div>
                 </li>

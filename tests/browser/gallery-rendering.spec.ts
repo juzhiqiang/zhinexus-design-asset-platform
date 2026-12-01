@@ -111,7 +111,7 @@ test('homepage motion loads the metal ring and can be paused or reduced', async 
   await page.goto(`${galleryOrigin}/`);
   const ring = page.locator('.home-hero-ring');
   const title = page.locator('.home-title-accent');
-  const pause = page.getByRole('checkbox', { name: '暂停首屏动效' });
+  const pause = page.getByRole('checkbox', { name: '暂停首页动效' });
   await expect(ring).toBeVisible({ timeout: 2500 });
   await expect.poll(() => ring.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   for (const part of [ring, title]) {
@@ -132,4 +132,70 @@ test('homepage motion loads the metal ring and can be paused or reduced', async 
     await expect(part).toBeVisible();
     await expect(part).toHaveCSS('animation-name', 'none');
   }
+});
+
+test('homepage plays decorative entrances once as the visitor reaches them', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.addInitScript(() => {
+    document.addEventListener('animationstart', ({ animationName }) => {
+      const counts = document.documentElement.dataset;
+      const key = animationName.replace(/-([a-z])/g, (_, letter) => letter.toUpperCase());
+      counts[key] = String(Number(counts[key] ?? 0) + 1);
+    });
+  });
+  await page.goto(`${galleryOrigin}/`);
+  const counts = page.locator('html');
+  await expect(counts).toHaveAttribute('data-home-chart-sweep', '2');
+  await expect(counts).not.toHaveAttribute('data-home-badge-enter');
+
+  const framework = page.getByRole('region', { name: '一种资产，两套原生实现' });
+  await framework.locator('.home-framework-pair').scrollIntoViewIfNeeded();
+  await expect(counts).toHaveAttribute('data-home-badge-enter', '2');
+
+  const pause = page.getByRole('checkbox', { name: '暂停首页动效' });
+  await pause.check();
+  const stack = page.locator('.home-company-art');
+  await stack.scrollIntoViewIfNeeded();
+  const plate = stack.locator('use').first();
+  await expect(plate).toHaveCSS('animation-play-state', 'paused');
+  await pause.uncheck();
+  await stack.scrollIntoViewIfNeeded();
+  await expect(counts).toHaveAttribute('data-home-plate-enter', '3');
+
+  const workflow = page.getByRole('region', { name: '从发现到本地验证' });
+  await workflow.getByRole('list').scrollIntoViewIfNeeded();
+  await expect(counts).toHaveAttribute('data-home-track-enter', '4');
+  await framework.locator('.home-framework-pair').scrollIntoViewIfNeeded();
+  await expect.poll(() => framework.locator('.home-framework-badge').evaluateAll(badges => (
+    badges.flatMap(badge => badge.getAnimations()).length
+  ))).toBe(0);
+  await expect(counts).toHaveAttribute('data-home-badge-enter', '2');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(plate).toHaveCSS('animation-name', 'none');
+  await expect(framework.getByRole('heading', { name: 'Vue 3' })).toBeVisible();
+  await expect(page.locator('[data-home-revealed]')).toHaveCount(0);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const chartGlass = page.locator('.home-chart-glass').first();
+  expect(await chartGlass.evaluate(el => getComputedStyle(el, '::before').animationName)).toBe('none');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('animation-name', 'none');
+});
+
+
+test('mobile decor follows each workflow step without requiring motion to read it', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(`${galleryOrigin}/`);
+  const first = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: '发现资产' }) });
+  const last = page.getByRole('listitem').filter({ has: page.getByRole('heading', { name: '本地验证' }) });
+  await first.evaluate(step => step.scrollIntoView({ block: 'end' }));
+  await expect(first.locator('.home-step-node')).not.toHaveCSS('animation-name', 'none');
+  await expect(last.locator('.home-step-node')).toHaveCSS('animation-name', 'none');
+  await last.scrollIntoViewIfNeeded();
+  await expect(last.locator('.home-step-node')).not.toHaveCSS('animation-name', 'none');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(last.locator('.home-step-node')).toHaveCSS('animation-name', 'none');
+  await expect(last.getByRole('heading', { name: '本地验证' })).toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });

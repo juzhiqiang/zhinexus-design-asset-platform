@@ -6,7 +6,7 @@ Zhinexus 用于集中管理、预览、发布和复用企业图表与组件资�
 
 界面实现遵循[前端界面设计规范](design.md)。画廊设计见 [gallery.pen](docs/design/gallery.md)，管理端画板见 [management-api.pen](docs/design/management-api.md)。
 
-公开画廊的首页 `/` 已按[新版首页原型](docs/design/gallery.md#2026-12-01-首页主视觉网页提案)实现，首屏以标题流光与会摇转的钛金属环开场，保留原有玻璃折线与立体柱图。使用指南 `/guide` 说明查找与预览、Vue / React 精确接入及提交组件；公开目录 `/components` 与授权资产库 `/library` 继续使用各自既有流程。
+公开画廊的首页 `/` 已按[新版首页原型](docs/design/gallery.md#2026-12-01-首页主视觉网页提案)实现，首屏以标题流光与会摇转的钛金属环开场，保留原有玻璃折线与立体柱图。图表扫光、框架标志、接入路线和资产插画随首次浏览依次播放，支持暂停和系统减少动态效果。使用指南 `/guide` 说明查找与预览、Vue / React 精确接入及提交组件；公开目录 `/components` 与授权资产库 `/library` 继续使用各自既有流程。
 
 ## 主要功能
 

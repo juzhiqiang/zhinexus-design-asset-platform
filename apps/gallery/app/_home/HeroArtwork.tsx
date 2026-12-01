@@ -19,7 +19,7 @@ export function HeroArtwork() {
       </div>
       <label className="home-motion">
         <input className="home-motion-toggle" type="checkbox" />
-        暂停首屏动效
+        暂停首页动效
       </label>
     </div>
   );

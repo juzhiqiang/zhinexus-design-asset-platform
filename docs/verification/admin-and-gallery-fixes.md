@@ -971,3 +971,10 @@ Pencil MCP `Get` 实查六张画板，六页共 702 个命名节点，未命名�
 ### 首页图表之后的版式验证
 
 基线 `aa96c3b6`。调整仅限首页两张图表之后。`pnpm build`、`pnpm --filter @company/gallery typecheck`、`pnpm exec vitest run tests/gallery`（57 项）、`pnpm test:browser gallery-rendering.spec.ts`（7 项）通过。用 Chromium 检查 1440、1024、768、390、320 像素宽的正式页面，确认标题未改、图标和文字不重叠、宽屏流程横排及窄屏流程纵排、无横向溢出和页面异常。从手机视口用键盘打开指南和资产库，未执行真实 OIDC 登录。
+
+
+### 首页滚动动效验证
+
+基线 `8fa6033c`。`pnpm test:browser gallery-rendering.spec.ts --grep 'decorative entrances'` 在旧版因没有图表扫光失败；中间版本在切换系统动效偏好后因重播已触发扫光失败。最终 `pnpm test:browser gallery-rendering.spec.ts` 9 项通过，覆盖桌面图窗、四个流程节点和分层资产插画的一次性触发，继续验证键盘暂停、系统减少动态及回滚不重播，并新增 390 像素逐节点入场检查。Chromium 禁用脚本时实查标题、两张原图和公司组件入口仍可见。用本机 Chromium 抽查四段动效起始、播放中和结束帧，无页面异常。
+
+`pnpm build` 11 项通过（画廊实际重建且 `/` 保持预渲染），`pnpm --filter @company/gallery typecheck`、`pnpm exec vitest run tests/gallery`（57 项）、`pnpm verify:docs`、`pnpm verify:release` 和 `git diff --check` 通过。此验证仅覆盖 Chromium 及本机画廊，未执行真实 OIDC、部署或其他浏览器验收。原始架构文档未改。

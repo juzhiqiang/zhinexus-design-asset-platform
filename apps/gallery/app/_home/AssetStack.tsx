@@ -1,6 +1,6 @@
 export function AssetStack() {
   return (
-    <svg className="home-company-art" viewBox="0 0 480 250" fill="none" aria-hidden="true" focusable="false">
+    <svg className="home-company-art" data-home-reveal viewBox="0 0 480 250" fill="none" aria-hidden="true" focusable="false">
       <defs>
         <linearGradient id="home-asset-face" x1="125" y1="0" x2="330" y2="105" gradientUnits="userSpaceOnUse">
           <stop stopColor="#315481" />
@@ -24,11 +24,13 @@ export function AssetStack() {
       <circle cx="62" cy="113" r="2" fill="#A5C3E8" />
       <circle cx="415" cy="122" r="2" fill="#AE9DEB" />
       <circle cx="422" cy="150" r="3" fill="#9BCBDC" />
-      <use href="#home-asset-plate" y="91" />
-      <use href="#home-asset-plate" y="52" />
-      <use href="#home-asset-plate" y="13" />
-      <path d="m198 72 30-15 30 15-30 15Zm0 10 30 15 30-15" stroke="#BAF0F1" strokeWidth="1.5" strokeLinejoin="round" />
-      <path d="M227 57V30m-5 0h11m-5-5v10" stroke="#BAF0F1" strokeOpacity=".7" />
+      <use className="home-asset-layer" href="#home-asset-plate" y="91" />
+      <use className="home-asset-layer" href="#home-asset-plate" y="52" />
+      <g className="home-asset-layer">
+        <use href="#home-asset-plate" y="13" />
+        <path d="m198 72 30-15 30 15-30 15Zm0 10 30 15 30-15" stroke="#BAF0F1" strokeWidth="1.5" strokeLinejoin="round" />
+        <path d="M227 57V30m-5 0h11m-5-5v10" stroke="#BAF0F1" strokeOpacity=".7" />
+      </g>
     </svg>
   );
 }
