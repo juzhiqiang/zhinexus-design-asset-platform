@@ -79,7 +79,7 @@ test('homepage leads to the public catalog, guide and authorized library', async
   await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '首页' }).click();
   await page.getByRole('link', { name: '进入公司组件' }).click();
   await expect(page).toHaveURL(`${galleryOrigin}/library`);
-  await expect(page.getByRole('heading', { name: '我的资产库' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: '登录后查看公司组件' })).toBeVisible();
 });
 
 test('both original homepage charts fit on desktop and stack on mobile', async ({ page }) => {
@@ -106,14 +106,14 @@ test('both original homepage charts fit on desktop and stack on mobile', async (
   }
 });
 
-test('homepage motion loads the metal ring and can be paused or reduced', async ({ page }) => {
+test('homepage motion loads the metal ring without a pause control and respects reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await page.goto(`${galleryOrigin}/`);
   const ring = page.locator('.home-hero-ring');
   const title = page.locator('.home-title-accent');
   const orbit = page.locator('.home-orbit-runner').first();
   const field = page.locator('.home-hero-field');
-  const pause = page.getByRole('checkbox', { name: '暂停首页动效' });
+  await expect(page.getByRole('checkbox', { name: '暂停首页动效' })).toHaveCount(0);
   await expect(ring).toBeVisible({ timeout: 2500 });
   await expect.poll(() => ring.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   for (const part of [ring, title, orbit, field]) {
@@ -124,15 +124,7 @@ test('homepage motion loads the metal ring and can be paused or reduced', async 
   const orbitStart = await orbit.evaluate(node => getComputedStyle(node).transform);
   await expect.poll(() => orbit.evaluate(node => getComputedStyle(node).transform)).not.toBe(orbitStart);
 
-  await pause.focus();
-  await pause.press('Space');
-  await expect(pause).toBeChecked();
-  for (const part of [ring, title, orbit, field]) await expect(part).toHaveCSS('animation-play-state', 'paused');
-  await pause.press('Space');
-  await expect(ring).toHaveCSS('animation-play-state', 'running');
-
   await page.emulateMedia({ reducedMotion: 'reduce' });
-  await expect(pause).toBeHidden();
   for (const part of [ring, title, orbit, field]) {
     await expect(part).toBeVisible();
     await expect(part).toHaveCSS('animation-name', 'none');
@@ -159,15 +151,15 @@ test('homepage plays decorative entrances once as the visitor reaches them', asy
   const framework = page.getByRole('region', { name: '一种资产，两套原生实现' });
   await framework.locator('.home-framework-pair').scrollIntoViewIfNeeded();
   await expect(counts).toHaveAttribute('data-home-badge-enter', '2');
+  await expect(counts).toHaveAttribute('data-home-core-energize', '1');
+  await expect(counts).toHaveAttribute('data-home-circuit-send', '2');
 
-  const pause = page.getByRole('checkbox', { name: '暂停首页动效' });
-  await pause.check();
+  await page.locator('.home-catalog-scene').scrollIntoViewIfNeeded();
+  await expect(counts).toHaveAttribute('data-home-catalog-unfold', '1');
+
   const stack = page.locator('.home-company-art');
   await stack.scrollIntoViewIfNeeded();
   const plate = stack.locator('use').first();
-  await expect(plate).toHaveCSS('animation-play-state', 'paused');
-  await pause.uncheck();
-  await stack.scrollIntoViewIfNeeded();
   await expect(counts).toHaveAttribute('data-home-plate-enter', '3');
 
   const workflow = page.getByRole('region', { name: '从发现到本地验证' });
@@ -179,6 +171,8 @@ test('homepage plays decorative entrances once as the visitor reaches them', asy
     badges.flatMap(badge => badge.getAnimations()).length
   ))).toBe(0);
   await expect(counts).toHaveAttribute('data-home-badge-enter', '2');
+  await expect(counts).toHaveAttribute('data-home-core-energize', '1');
+  await expect(counts).toHaveAttribute('data-home-catalog-unfold', '1');
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await expect(plate).toHaveCSS('animation-name', 'none');
@@ -188,6 +182,38 @@ test('homepage plays decorative entrances once as the visitor reaches them', asy
   const chartGlass = page.locator('.home-chart-glass').first();
   expect(await chartGlass.evaluate(el => getComputedStyle(el, '::before').animationName)).toBe('none');
   await expect(page.getByRole('heading', { level: 1 })).toHaveCSS('animation-name', 'none');
+});
+
+test('homepage framework examples switch with pointer and keyboard and keep the product scenes readable', async ({ page }) => {
+  await page.goto(`${galleryOrigin}/`);
+  const tabs = page.getByRole('tablist', { name: '框架接入示例' });
+  const vue = tabs.getByRole('tab', { name: 'Vue 3' });
+  const react = tabs.getByRole('tab', { name: 'React 19' });
+  await expect(vue).toHaveAttribute('aria-selected', 'true');
+  const panel = page.getByRole('tabpanel');
+  await expect(panel).toContainText('pnpm add @company/charts-vue@0.0.12');
+  await react.click();
+  await expect(react).toHaveAttribute('aria-selected', 'true');
+  await expect(panel).toContainText('pnpm add @company/charts-react@0.0.12');
+  await expect(panel).toContainText('@company/charts-react/line');
+  await react.press('ArrowLeft');
+  await expect(vue).toBeFocused();
+  await expect(vue).toHaveAttribute('aria-selected', 'true');
+  await vue.press('End');
+  await expect(react).toBeFocused();
+  await react.press('Home');
+  await expect(vue).toBeFocused();
+
+  for (const width of [1440, 768, 390, 320]) {
+    await page.setViewportSize({ width, height: 900 });
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    await expect(page.getByRole('heading', { name: '先看见，再决定。' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '检查信息，各有依据。' })).toBeVisible();
+  }
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  for (const scene of ['.home-core-chip', '.home-demo-curve', '.home-catalog-scene']) {
+    await expect(page.locator(scene).first()).toHaveCSS('animation-name', 'none');
+  }
 });
 
 

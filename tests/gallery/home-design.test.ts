@@ -25,6 +25,20 @@ describe('公开首页', () => {
     expect(html).toMatch(/href="\/library"[^>]*>进入公司组件/);
   });
 
+  it('移除首页暂停控件，保留有说明的产品展示和框架接入示例', () => {
+    const html = markup();
+    expect(html).not.toContain('home-motion-toggle');
+    expect(html).not.toContain('暂停首页动效');
+    expect(html).toContain('aria-label="框架接入示例"');
+    expect(html).toContain('role="tab"');
+    expect(html).toContain('pnpm add @company/charts-vue@0.0.12');
+    expect(html).toContain('先看见，再决定。');
+    expect(html).toContain('检查信息，各有依据。');
+    expect(html).toContain('示意界面');
+    expect(html).toContain('视觉基线');
+    expect(html).toContain('登录后查看你有权限访问的公司组件。');
+  });
+
   it('在配置了公开域名时只收录公开页面', () => {
     const previous = process.env.NEXT_PUBLIC_SITE_URL;
     process.env.NEXT_PUBLIC_SITE_URL = 'https://gallery.example.test';

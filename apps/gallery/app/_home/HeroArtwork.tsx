@@ -46,10 +46,6 @@ export function HeroArtwork() {
           <img className="home-hero-ring" src="/home/titanium-ring.webp" width={818} height={724} alt="" fetchPriority="high" />
         </div>
       </div>
-      <label className="home-motion">
-        <input className="home-motion-toggle" type="checkbox" />
-        暂停首页动效
-      </label>
     </div>
   );
 }

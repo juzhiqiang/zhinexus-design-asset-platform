@@ -988,3 +988,13 @@ Pencil MCP `Get` 实查六张画板，六页共 702 个命名节点，未命名�
 本轮继续属于尚未发布的画廊 0.1.8 / 平台 0.2.24 同一首页设计周期，按发布规则合并升版，更新该节 CHANGELOG。未执行真实 OIDC、生产部署及其他浏览器验收。原始架构文档 SHA-256 保持 `e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723`。
 
 收口检查：`pnpm verify:docs`、`pnpm verify:release` 与 `git diff --check` 通过。
+
+### 2026-12-01 首页下半页产品叙事升级验证
+
+基线 `cf32374b`；本轮工作区同时包含并行客户端已完成的画廊目录、详情与公司组件页面提交 `2aae82b9`，本记录只描述首页改动及其回归结果。首页保留原标题、钛金属环和两张原始图表，图表后新增双框架共享核心光路、可切换 Vue / React 接入代码、目录预览示意、独立检查信息、精确版本场景、四步流程微型场景与团队资产星图；按用户要求删除首页暂停控件。
+
+- RED：在旧实现上先运行首页设计测试，暂停控件与新版产品展示断言按预期失败。GREEN：完成 `HomeSections`、`FrameworkDemo`、`ProductArtwork` 及局部样式，框架标签支持鼠标和 ArrowLeft / ArrowRight / Home / End 键盘操作；无脚本时保留默认 Vue 示例和全部章节内容。
+- `pnpm build`：11 个 workspace build 任务通过，画廊 `/`、`/guide`、`/sitemap.xml` 完成实际生产构建。由于共享 `.next` 目录曾被缓存专项构建以 `5183` 环境覆盖，最终在显式设置 `NEXT_PUBLIC_SITE_URL=http://127.0.0.1:5173` 后重新构建并运行浏览器回归，避免放宽 sitemap 断言。
+- `pnpm --filter @company/gallery typecheck`：通过；`pnpm exec vitest run tests/gallery`：8 个文件、62 项通过；`pnpm test:browser gallery-rendering.spec.ts`：10 项通过。浏览器回归覆盖入口跳转、旧后台路径 404、sitemap、双框架 tab 鼠标/键盘切换、钛环与光路实际运动、目录展开和流程入场、减少动态效果、320px 宽度以及手机逐节点装饰。
+- 本机 Chromium 实测 320、390、768、1024、1440 像素宽度；确认页面无横向溢出、无 pageerror，禁用脚本仍可读，`prefers-reduced-motion: reduce` 下动效静止。抽样比较动效帧确认核心位移和右侧光信号实际变化，不依赖只添加 class。视觉产物保存在 `C:/Users/10208/.codex/visualizations/2026/11/30/01a22ca1-0ca2-79b2-8e10-f216782ec16d`，已查看桌面、手机和产品展区截图。
+- `pnpm verify:docs`、`pnpm verify:release`、`pnpm verify:workspace` 与 `git diff --check` 收口通过；原始架构文档 SHA-256 仍为 `e59bb77ede1497d349fcc5eae49bf892e1c92572f4777535ff13b89e1a371723`。本轮未执行真实 OIDC、生产部署或服务端组件构建；未修改契约、依赖和已发布版本，属于平台 `0.2.24` / 画廊 `0.1.8` 同一未发布设计周期。
