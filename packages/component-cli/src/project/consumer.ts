@@ -57,18 +57,12 @@ export async function installProjectConsumer(project: LoadedProject, variant: Pr
   log('安装冻结 tarball 到工作区外消费者: ' + target + ' (--ignore-scripts)');
   await runLocal({ program: 'pnpm', args: ['install', '--ignore-scripts', '--config.manage-package-manager-versions=false'] }, target, log, timeoutMs);
   const require = createRequire(path.join(target, 'package.json'));
-  async function installed(name: string, optional = false): Promise<string | undefined> {
-    if (optional) { try { await fs.access(path.join(target, 'node_modules', name, 'package.json')); } catch { return undefined; } }
-    try {
-      const resolved = await fs.realpath(require.resolve(name + '/package.json'));
-      if (!inside(target, resolved)) throw new Error('CONSUMER_SOURCE_LINK: 安装路径越界: ' + name);
-      const pkg = JSON.parse(await fs.readFile(resolved, 'utf8'));
-      if (!exact.test(pkg.version)) throw new Error('INSTALLED_VERSION_INVALID: ' + name);
-      return pkg.version;
-    } catch (error) {
-      if (optional && error && typeof error === 'object' && 'code' in error && error.code === 'MODULE_NOT_FOUND') return undefined;
-      throw error;
-    }
+  async function installed(name: string, resolveFrom = require): Promise<string> {
+    const resolved = await fs.realpath(resolveFrom.resolve(name + '/package.json'));
+    if (!inside(target, resolved)) throw new Error('CONSUMER_SOURCE_LINK: 安装路径越界: ' + name);
+    const pkg = JSON.parse(await fs.readFile(resolved, 'utf8'));
+    if (!exact.test(pkg.version)) throw new Error('INSTALLED_VERSION_INVALID: ' + name);
+    return pkg.version;
   }
   const moduleName = frozen.packageName + variant.exportPath.slice(1);
   const installedPackageRoot = await fs.realpath(path.join(target, 'node_modules', frozen.packageName));
@@ -95,8 +89,17 @@ export async function installProjectConsumer(project: LoadedProject, variant: Pr
   const resolution = z.strictObject({ entry: z.string().startsWith('file:') }).parse(JSON.parse(await fs.readFile(path.join(target, '.installed-export.json'), 'utf8')));
   const installedEntry = await fs.realpath(fileURLToPath(resolution.entry));
   if (!inside(target, installedEntry)) throw new Error('CONSUMER_SOURCE_LINK: frozen package resolution');
-  const frameworkVersion = (await installed(variant.framework))!;
+  const frameworkVersion = await installed(variant.framework);
   const reactDomVersion = variant.framework === 'react' ? await installed('react-dom') : undefined;
-  const echartsVersion = await installed('echarts', true);
+  let echartsVersion: string | undefined;
+  if (installedPkg.dependencies?.echarts || installedPkg.peerDependencies?.echarts) {
+    const fromComponent = createRequire(path.join(installedPackageRoot, 'package.json'));
+    try {
+      echartsVersion = await installed('echarts', fromComponent);
+    } catch (error) {
+      const optionalPeer = !installedPkg.dependencies?.echarts && installedPkg.peerDependenciesMeta?.echarts?.optional === true;
+      if (!optionalPeer || (error as NodeJS.ErrnoException).code !== 'MODULE_NOT_FOUND') throw error;
+    }
+  }
   return { frameworkVersion, reactDomVersion, echartsVersion, installedEntry, installedPackageRoot };
 }

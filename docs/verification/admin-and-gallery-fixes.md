@@ -1102,3 +1102,11 @@ Windows，全局 pnpm 12.18.0；系统 Node v24.6.0 无法安装当前依赖，�
 - 未运行 `test:browser`（主仓库 5173–5177 端口被用户开发服务占用，未关闭用户进程）、`test:platform` 与真实三存储发布；`ReleaseTags` fencing 只有单元测试覆盖，未在真实 PostgreSQL／Verdaccio 并发下复现。
 - 后台请求选项只由客户端单元测试断言，未经真实内网代理 302 验证。
 - 未重新打包或安装 juz 分发包，未执行 push、tag 或注册表发布。
+
+## 2026-12-02 组件依赖与兼容
+
+- 复现：公开包 `juz-local-test-react@0.0.1` 的 API 已有两个宿主依赖，页面只列出 React。新增目录和页面断言均先失败，另一个真实外部消费者用例确认 CLI 为已安装 ECharts 的组件生成了空兼容数组。
+- `pnpm exec vitest run tests/gallery tests/integration/project-publish.test.ts` 通过 9 个文件、86 项。双框架组件在浏览器中读取冻结包实际使用的 ECharts 版本，逐实现核对报告和 tarball 摘要。普通组件仍可不依赖 ECharts。Windows 首次独立安装用例遇到 `spawn pnpm ENOENT`，将系统全局安装目录内的原生 pnpm 加入进程 PATH 后重跑通过。
+- `pnpm exec turbo run build --cache=local:w --output-logs=errors-only` 实际构建 11 个包，0 个缓存命中。`pnpm typecheck` 通过。`pnpm exec playwright test --config <临时配置>` 用 5193 端口启动已构建画廊，运行 `tests/browser/gallery-echarts-compatibility.spec.ts` 的 6 个用例，全部通过。公司组件用例使用鉴权接口 fixtures。
+- 本机 Chromium 访问 `/components/juz-local-test#compatibility`，核实 `react 19.3.1`、`react-dom 19.3.1`、React 19.3.1 的原报告以及独立接收记录的空态均可见。构建期间本机 API 的开发监听进程一度中断，已恢复并从该接口复验页面。
+- 本次未运行全仓测试套件或真实新包发布。平台已发布资产没有被修改。

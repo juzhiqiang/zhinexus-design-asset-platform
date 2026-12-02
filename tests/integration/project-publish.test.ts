@@ -326,6 +326,33 @@ window.__COMPONENT_EXAMPLE__ = { ready: Promise.resolve(), states: ['default'], 
     expect(result.jobId).toBe('legacy-job');
     expect(requests).toEqual(['GET /v1/releases/legacy-job']);
   });
+  it('records the installed chart dependency combination for each tested framework', async () => {
+    const { root, origin } = await fixture();
+    const pkgPath = path.join(root, 'component/package.json');
+    const pkg = JSON.parse(await fs.readFile(pkgPath, 'utf8'));
+    pkg.dependencies = { echarts: '6.1.0' };
+    await fs.writeFile(pkgPath, JSON.stringify(pkg));
+    for (const framework of ['vue', 'react']) {
+      const source = path.join(root, `component/src/${framework}.mjs`);
+      const code = await fs.readFile(source, 'utf8');
+      await fs.writeFile(source, "import { version } from 'echarts/core';\n" + code.replace("'badge' }", "'badge', 'data-echarts': version }"));
+      const entry = path.join(root, `consumers/${framework}/main.js`);
+      await fs.writeFile(entry, (await fs.readFile(entry, 'utf8')).replace("status: document.querySelector", "status: document.querySelector('[data-echarts]')?.dataset.echarts === '6.1.0' && document.querySelector"));
+    }
+    const result = await runCli(['prepare-release', '--framework', 'all', '--api-url', origin, '--token', 'test-token'], '0.0.27', { cwd: root });
+    expect(result.exitCode, result.stderr).toBe(0);
+    const { manifest, bundleDir } = JSON.parse(result.stdout);
+    for (const variant of manifest.variants) {
+      const report = JSON.parse(await fs.readFile(path.join(bundleDir, `reports/${variant.variantId}.json`), 'utf8'));
+      expect(variant.compatibility).toEqual([{
+        framework: variant.framework, frameworkVersion: variant.framework === 'react' ? '19.3.1' : '3.5.45',
+        ...(variant.framework === 'react' ? { reactDomVersion: '19.3.1' } : {}), echartsVersion: '6.1.0',
+        status: 'passed', reportId: report.id, verifiedAt: report.createdAt,
+      }]);
+      expect(report.environment.echartsVersion).toBe('6.1.0');
+      expect(report.packageSha256).toBe(manifest.packages[0].tarball.sha256);
+    }
+  }, 180_000);
   it('builds and packs once, installs that tarball outside the project and captures both static framework previews with honest reports', async () => {
     const { root, origin, uploaded, uploadCreates, disableCategory } = await fixture(); const progress: string[] = [];
     const result = await runCli(['prepare-release', '--framework', 'all', '--api-url', origin, '--token', 'test-token'], '0.0.27', { cwd: root, onProgress: message => progress.push(message) });

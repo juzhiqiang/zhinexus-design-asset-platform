@@ -52,7 +52,7 @@ async function mockSources(page: Page, options: { officialFailure?: boolean; mea
 test('official discovery and actual measured support remain distinct using current authenticated releaseId', async ({ page }) => {
   await mockSources(page);
   await page.goto(`${origin}/library/release-vue`);
-  const panel = page.getByRole('region', { name: 'ECharts 版本与实测兼容', exact: true });
+  const panel = page.getByRole('region', { name: '依赖与兼容', exact: true });
   const official = panel.getByRole('region', { name: '官方 ECharts 发现', exact: true });
   const measured = panel.getByRole('region', { name: '已接收实测支持', exact: true });
   await expect(official).toContainText('6.2.0');
@@ -69,6 +69,20 @@ test('official discovery and actual measured support remain distinct using curre
   await expect(measured).toContainText('React 19.3.1');
   await expect(measured).toContainText('accepted-react');
   await expect(measured).not.toContainText('accepted-vue');
+});
+
+test('company details show every declared dependency for a non-chart release', async ({ page }) => {
+  await mockSources(page, { empty: true });
+  const release = releaseFixture('react');
+  release.package.dependencies = { clsx: '^2.1.0' };
+  release.package.peerDependencies = { react: '^19', 'react-dom': '>=19 <20' };
+  await page.route('**/v1/me/variant-releases/release-react', route => route.fulfill({ json: release }));
+  await page.goto(`${origin}/library/release-react`);
+  const panel = page.getByRole('region', { name: '依赖与兼容', exact: true });
+  const declarations = panel.getByRole('region', { name: '包声明的依赖' });
+  await expect(declarations.getByRole('listitem')).toHaveText(['clsx ^2.1.0', 'react ^19', 'react-dom >=19 <20']);
+  await expect(panel.getByRole('region', { name: '官方 ECharts 发现' })).toHaveCount(0);
+  await expect(panel.getByRole('region', { name: '已接收实测支持' })).toContainText('暂无已接收');
 });
 
 test('a published implementation without records has no verified support claim', async ({ page }) => {

@@ -1,4 +1,4 @@
-import type { Framework } from '@company/contracts';
+import type { CompatibilityRecord, Framework } from '@company/contracts';
 
 export type ComponentPropSpec = {
   name: string;
@@ -19,7 +19,9 @@ export type ComponentVariantMeta = {
   variantId: string;
   framework: Framework;
   frameworkName: string;
-  frameworkVersion?: string;
+  dependencies?: Record<string, string>;
+  peerDependencies?: Record<string, string>;
+  localReports?: { id: string; frameworkVersion: string; reactDomVersion?: string; echartsVersion?: string; status?: CompatibilityRecord['status'] }[] | null;
   packageName: string;
   packageVersion: string;
   thumbnail?: { url: string; width: number; height: number };
@@ -33,7 +35,6 @@ export type ComponentVariantMeta = {
   indexStatus?: 'pending' | 'indexed' | 'failed';
   props: ComponentPropSpec[];
   events: ComponentEventSpec[];
-  echartsVersion?: string;
 };
 
 export type ComponentCatalogItem = {

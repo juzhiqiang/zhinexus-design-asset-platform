@@ -65,7 +65,7 @@ function makeVariantRelease(overrides: Partial<{
       version: packageVersion,
       tarball: artifact(`packages/${variantId}.tgz`),
       sourceDigest: sha,
-      dependencies: {},
+      dependencies: { clsx: '^2.1.0' },
       peerDependencies: framework === 'vue' ? { vue: '3.5.45', echarts: '6.1.0' } : { react: '19.3.1', 'react-dom': '19.3.1', echarts: '6.1.0' },
     },
   };
@@ -193,5 +193,6 @@ describe('public catalog real API source of truth', () => {
     expect(detail!.variants).toHaveLength(1);
     expect(detail!.variants[0]!.packageVersion).toBe('2.0.0');
     expect(detail!.variants[0]!.reportSource).toBe('none');
+    expect(detail!.variants[0]).toMatchObject({ dependencies: { clsx: '^2.1.0' }, peerDependencies: { 'react-dom': '19.3.1' } });
   });
 });

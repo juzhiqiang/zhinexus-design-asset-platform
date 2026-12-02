@@ -26,8 +26,7 @@ const sampleComponent: ComponentCatalogItem = {
     variantId: 'line-vue',
     framework: 'vue',
     frameworkName: 'Vue 3',
-    frameworkVersion: '3.5.45',
-    echartsVersion: '6.1.0',
+    peerDependencies: { vue: '3.5.45', echarts: '6.1.0' },
     packageName: '@company/charts-vue',
     packageVersion: '0.0.12',
     exportName: 'LineChart',
@@ -55,7 +54,7 @@ sampleComponent.variants = [
     variantId: 'line-react',
     framework: 'react',
     frameworkName: 'React 19',
-    frameworkVersion: '19.3.1',
+    peerDependencies: { react: '19.3.1', 'react-dom': '19.3.1' },
     packageName: '@company/charts-react',
     importCode: "import { LineChart } from '@company/charts-react/line';",
     installCommand: 'pnpm add @company/charts-react@0.0.12',
@@ -123,6 +122,20 @@ describe('画廊子页面设计稿结构对齐', () => {
     expect(html).toContain('视觉基线');
     expect(html).toContain('检索索引');
     expect(html).toContain('role="status"');
+  });
+
+  it('renders all declared ranges and the local report for a React component without ECharts', () => {
+    const react = {
+      ...sampleComponent.variants[1]!, dependencies: { clsx: '^2.1.0' },
+      peerDependencies: { react: '^19', 'react-dom': '>=19 <20' },
+      localReports: [{ id: 'report-button', frameworkVersion: '19.3.1' }],
+    };
+    const html = renderToStaticMarkup(createElement(ComponentDetailViewer, {
+      component: { ...sampleComponent, variants: [react], defaultVariant: react },
+    }));
+    const panel = html.slice(html.indexOf('id="compatibility"'));
+    for (const text of ['clsx', '^2.1.0', 'react-dom', '&gt;=19 &lt;20', 'report-button', 'React 19.3.1']) expect(panel).toContain(text);
+    expect(panel).not.toContain('官方 ECharts 发现');
   });
 
   it('404 页面对齐石墨灰文案，不再引导至旧称「我的资产库」', () => {

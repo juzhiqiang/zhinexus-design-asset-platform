@@ -119,7 +119,12 @@ export async function prepareProject(project: LoadedProject, variants: ProjectVa
       await fs.writeFile(path.join(bundleDir, reportRelative), JSON.stringify(report, null, 2) + '\n');
       const api = await createArtifactRef(path.join(bundleDir, apiRelative), apiRelative); const docs = await createArtifactRef(path.join(bundleDir, docsRelative), docsRelative); const reportRef = await createArtifactRef(path.join(bundleDir, reportRelative), reportRelative);
       artifacts.push(api, docs, reportRef, ...previewArtifacts, ...screenshots.map(s => s.image)); manifest.reports.push(reportRef);
-      manifest.variants.push({ componentId: variant.componentId, variantId, framework: variant.framework, category: variant.category, packageName: frozen.packageName, packageVersion: frozen.version, exportPath: variant.exportPath, exportName: variant.exportName, api, docs, examples: [{ id: exampleId, previewEntry, previewFiles: previewArtifacts, fixtureDigest: await computeSourceDigest(consumer, { ignore: ['.verify-export.mjs', '.installed-export.json'] }), renderer: variant.readiness.renderer, theme: variant.readiness.theme, width: variant.readiness.width, height: variant.readiness.height, requiredStates: variant.readiness.states }], screenshots, compatibility: [] });
+      const compatibility: ReleaseManifestV1['variants'][number]['compatibility'] = installed.echartsVersion ? [{
+        framework: variant.framework, frameworkVersion: installed.frameworkVersion,
+        ...(installed.reactDomVersion ? { reactDomVersion: installed.reactDomVersion } : {}),
+        echartsVersion: installed.echartsVersion, status: 'passed', reportId: report.id, verifiedAt: report.createdAt,
+      }] : [];
+      manifest.variants.push({ componentId: variant.componentId, variantId, framework: variant.framework, category: variant.category, packageName: frozen.packageName, packageVersion: frozen.version, exportPath: variant.exportPath, exportName: variant.exportName, api, docs, examples: [{ id: exampleId, previewEntry, previewFiles: previewArtifacts, fixtureDigest: await computeSourceDigest(consumer, { ignore: ['.verify-export.mjs', '.installed-export.json'] }), renderer: variant.readiness.renderer, theme: variant.readiness.theme, width: variant.readiness.width, height: variant.readiness.height, requiredStates: variant.readiness.states }], screenshots, compatibility });
       log('静态预览与截图完成: ' + variantId);
     }
     await verify(frozen);

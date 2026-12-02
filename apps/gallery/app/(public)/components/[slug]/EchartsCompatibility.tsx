@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import type { ComponentVariantMeta } from '../../../lib/types';
 import type { Framework } from '@company/contracts';
 import { discoverOfficialEcharts, fetchMeasuredCompatibility, OFFICIAL_ECHARTS_SOURCE, type MeasuredCompatibility, type OfficialEchartsDiscovery } from '../../../lib/echarts-compatibility';
 
@@ -43,7 +44,7 @@ function MeasuredSupportView({ framework, state }: { framework: Framework; state
       {result?.kind === 'unpublished' && <p role="status">当前框架实现尚无公开发布，未验证兼容性。</p>}
       {result?.kind === 'published' && <>
         <p className="compatibility-package"><strong>{result.packageName}@{result.packageVersion}</strong></p>
-        {result.records.length === 0 ? <p role="status">暂无已接收的实测兼容记录，未验证兼容性。</p> : <ul className="compatibility-records">
+        {result.records.length === 0 ? <p role="status">暂无已接收的实测兼容记录。</p> : <ul className="compatibility-records">
           {result.records.map((record) => <li key={record.compatibilityId}>
             <p><strong>ECharts {record.echartsVersion}</strong> · {record.framework === 'vue' ? 'Vue' : 'React'} {record.frameworkVersion}</p>
             <p className="compatibility-meta">记录 {record.compatibilityId} · <time dateTime={record.createdAt}>{record.createdAt}</time></p>
@@ -54,37 +55,69 @@ function MeasuredSupportView({ framework, state }: { framework: Framework; state
   );
 }
 
-function PublicMeasuredSupport({ componentId, framework }: { componentId: string; framework: Framework }) {
+function PublicMeasuredSupport({ componentId, framework, releaseId }: { componentId: string; framework: Framework; releaseId: string }) {
   const [state, setState] = useState<CompatibilityLoadState<MeasuredCompatibility>>({ status: 'loading' });
   useEffect(() => {
     const controller = new AbortController();
     fetchMeasuredCompatibility(componentId, framework, { signal: controller.signal }).then(
-      (value) => { if (!controller.signal.aborted) setState({ status: 'loaded', value }); },
+      (value) => { if (!controller.signal.aborted) setState(value.kind === 'published' && value.variantReleaseId === releaseId ? { status: 'loaded', value } : { status: 'error' }); },
       () => { if (!controller.signal.aborted) setState({ status: 'error' }); },
     );
     return () => controller.abort();
-  }, [componentId, framework]);
+  }, [componentId, framework, releaseId]);
   return <MeasuredSupportView framework={framework} state={state} />;
 }
 
+function DependencyList({ packages }: { packages: Record<string, string> }) {
+  return <ul className="deps-list">{Object.entries(packages).map(([name, range]) => (
+    <li key={name}><code>{name}</code> {range}</li>
+  ))}</ul>;
+}
+
+export function DependencySidebar({ variant }: { variant: ComponentVariantMeta }) {
+  const peers = variant.peerDependencies ?? {};
+  return <div className="deps-block">
+    <h3>项目依赖</h3>
+    {Object.keys(peers).length > 0 && <DependencyList packages={peers} />}
+    <a href="#compatibility" className="deps-link">查看依赖与兼容信息 <span aria-hidden="true">↗</span></a>
+  </div>;
+}
+
 export function EchartsCompatibility({
-  componentId,
-  framework,
-  measured,
+  componentId, variant, measured,
 }: {
   componentId: string;
-  framework: Framework;
+  variant: ComponentVariantMeta;
   measured?: CompatibilityLoadState<MeasuredCompatibility>;
 }) {
+  const { framework, dependencies = {}, peerDependencies = {}, localReports } = variant;
   return (
-    <section id="compatibility" className="echarts-compatibility" aria-label="ECharts 版本与实测兼容">
-      <h3>ECharts 版本与实测兼容</h3>
+    <section id="compatibility" className="echarts-compatibility" aria-label="依赖与兼容">
+      <h3>依赖与兼容</h3>
       <div className="compatibility-grid">
-        <OfficialDiscovery />
+        <section className="compatibility-source" aria-label="包声明的依赖">
+          <h4>包声明的依赖</h4>
+          {Object.keys(dependencies).length > 0 && <><p>运行时依赖（dependencies）</p><DependencyList packages={dependencies} /></>}
+          {Object.keys(peerDependencies).length > 0 && <><p>宿主依赖（peerDependencies）</p><DependencyList packages={peerDependencies} /></>}
+          {!Object.keys(dependencies).length && !Object.keys(peerDependencies).length && <p>该版本未声明运行时或宿主依赖。</p>}
+        </section>
+        <section className="compatibility-source" aria-label="本地检查环境">
+          <h4>本地检查环境</h4>
+          {localReports === null ? <p>检查报告暂不可用。</p> : localReports?.length ? <ul className="compatibility-records">
+            {localReports.map(report => <li key={report.id}>
+              <strong>{framework === 'vue' ? 'Vue' : 'React'} {report.frameworkVersion}</strong>
+              {report.reactDomVersion && ` · react-dom ${report.reactDomVersion}`}
+              {report.echartsVersion && ` · ECharts ${report.echartsVersion}`}
+              {report.status && ` · ${{ passed: '本地兼容检查通过', failed: '本地兼容检查失败', candidate: '候选组合' }[report.status]}`}
+              <p className="compatibility-meta">报告 {report.id}</p>
+            </li>)}
+          </ul> : <p>暂无本地自动检查报告。</p>}
+        </section>
+        {(peerDependencies.echarts || dependencies.echarts) && <OfficialDiscovery />}
         {measured ? (
           <MeasuredSupportView framework={framework} state={measured} />
         ) : (
-          <PublicMeasuredSupport key={`${componentId}:${framework}`} componentId={componentId} framework={framework} />
+          <PublicMeasuredSupport key={variant.variantReleaseId} componentId={componentId} framework={framework} releaseId={variant.variantReleaseId} />
         )}
       </div>
     </section>

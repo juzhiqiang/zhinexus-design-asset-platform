@@ -6,7 +6,7 @@ import { CopyButton } from '../../../_site/CopyButton';
 import { StatusList } from '../../../_site/StatusList';
 import type { ComponentCatalogItem, ComponentVariantMeta } from '../../../lib/types';
 import { ComponentPreview } from './ComponentPreview';
-import { EchartsCompatibility } from './EchartsCompatibility';
+import { DependencySidebar, EchartsCompatibility } from './EchartsCompatibility';
 
 export function ComponentDetailViewer({
   component,
@@ -88,23 +88,7 @@ export function ComponentDetailViewer({
           </div>
           <CopyButton text={activeVariant.installCommand} label="复制安装命令" variant="primary" />
 
-          <div className="deps-block">
-            <h3>项目依赖</h3>
-            <ul className="deps-list">
-              {activeVariant.frameworkVersion && (
-                <li>{frameworkShort} {activeVariant.frameworkVersion}</li>
-              )}
-              {activeVariant.echartsVersion && (
-                <li>ECharts {activeVariant.echartsVersion}</li>
-              )}
-              {!activeVariant.frameworkVersion && !activeVariant.echartsVersion && (
-                <li>以包内 peerDependencies 声明为准</li>
-              )}
-            </ul>
-            <a href="#compatibility" className="deps-link">
-              查看依赖与兼容信息 <span aria-hidden="true">↗</span>
-            </a>
-          </div>
+          <DependencySidebar variant={activeVariant} />
         </aside>
       </div>
 
@@ -199,7 +183,7 @@ export function ComponentDetailViewer({
           </section>
         )}
 
-        <EchartsCompatibility componentId={component.id} framework={activeVariant.framework} />
+        <EchartsCompatibility componentId={component.id} variant={activeVariant} />
       </div>
     </div>
   );

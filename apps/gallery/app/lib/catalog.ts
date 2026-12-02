@@ -110,48 +110,40 @@ function buildInstallCommand(framework: Framework, packageName: string, packageV
 export async function fetchComponentsFromApi(
   options: CatalogRequestOptions = {},
 ): Promise<ApiMessages['componentsResponse'] | null> {
+  return fetchPublicMessage('/v1/components', 'componentsResponse', options);
+}
+
+async function fetchPublicMessage<K extends 'componentsResponse' | 'variantReleaseResponse' | 'variantReportsResponse'>(
+  path: string, message: K, options: CatalogRequestOptions,
+): Promise<ApiMessages[K] | null> {
   const apiUrl = (options.apiUrl ?? DEFAULT_API_ORIGIN).replace(/\/$/, '');
   const fetcher = options.fetcher ?? fetch;
   try {
     const timeout = AbortSignal.timeout(1500);
-    const res = await fetcher(`${apiUrl}/v1/components`, {
-      method: 'GET',
-      headers: { accept: 'application/json' },
-      credentials: 'omit',
-      cache: 'no-store',
-      redirect: 'error',
+    const res = await fetcher(`${apiUrl}${path}`, {
+      method: 'GET', headers: { accept: 'application/json' }, credentials: 'omit', cache: 'no-store', redirect: 'error',
       signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
     });
     if (!res.ok) return null;
-    const parsed = validateApiMessage('componentsResponse', await res.json());
+    const parsed = validateApiMessage(message, await res.json());
     return parsed.ok ? parsed.value : null;
   } catch {
     return null;
   }
 }
 
-async function fetchPublicVariantRelease(
-  variantReleaseId: string,
-  options: CatalogRequestOptions = {},
-): Promise<ApiMessages['variantReleaseResponse'] | null> {
-  const apiUrl = (options.apiUrl ?? DEFAULT_API_ORIGIN).replace(/\/$/, '');
-  const fetcher = options.fetcher ?? fetch;
-  try {
-    const timeout = AbortSignal.timeout(1500);
-    const res = await fetcher(`${apiUrl}/v1/variant-releases/${encodeURIComponent(variantReleaseId)}`, {
-      method: 'GET',
-      headers: { accept: 'application/json' },
-      credentials: 'omit',
-      cache: 'no-store',
-      redirect: 'error',
-      signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
-    });
-    if (!res.ok) return null;
-    const parsed = validateApiMessage('variantReleaseResponse', await res.json());
-    return parsed.ok ? parsed.value : null;
-  } catch {
-    return null;
-  }
+function fetchPublicVariantRelease(id: string, options: CatalogRequestOptions) {
+  return fetchPublicMessage(`/v1/variant-releases/${encodeURIComponent(id)}`, 'variantReleaseResponse', options);
+}
+
+export function localReportEnvironments(release: ApiMessages['variantReleaseResponse'], reports: ApiMessages['variantReportsResponse']['reports'] | null): ComponentVariantMeta['localReports'] {
+  if (release.reportSource !== 'local-automatic') return [];
+  if (!reports || reports.some(report => report.variantId !== release.variant.variantId || report.packageSha256 !== release.package.tarball.sha256)) return null;
+  return reports.map(({ id, environment }) => {
+    const record = release.variant.compatibility.find(item => item.reportId === id && item.framework === release.variant.framework &&
+      item.frameworkVersion === environment.frameworkVersion && item.echartsVersion === environment.echartsVersion);
+    return { id, frameworkVersion: environment.frameworkVersion, echartsVersion: environment.echartsVersion, reactDomVersion: record?.reactDomVersion, status: record?.status };
+  });
 }
 
 function matchesRelease(
@@ -264,22 +256,20 @@ export async function getComponentDetail(
 
   const display = getDisplayEnhancement(item.componentId);
   const details = await Promise.all(
-    item.variants.map((summary) => fetchPublicVariantRelease(summary.variantReleaseId, options)),
+    item.variants.map(async (summary) => {
+      const detail = await fetchPublicVariantRelease(summary.variantReleaseId, options);
+      if (!detail || !matchesRelease(detail, summary, item.componentId)) return null;
+      const response = detail.reportSource === 'local-automatic' ? await fetchPublicMessage(
+        `/v1/variant-releases/${encodeURIComponent(detail.variantReleaseId)}/reports`, 'variantReportsResponse', options,
+      ) : null;
+      return { detail, localReports: localReportEnvironments(detail, response?.variantReleaseId === detail.variantReleaseId ? response.reports : null) };
+    }),
   );
 
   const variants: ComponentVariantMeta[] = [];
-  for (let i = 0; i < item.variants.length; i += 1) {
-    const summary = item.variants[i]!;
-    const detail = details[i];
-    if (!detail) continue;
-    if (!matchesRelease(detail, summary, item.componentId)) {
-      continue;
-    }
-
-    const peerFrameworkVersion = summary.framework === 'vue'
-      ? detail.package.peerDependencies.vue
-      : detail.package.peerDependencies.react;
-    const peerEchartsVersion = detail.package.peerDependencies.echarts;
+  for (const result of details) {
+    if (!result) continue;
+    const { detail, localReports } = result;
     const cleanSubpath = detail.variant.exportPath.replace(/^\.\//, '');
     const importSpecifier = cleanSubpath && cleanSubpath !== '.'
       ? `${detail.package.name}/${cleanSubpath}`
@@ -290,7 +280,9 @@ export async function getComponentDetail(
       variantId: detail.variant.variantId,
       framework: detail.variant.framework,
       frameworkName: detail.variant.framework === 'react' ? 'React 19' : 'Vue 3',
-      ...(peerFrameworkVersion ? { frameworkVersion: peerFrameworkVersion } : {}),
+      dependencies: detail.package.dependencies,
+      peerDependencies: detail.package.peerDependencies,
+      localReports,
       packageName: detail.package.name,
       packageVersion: detail.package.version,
       exportName: detail.variant.exportName,
@@ -301,7 +293,6 @@ export async function getComponentDetail(
       reportSource: detail.reportSource,
       baselineStatus: detail.baselineStatus,
       indexStatus: detail.indexStatus,
-      ...(peerEchartsVersion ? { echartsVersion: peerEchartsVersion } : {}),
       props: display?.props ?? [],
       events: display?.events[detail.variant.framework] ?? [],
     });

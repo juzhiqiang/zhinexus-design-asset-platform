@@ -6,7 +6,7 @@ import type { ApiMessages, PublicVariantSummary } from '@company/contracts';
 import { CopyButton } from '../../_site/CopyButton';
 import { StatusList } from '../../_site/StatusList';
 import { clearSession, companyLoginUrl, loadCompanySession, type UserSession } from '../../lib/auth';
-import { getDisplayEnhancement } from '../../lib/catalog';
+import { localReportEnvironments, getDisplayEnhancement } from '../../lib/catalog';
 import type { MeasuredCompatibility } from '../../lib/echarts-compatibility';
 import {
   fetchMyComponents,
@@ -18,11 +18,11 @@ import {
 } from '../../lib/library-client';
 import type { ComponentVariantMeta } from '../../lib/types';
 import { ComponentPreview } from '../../(public)/components/[slug]/ComponentPreview';
-import { EchartsCompatibility, type CompatibilityLoadState } from '../../(public)/components/[slug]/EchartsCompatibility';
+import { DependencySidebar, EchartsCompatibility, type CompatibilityLoadState } from '../../(public)/components/[slug]/EchartsCompatibility';
 
 type DetailPayload = {
   release: ApiMessages['variantReleaseResponse'];
-  reports: ApiMessages['variantReportsResponse']['reports'];
+  reports: ApiMessages['variantReportsResponse']['reports'] | null;
   docsText: string | null;
   siblings: PublicVariantSummary[];
   compatibility: CompatibilityLoadState<MeasuredCompatibility>;
@@ -166,7 +166,7 @@ export default function LibraryReleaseDetailPage({
       kind: 'ready',
       data: {
         release,
-        reports: reportsRes.status === 'ok' ? reportsRes.data.reports : [],
+        reports: reportsRes.status === 'ok' ? reportsRes.data.reports : null,
         docsText: docsRes.status === 'ok' ? docsRes.data : null,
         siblings,
         compatibility,
@@ -278,10 +278,6 @@ export default function LibraryReleaseDetailPage({
   const importSpecifier = cleanSubpath && cleanSubpath !== '.'
     ? `${release.package.name}/${cleanSubpath}`
     : release.package.name;
-  const peerFrameworkVersion = release.variant.framework === 'vue'
-    ? release.package.peerDependencies.vue
-    : release.package.peerDependencies.react;
-  const peerEchartsVersion = release.package.peerDependencies.echarts;
   const packageLabel = `${release.package.name}@${release.package.version}`;
 
   const variantMeta: ComponentVariantMeta = {
@@ -289,8 +285,9 @@ export default function LibraryReleaseDetailPage({
     variantId: release.variant.variantId,
     framework: release.variant.framework,
     frameworkName,
-    ...(peerFrameworkVersion ? { frameworkVersion: peerFrameworkVersion } : {}),
-    ...(peerEchartsVersion ? { echartsVersion: peerEchartsVersion } : {}),
+    dependencies: release.package.dependencies,
+    peerDependencies: release.package.peerDependencies,
+    localReports: localReportEnvironments(release, reports),
     packageName: release.package.name,
     packageVersion: release.package.version,
     exportName: release.variant.exportName,
@@ -381,19 +378,7 @@ export default function LibraryReleaseDetailPage({
           </div>
           <CopyButton text={variantMeta.installCommand} label="复制安装命令" variant="primary" />
 
-          <div className="deps-block">
-            <h3>项目依赖</h3>
-            <ul className="deps-list">
-              {peerFrameworkVersion && <li>{frameworkShort} {peerFrameworkVersion}</li>}
-              {peerEchartsVersion && <li>ECharts {peerEchartsVersion}</li>}
-              {!peerFrameworkVersion && !peerEchartsVersion && (
-                <li>以包内 peerDependencies 声明为准</li>
-              )}
-            </ul>
-            <a href="#compatibility" className="deps-link">
-              查看依赖与兼容信息 <span aria-hidden="true">↗</span>
-            </a>
-          </div>
+          <DependencySidebar variant={variantMeta} />
         </aside>
       </div>
 
@@ -494,16 +479,16 @@ export default function LibraryReleaseDetailPage({
 
         <EchartsCompatibility
           componentId={release.variant.componentId}
-          framework={release.variant.framework}
+          variant={variantMeta}
           measured={compatibility}
         />
 
         <section id="reports" className="spec-table-container" aria-label="检查报告">
           <div className="spec-table-header">
-            <h2>检查报告 ({reports.length})</h2>
+            <h2>检查报告{reports && ` (${reports.length})`}</h2>
           </div>
           <div className="reports-body">
-            {reports.length === 0 ? (
+            {reports === null ? <p>检查报告暂不可用。</p> : reports.length === 0 ? (
               <p>当前版本暂无关联检查报告。</p>
             ) : (
               <ul className="reports-list">

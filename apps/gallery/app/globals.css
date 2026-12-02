@@ -1005,6 +1005,7 @@ a.tag:hover {
 }
 
 .deps-list {
+  overflow-wrap: anywhere;
   margin: 0;
   padding: 0;
   list-style: none;
