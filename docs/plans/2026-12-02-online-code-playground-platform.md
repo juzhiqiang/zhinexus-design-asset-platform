@@ -20,3 +20,15 @@
 - 浏览器测试使用独立消费者编译器和真实网关。Gallery 页面交互由成员 B 验收。正式 OIDC 与生产预览域的部署验收仍开放。
 
 内置 SDK 的七个组件均提供示例。项目 CLI 在工作台示例使用 auto 适配器且 variantId 符合小写存储规则时生成调试材料。自定义宿主使用普通预览。
+
+## 2026-12-02 主分支合并验收
+
+平台和画廊合并于 `f3b24a82`。`83fcdd87` 将画廊临时描述类型替换为公共冻结契约，增加双框架真实页面联调。`ec8f9597` 将平台版本升至 0.2.35、画廊升至 0.1.16。
+
+- `pnpm verify:workspace`、`pnpm verify:docs`、`pnpm verify:release` 通过。设置 `TURBO_FORCE=true` 后，`pnpm build` 执行全部 11 项构建，`pnpm typecheck` 通过。
+- `pnpm exec vitest run tests/gallery tests/contracts/code-playground.test.ts tests/integration/cli-playground-bundle.test.ts` 共 99 项通过。`P1_FROZEN_BUNDLE` 指向完整冻结材料。两个工作区外消费者复制并修改示例后都完成类型检查和构建。
+- `pnpm exec playwright test -c tests/browser online-code-playground.spec.ts` 共 4 项通过。默认端口由开发服务使用，本次用 `pnpm --filter @company/gallery exec next start --hostname 127.0.0.1 --port 5383` 提供生产构建，将 `GALLERY_TEST_ORIGIN` 设为 `http://127.0.0.1:5383`。覆盖另开页面、高亮、错误定位、手动运行与错误后保留旧预览。
+- 将 `P1_GALLERY_PORT` 设为 `5383`，`A10_FROZEN_BUNDLE` 与 `P1_FROZEN_BUNDLE` 指向同一目录。`pnpm exec vitest run --config tests/platform/vitest.config.ts tests/platform/preview-ip-port.test.ts tests/platform/preview.test.ts tests/platform/catalog.test.ts tests/platform/preview-browser.test.ts` 共 29 项通过，无跳过。隔离的 PostgreSQL、MinIO 和 Verdaccio 完成冻结包发布。生产 Gallery 和编译 Worker 通过真实 API、网关和沙箱 Runner 加载 React、Vue 折线图。两者编辑后都保留 360px，点击运行后变为 410px。
+- `pnpm test` 返回 0。T10 阶段 161 项通过、7 项跳过。Vitest 阶段 213 个文件通过，2,948 项通过、2 项跳过。首次回归存在固定工具链缺失，复跑前从本机已有归档恢复测试指定的 Node 26.13.0、配套 npm 与原生 pnpm 12.18.0。
+
+本次验收使用本地隔离服务。正式 OIDC 登录和生产预览域的部署验收仍待上线环境验证。
