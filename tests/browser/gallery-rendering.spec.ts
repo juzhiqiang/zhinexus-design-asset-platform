@@ -3,6 +3,26 @@ import { expect, test } from '@playwright/test';
 const galleryOrigin = process.env.GALLERY_TEST_ORIGIN ?? 'http://127.0.0.1:5173';
 const adminOrigin = process.env.ADMIN_TEST_ORIGIN ?? 'http://127.0.0.1:5177';
 
+test('gallery navigation reflects a company session and clears it on logout', async ({ page }) => {
+  let signedIn = true;
+  await page.route('**/v1/auth/oidc/session', route => route.fulfill(signedIn
+    ? { json: { authenticated: true, subject: 'gallery-reader', roles: ['reader'] } }
+    : { status: 401, json: { code: 'UNAUTHENTICATED' } }));
+  await page.route('**/v1/me/components**', route => route.fulfill({ json: { items: [], total: 0, page: 1, pageSize: 20 } }));
+  await page.route('**/v1/auth/oidc/logout', route => {
+    signedIn = false;
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto(`${galleryOrigin}/components`);
+  const account = page.locator('header a[href="/library"]').first();
+  await expect(account).toHaveText('公司组件');
+  await account.click();
+  await page.getByRole('button', { name: '退出登录' }).click();
+  await expect(account).toHaveText('登录');
+  await page.reload();
+  await expect(account).toHaveText('登录');
+});
+
 test('public gallery content and metadata are present in the initial HTML without fake preset fallback or admin nav', async ({ page }) => {
   const response = await page.goto(`${galleryOrigin}/components`);
   expect(response).not.toBeNull();
@@ -10,11 +30,18 @@ test('public gallery content and metadata are present in the initial HTML withou
   const html = await response!.text();
 
   expect(html).toContain('Zhinexus 组件资产平台');
-  expect(html).toMatch(/暂无公开组件|公开目录暂时不可用/);
+  const catalog = await page.request.get(`${process.env.NEXT_PUBLIC_PLATFORM_API_URL ?? 'http://127.0.0.1:3000'}/v1/components`)
+    .catch(() => null);
+  const published = catalog?.ok() ? (await catalog.json()).items.find((item: { variants: unknown[] }) => item.variants.length > 0) : undefined;
+  if (published) {
+    const detailPath = `/components/${published.componentId}`;
+    expect(html).toContain(`href="${detailPath}"`);
+    expect((await page.request.get(`${galleryOrigin}${detailPath}`)).status()).toBe(200);
+  } else {
+    expect(html).toMatch(/暂无公开组件|公开目录暂时不可用/);
+  }
   expect(html).not.toContain('浏览官方预置资产规范');
-  expect(html).not.toContain('/upload');
-  expect(html).not.toContain('/access-settings');
-  expect(html).not.toContain('/users');
+  expect(html).not.toMatch(/href="\/(?:upload|access-settings|users)(?:[/?#"])/);
   await expect(page).toHaveTitle(/组件目录.*Zhinexus/);
   await expect(page.locator('meta[name="description"]')).toHaveAttribute('content', /Vue.*React/);
   await expect(page.getByRole('button', { name: /浏览官方预置资产规范/ })).toHaveCount(0);

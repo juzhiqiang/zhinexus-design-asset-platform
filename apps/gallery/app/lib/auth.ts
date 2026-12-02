@@ -18,10 +18,29 @@ export const platformApiOrigin = client.apiOrigin;
 export const companyLoginUrl = client.companyLoginUrl;
 
 /** Share a check across the shell and page so they cannot cancel each other's login. */
-export const loadCompanySession = (): Promise<UserSession | null> => client.loadCompanySession();
+const sessionListeners = new Set<() => void>();
+function notifySessionChange() {
+  for (const listener of sessionListeners) listener();
+}
+export function subscribeToSession(listener: () => void) {
+  sessionListeners.add(listener);
+  return () => { sessionListeners.delete(listener); };
+}
+export async function loadCompanySession(): Promise<UserSession | null> {
+  const session = await client.loadCompanySession();
+  notifySessionChange();
+  return session;
+}
 export const getStoredSession = (): UserSession | null => client.getStoredSession();
-export const saveSession = (token: string): UserSession | null => client.saveSession(token);
-export const clearSession = (): void => client.clearSession();
+export function saveSession(token: string): UserSession | null {
+  const session = client.saveSession(token);
+  notifySessionChange();
+  return session;
+}
+export function clearSession(): void {
+  client.clearSession();
+  notifySessionChange();
+}
 export const getAuthHeaders = (session?: Pick<UserSession, 'token'> | null): Record<string, string> =>
   client.getAuthHeaders(session);
 export const getAuthCredentials = (session?: Pick<UserSession, 'token'> | null): RequestCredentials =>

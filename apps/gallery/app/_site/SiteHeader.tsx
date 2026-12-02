@@ -2,7 +2,9 @@
 
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { useEffect, useSyncExternalStore } from 'react';
 import { ZhinexusMark } from '../_home/icons';
+import { getStoredSession, loadCompanySession, subscribeToSession } from '../lib/auth';
 import styles from './SiteHeader.module.css';
 
 const navItems = [
@@ -17,6 +19,17 @@ const navItems = [
  */
 export function SiteHeader() {
   const pathname = usePathname() ?? '/';
+  const signedIn = useSyncExternalStore(subscribeToSession, () => Boolean(getStoredSession()), () => false);
+  useEffect(() => {
+    const refresh = () => { void loadCompanySession(); };
+    refresh();
+    window.addEventListener('focus', refresh);
+    window.addEventListener('storage', refresh);
+    return () => {
+      window.removeEventListener('focus', refresh);
+      window.removeEventListener('storage', refresh);
+    };
+  }, [pathname]);
   const isGallery =
     pathname === '/components' ||
     pathname.startsWith('/components/') ||
@@ -50,7 +63,7 @@ export function SiteHeader() {
         </nav>
 
         <Link href="/library" className={styles.signin} prefetch={false}>
-          登录
+          {signedIn ? '公司组件' : '登录'}
         </Link>
       </div>
     </header>
