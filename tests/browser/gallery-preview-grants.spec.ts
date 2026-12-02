@@ -58,6 +58,56 @@ async function mockLibraryDetail(page: Page, signedIn = true) {
 
 const grantJson = (bootstrapUrl: string) => ({ bootstrapUrl, expiresAt: new Date(Date.now() + 300_000).toISOString() });
 
+test('preview keeps a stable loading surface through authorization and frame load, including refresh', async ({ page }) => {
+  await mockLibraryDetail(page);
+  let releaseGrant!: () => void;
+  const grantPending = new Promise<void>(resolve => { releaseGrant = resolve; });
+  let releaseFrame!: () => void;
+  const framePending = new Promise<void>(resolve => { releaseFrame = resolve; });
+  await page.route('**/v1/preview-grants', async route => {
+    await grantPending;
+    await route.fulfill({ json: grantJson(bootstrap(ipHost, '1')) });
+  });
+  await page.route('https://**/bootstrap?**', async route => {
+    await framePending;
+    await route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<button>预览已加载</button>' });
+  });
+  await page.goto(`${origin}/library/release-vue`, { waitUntil: 'domcontentloaded' });
+  const preview = page.getByRole('region', { name: '组件沙箱隔离预览' });
+  const container = preview.locator('.iframe-container');
+  const loading = preview.getByRole('progressbar', { name: '正在加载组件预览' });
+  await expect(loading).toBeVisible();
+  await expect(container).toHaveAttribute('aria-busy', 'true');
+  const bounds = await container.boundingBox();
+  releaseGrant();
+  const frame = preview.locator('iframe');
+  await expect(frame).toHaveAttribute('src', bootstrap(ipHost, '1'));
+  await expect(frame).toHaveCSS('opacity', '0');
+  await expect(loading).toBeVisible();
+  releaseFrame();
+  await expect(loading).toHaveCount(0);
+  await expect(container).toHaveAttribute('aria-busy', 'false');
+  await expect(frame).toHaveCSS('opacity', '1');
+  await expect(frame.contentFrame().getByRole('button', { name: '预览已加载' })).toBeVisible();
+  expect((await container.boundingBox())?.height).toBe(bounds?.height);
+
+  let finishRefresh!: () => void;
+  const refreshPending = new Promise<void>(resolve => { finishRefresh = resolve; });
+  await page.route('**/v1/preview-grants', async route => {
+    await refreshPending;
+    await route.fulfill({ status: 401, json: {} });
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await preview.getByRole('button', { name: '刷新预览' }).click();
+  await expect(loading).toBeVisible();
+  await expect(loading).toHaveCSS('animation-name', 'none');
+  expect((await container.boundingBox())?.height).toBe(bounds?.height);
+  finishRefresh();
+  await expect(loading).toHaveCount(0);
+  await expect(container).toHaveAttribute('aria-busy', 'false');
+  await expect(preview.getByRole('status')).toContainText('暂时无法打开预览');
+});
+
 test('grants use the selected ready release and keep IP previews in an opaque sandbox', async ({ page }) => {
   await mockLibraryDetail(page);
   const requests: Array<{ id: string; authorization?: string }> = [];

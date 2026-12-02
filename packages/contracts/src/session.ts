@@ -1,6 +1,8 @@
 export type UserSession = {
   token: string;
   subject: string;
+  username?: string;
+  displayName?: string;
   roles: string[];
   channel: 'cli' | 'web';
 };
@@ -65,12 +67,14 @@ export function parseTokenPayload(token: string): TokenPayload | null {
 
 export function isValidOidcSessionPayload(
   value: unknown,
-): value is { authenticated: true; subject: string; roles: string[] } {
+): value is { authenticated: true; subject: string; roles: string[]; username?: string; displayName?: string } {
   if (!value || typeof value !== 'object') return false;
   const record = value as Record<string, unknown>;
   return (
     record.authenticated === true &&
     typeof record.subject === 'string' &&
+    (record.username === undefined || typeof record.username === 'string') &&
+    (record.displayName === undefined || typeof record.displayName === 'string') &&
     Array.isArray(record.roles) &&
     record.roles.every((role) => typeof role === 'string')
   );
@@ -147,12 +151,17 @@ export function createWebSessionClient(options: WebSessionClientOptions): WebSes
         companySession = null;
         return getStoredSession();
       }
+      const profile = {
+        ...(value.username !== undefined ? { username: value.username } : {}),
+        ...(value.displayName !== undefined ? { displayName: value.displayName } : {}),
+      };
       if (storedBearer) {
         const refreshed: UserSession = {
           token: storedBearer.token,
           subject: value.subject,
           roles: value.roles,
           channel: storedBearer.channel,
+          ...profile,
         };
         const storage = getStorage();
         if (storage) {
@@ -165,7 +174,10 @@ export function createWebSessionClient(options: WebSessionClientOptions): WebSes
         companySession = null;
         return refreshed;
       }
-      companySession = { token: '__session__', subject: value.subject, roles: value.roles, channel: 'web' };
+      companySession = {
+        token: '__session__', subject: value.subject, roles: value.roles, channel: 'web',
+        ...profile,
+      };
       return companySession;
     } catch {
       if (gen !== authGeneration || logoutInFlight || controller.signal.aborted) return null;

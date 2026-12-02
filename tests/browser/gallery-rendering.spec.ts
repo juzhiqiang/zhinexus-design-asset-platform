@@ -6,7 +6,7 @@ const adminOrigin = process.env.ADMIN_TEST_ORIGIN ?? 'http://127.0.0.1:5177';
 test('gallery navigation reflects a company session with user info and clears it on logout', async ({ page }) => {
   let signedIn = true;
   await page.route('**/v1/auth/oidc/session', route => route.fulfill(signedIn
-    ? { json: { authenticated: true, subject: 'gallery-reader', roles: ['reader'] } }
+    ? { json: { authenticated: true, subject: 'managed:opaque-id', username: 'gallery-reader', displayName: '画廊用户', roles: ['reader'] } }
     : { status: 401, json: { code: 'UNAUTHENTICATED' } }));
   await page.route('**/v1/me/components**', route => route.fulfill({ json: { items: [], total: 0, page: 1, pageSize: 20 } }));
   await page.route('**/v1/auth/oidc/logout', route => {
@@ -16,22 +16,35 @@ test('gallery navigation reflects a company session with user info and clears it
   await page.goto(`${galleryOrigin}/components`);
   const trigger = page.getByTestId('header-user-trigger');
   await expect(trigger).toBeVisible();
-  await expect(page.getByTestId('header-user-name')).toHaveText('gallery-reader');
+  await expect(page.getByTestId('header-user-name')).toHaveText('画廊用户');
+  await expect(page.locator('header').getByRole('link', { name: '登录', exact: true })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId('header-user-name')).toHaveText('画廊用户');
 
   await trigger.click();
   const panel = page.getByTestId('header-account-panel');
   await expect(panel).toBeVisible();
-  await expect(page.getByTestId('header-account-subject')).toHaveText('gallery-reader');
+  await expect(page.getByTestId('header-account-subject')).toHaveText('画廊用户');
+  await expect(panel).toContainText('gallery-reader');
   await expect(page.getByTestId('header-account-role')).toHaveText('reader');
   await panel.getByRole('link', { name: '公司组件' }).click();
   await expect(page).toHaveURL(/\/library$/);
 
   await page.locator('main').getByRole('button', { name: '退出登录' }).click();
-  const signin = page.locator('header a[href="/library"]').first();
+  const signin = page.locator('header').getByRole('link', { name: '登录', exact: true });
   await expect(signin).toHaveText('登录');
   await expect(trigger).toHaveCount(0);
   await page.reload();
   await expect(signin).toHaveText('登录');
+});
+
+test('header login navigates directly through the gallery OIDC entry', async ({ page }) => {
+  await page.route('**/v1/auth/oidc/session', route => route.fulfill({ status: 401, json: {} }));
+  await page.route('**/v1/auth/oidc/start?target=gallery', route => route.fulfill({ contentType: 'text/html; charset=utf-8', body: '<h1>公司账号登录</h1>' }));
+  await page.goto(`${galleryOrigin}/components`);
+  await page.locator('header').getByRole('link', { name: '登录', exact: true }).click();
+  await expect(page).toHaveURL(/\/v1\/auth\/oidc\/start\?target=gallery$/);
+  await expect(page.getByRole('heading', { name: '公司账号登录' })).toBeVisible();
 });
 
 test('public gallery content and metadata are present in the initial HTML without fake preset fallback or admin nav', async ({ page }) => {

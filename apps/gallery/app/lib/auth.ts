@@ -34,7 +34,7 @@ export function subscribeToSession(listener: () => void) {
 export function getSessionSnapshot(): UserSession | null {
   const current = client.getStoredSession();
   const key = current
-    ? `${current.token}\0${current.subject}\0${current.channel}\0${current.roles.join(',')}`
+    ? JSON.stringify([current.token, current.subject, current.channel, current.roles, current.username, current.displayName])
     : '';
   if (key === cachedSnapshotKey) return cachedSnapshot;
   cachedSnapshotKey = key;
@@ -46,13 +46,13 @@ export function syncStoredSession(): void {
   notifySessionChange();
 }
 
-export function formatUserDisplay(session: Pick<UserSession, 'subject' | 'roles'>): {
+export function formatUserDisplay(session: Pick<UserSession, 'subject' | 'roles' | 'username' | 'displayName'>): {
   displayName: string;
   initials: string;
   roleLabel: string;
 } {
   const raw = (session.subject || '').trim().replace(/^oidc:/i, '').trim();
-  const displayName = raw || '已登录用户';
+  const displayName = session.displayName?.trim() || session.username?.trim() || raw || '已登录用户';
   const parts = displayName.split(/[-_.@\s/]+/).filter(Boolean);
   const initials = parts.length >= 2
     ? `${parts[0]![0] ?? ''}${parts[1]![0] ?? ''}`.toUpperCase()

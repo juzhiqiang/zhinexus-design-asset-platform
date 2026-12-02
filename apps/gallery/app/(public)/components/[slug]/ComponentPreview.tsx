@@ -13,12 +13,14 @@ export function ComponentPreview({ componentId, componentName, variant, refresh,
 }) {
   const { framework, variantId, variantReleaseId, frameworkName } = variant;
   const [grant, setGrant] = useState<PreviewGrant | null | undefined>(undefined);
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     request.current = controller;
     setGrant(undefined);
+    setLoadedUrl(null);
     const promise = variantReleaseId
       ? requestPreviewGrant(variantReleaseId, controller.signal, { access })
       : requestComponentPreview(componentId, variantId, framework, controller.signal, { access });
@@ -31,6 +33,7 @@ export function ComponentPreview({ componentId, componentName, variant, refresh,
   const opaque = grant ? grant.isolation === 'ip-port' : ipPreviewMode;
   const sandbox = opaque ? 'allow-scripts' : 'allow-scripts allow-same-origin';
   const url = grant?.url ?? null;
+  const loading = grant === undefined || (url !== null && loadedUrl !== url);
 
   const openInNewWindow = async () => {
     if (grant?.isolation !== 'domain' || !request.current) return;
@@ -72,24 +75,31 @@ export function ComponentPreview({ componentId, componentName, variant, refresh,
         </div>
       </div>
 
-      <div className="iframe-container">
+      <div className="iframe-container" aria-busy={loading}>
         {url ? (
           <iframe
             key={url}
             src={url}
             className="preview-frame"
+            data-loaded={!loading}
+            inert={loading}
+            onLoad={() => setLoadedUrl(url)}
             sandbox={sandbox}
             referrerPolicy="no-referrer"
             title={`${componentName} (${frameworkName}) 交互预览`}
           />
-        ) : (
+        ) : grant === null ? (
           <p role="status">
-            {grant === undefined
-              ? '正在获取预览授权…'
-              : access === 'public'
+            {access === 'public'
                 ? '暂时无法加载预览，请刷新重试。'
                 : '暂时无法打开预览，请登录后刷新重试。'}
           </p>
+        ) : null}
+        {loading && (
+          <div className="preview-loading">
+            <progress className="preview-spinner" aria-label="正在加载组件预览" />
+            <span>正在加载组件预览…</span>
+          </div>
         )}
       </div>
 

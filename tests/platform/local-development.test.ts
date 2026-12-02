@@ -55,7 +55,9 @@ it('local development uses persistent accounts for login, member management and 
     const memberLogin = await h.request('/identity/login', { username: 'local.member', password: 'TemporaryMember!2026', new_password: 'ChangedMember!2026' });
     expect(memberLogin.status).toBe(200);
     const memberToken = (await memberLogin.json()).access_token;
-    expect((await h.request('/v1/auth/oidc/session', undefined, memberToken, 'GET')).status).toBe(200);
+    const memberSession = await h.request('/v1/auth/oidc/session', undefined, memberToken, 'GET');
+    expect(memberSession.status).toBe(200);
+    expect(await memberSession.json()).toMatchObject({ username: 'local.member', displayName: '本地成员', roles: ['reader'] });
     const detail = await (await h.request(`/v1/managed-accounts/${member.id}`, undefined, current, 'GET')).json();
     expect((await h.request(`/v1/managed-accounts/${member.id}/disable`, { expectedRevision: detail.desiredRevision }, current)).status).toBe(200);
     expect((await h.request('/v1/auth/oidc/session', undefined, memberToken, 'GET')).status).toBe(403);
@@ -91,7 +93,9 @@ it.each(['admin', 'gallery'] as const)('local %s OIDC completes PKCE with a real
     expect(Number(/Max-Age=(\d+)/.exec(session)?.[1])).toBeGreaterThan(7100);
     expect(Number(/Max-Age=(\d+)/.exec(session)?.[1])).toBeLessThanOrEqual(7200);
     const headers = { cookie: session.split(';')[0]! };
-    expect((await fetch(h.origin() + '/v1/auth/oidc/session', { headers })).status).toBe(200);
+    const sessionInfo = await fetch(h.origin() + '/v1/auth/oidc/session', { headers });
+    expect(sessionInfo.status).toBe(200);
+    expect(await sessionInfo.json()).toMatchObject({ authenticated: true, username: 'admin', displayName: '本地管理员' });
     expect((await fetch(h.origin() + '/v1/auth/oidc/renew', { method: 'POST', headers: { ...headers, Origin: 'http://127.0.0.1:5177' } })).status).toBe(401);
     expect((await fetch(h.origin() + '/v1/auth/oidc/logout', { method: 'POST', headers })).status).toBe(403);
     expect((await fetch(h.origin() + '/v1/auth/oidc/logout', { method: 'POST', headers: { ...headers, Origin: 'http://127.0.0.1:5177' } })).status).toBe(200);

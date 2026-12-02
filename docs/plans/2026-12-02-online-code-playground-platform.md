@@ -8,6 +8,7 @@
 4. Worker 接收 allowedImports，返回 diagnose-result、compile-succeeded 或 compile-error。Runner 接收 run，成功后回复 run-succeeded 及原 requestId。
 5. 部署顺序为数据库迁移 019、API 和 Preview Gateway、Gallery。
 6. 2026-12-02 用户补充确认首次打开自动运行：Gallery 等可信沙箱就绪后自动编译并运行一次冻结默认示例，之后编辑仍须手动运行。加载期间编辑只改变草稿；提前手动运行会取代首次默认运行。复用现有编译 Worker 与消息通道，不变更冻结材料或服务端执行边界。
+7. 2026-12-02 登录与详情加载补充：顶栏「登录」直接导航至固定 `target=gallery` 的 OIDC 入口。会话响应向后兼容增加可选 `username`、`displayName`，仅从已认证身份匹配的托管账号读取，供界面显示；身份与授权仍使用原 subject/roles。顶栏优先显示显示名、用户名，无资料的旧会话沿用 subject。详情预览从申请授权到 iframe load 均显示固定高度加载层；加载后短暂淡入，减少动态效果时关闭动画。iframe load 仅表示文档加载，不宣称组件业务渲染已完成。
 
 ## 2026-12-02 本地验收
 

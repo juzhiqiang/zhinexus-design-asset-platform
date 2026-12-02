@@ -116,7 +116,7 @@ it('shares a host-only API session between gallery/admin, rejects other origins 
     expect(await call(admin,'/logout','POST')).toMatchObject({status:200,body:{authenticated:false}});
     expect((await h.db.query('SELECT count(*)::int AS count FROM oidc_sessions')).rows[0]!.count).toBe(0);
     expect((await context.cookies(apiOrigin)).some(cookie => cookie.name === '__Host-platform')).toBe(false);
-    for (const page of [gallery,admin]) expect(await call(page)).toMatchObject({status:401,body:{code:'UNAUTHENTICATED'}});
+    for (const page of [gallery,admin]) expect(await call(page)).toEqual({status:200,body:{authenticated:false}});
   } finally {
     await browser?.close();
     for (const tunnel of tunnels) tunnel.destroy();

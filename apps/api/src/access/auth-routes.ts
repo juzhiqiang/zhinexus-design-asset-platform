@@ -62,7 +62,13 @@ export class CompanyAuthController {
     try {
       const principal = await this.checked('oidc-session',request.requestId,()=>this.platform.authenticate(auth));
       const administrator = this.platform.access?.options.administrators.some(a => a.issuer === principal.issuer && a.subject === principal.identitySubject) ?? false;
-      return {authenticated:true,administrator,subject:principal.subject,roles:principal.roles};
+      const account = this.platform.db && principal.issuer && principal.identitySubject
+        ? (await this.platform.db.query<{ username: string; display_name: string }>(
+          'SELECT username,display_name FROM managed_accounts WHERE issuer=$1 AND subject=$2 AND platform_subject=$3',
+          [principal.issuer, principal.identitySubject, principal.subject],
+        )).rows[0] : undefined;
+      return {authenticated:true,administrator,subject:principal.subject,roles:principal.roles,
+        ...(account ? { username: account.username, displayName: account.display_name } : {})};
     } catch (error) {
       const code = error instanceof Error && 'code' in error ? error.code : undefined;
       if (browserOrigin && hasSessionCookie && auth?.startsWith('Session ') && code === 'UNAUTHENTICATED') {

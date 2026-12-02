@@ -9,8 +9,10 @@ vi.mock('next/navigation', () => ({
 
 import {
   clearSession,
+  companyLoginUrl,
   formatUserDisplay,
   getSessionSnapshot,
+  loadCompanySession,
   saveSession,
 } from '../../apps/gallery/app/lib/auth';
 import { SiteHeader } from '../../apps/gallery/app/_site/SiteHeader';
@@ -46,6 +48,25 @@ describe('画廊顶栏登录用户信息展示与会话快照', () => {
     });
   });
 
+  it('优先显示账号名称或用户名，不把内部标识当用户名', () => {
+    expect(formatUserDisplay({ subject: 'managed:opaque-id', roles: ['reader'], username: 'alice', displayName: '张三' })).toMatchObject({ displayName: '张三', initials: '张三' });
+    expect(formatUserDisplay({ subject: 'managed:opaque-id', roles: [], username: 'alice' })).toMatchObject({ displayName: 'alice' });
+  });
+
+  it('同一账号改名后的会话检查更新顶栏快照', async () => {
+    vi.stubGlobal('window', {});
+    vi.stubGlobal('localStorage', { getItem: () => null });
+    const payload = { authenticated: true, subject: 'managed:opaque-id', roles: ['reader'], username: 'alice', displayName: '张三' };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(payload))));
+    await loadCompanySession();
+    const first = getSessionSnapshot();
+    expect(first?.displayName).toBe('张三');
+    payload.displayName = '张小三';
+    await loadCompanySession();
+    expect(getSessionSnapshot()?.displayName).toBe('张小三');
+    expect(getSessionSnapshot()).not.toBe(first);
+  });
+
   it('getSessionSnapshot 在会话未变化时返回稳定引用并在退出登录时清空', () => {
     const store = new Map<string, string>();
     vi.stubGlobal('window', {});
@@ -72,7 +93,7 @@ describe('画廊顶栏登录用户信息展示与会话快照', () => {
   it('SSR 阶段默认渲染登录入口，避免泄露客户端私有会话', () => {
     mockPathname.mockReturnValue('/components');
     const html = renderToStaticMarkup(createElement(SiteHeader));
-    expect(html).toContain('href="/library"');
+    expect(html).toContain(`href="${companyLoginUrl}"`);
     expect(html).toContain('登录');
   });
 });
