@@ -6,6 +6,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { ZhinexusMark } from '../_home/icons';
 import {
   clearSession,
+  companyLoginUrl,
   formatUserDisplay,
   getSessionSnapshot,
   loadCompanySession,
@@ -121,7 +122,7 @@ export function SiteHeader() {
               onClick={() => setAccountOpen((open) => !open)}
             >
               <span className={styles.avatar} aria-hidden="true">{user.initials}</span>
-              <span className={styles.username} data-testid="header-user-name" title={session.subject}>
+              <span className={styles.username} data-testid="header-user-name" title={session.username || session.subject}>
                 {user.displayName}
               </span>
               <span className={styles.chevron} aria-hidden="true">{accountOpen ? '▴' : '▾'}</span>
@@ -137,8 +138,8 @@ export function SiteHeader() {
                 <div className={styles.accountName} data-testid="header-account-subject" title={session.subject}>
                   {user.displayName}
                 </div>
-                {user.displayName !== session.subject && (
-                  <div className={styles.accountRaw}>{session.subject}</div>
+                {user.displayName !== (session.username || session.subject) && (
+                  <div className={styles.accountRaw}>{session.username || session.subject}</div>
                 )}
                 <div className={styles.accountRole} data-testid="header-account-role">{user.roleLabel}</div>
               </div>
@@ -163,9 +164,9 @@ export function SiteHeader() {
             </div>
           </div>
         ) : (
-          <Link href="/library" className={styles.signin} prefetch={false}>
+          <a href={companyLoginUrl} className={styles.signin}>
             登录
-          </Link>
+          </a>
         )}
       </div>
     </header>
