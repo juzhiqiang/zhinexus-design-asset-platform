@@ -95,6 +95,7 @@ function buildTestRunnerHtml(framework: 'react' | 'vue', options: { delayFirstRu
 
     async function executeProgram(requestId, program) {
       const thisRun = ++runCount;
+      document.getElementById('root').dataset.runCount = String(thisRun);
       latestRequestId = requestId;
       if (delayFirstRunMs > 0 && thisRun === 1) {
         await new Promise((r) => setTimeout(r, delayFirstRunMs));
@@ -235,6 +236,7 @@ async function setupPlaygroundMocks(
     availability?: 'Ready' | 'DEPRECATED';
     reportSource?: 'local-automatic' | 'manual-upload';
     delayFirstRunMs?: number;
+    beforeRunner?: () => Promise<void>;
   },
 ) {
   const { framework, isolation, availability = 'Ready', reportSource = 'local-automatic', delayFirstRunMs = 0 } = options;
@@ -323,12 +325,13 @@ async function setupPlaygroundMocks(
       },
     }),
   );
-  await page.context().route(`https://${host}/bootstrap?**`, (route) =>
-    route.fulfill({
+  await page.context().route(`https://${host}/bootstrap?**`, async (route) => {
+    await options.beforeRunner?.();
+    return route.fulfill({
       body: buildTestRunnerHtml(framework, { delayFirstRunMs }),
       contentType: 'text/html; charset=utf-8',
-    }),
-  );
+    });
+  });
 
   return { release, grantUrl };
 }
@@ -359,18 +362,15 @@ test('React TSX playground: detail entry, syntax highlight, error markers, compi
   expect(pgPage.url()).not.toContain(bearer);
   expect(await pgPage.evaluate(() => window.opener)).toBeNull();
 
-  // Verify CodeMirror 6 TSX highlighting & initial ready status
+  // Default TSX runs once automatically; subsequent edits still require Run.
   await expect(pgPage.getByTestId('playground-filename')).toHaveText('App.tsx');
   await expect(pgPage.getByTestId('playground-editor-host')).toHaveAttribute('data-language', 'tsx');
   await expect(pgPage.locator('.cm-content span').first()).toBeVisible();
 
   const iframe = pgPage.frameLocator('[data-testid="playground-preview-iframe"]');
-  await expect(pgPage.getByTestId('playground-run-status')).toContainText('已就绪');
-
-  // Run initial valid TSX -> updates sandbox preview
-  await pgPage.getByTestId('playground-run-btn').click();
   await expect(pgPage.getByTestId('playground-run-status')).toHaveText('已运行');
   await expect(iframe.locator('#root')).toContainText('React-V1-Initial');
+  await expect(iframe.locator('#root')).toHaveAttribute('data-run-count', '1');
 
   // Introduce syntax error while editing -> diagnostics & red marker appear, preview stays UNCHANGED!
   const brokenCode = [
@@ -394,9 +394,12 @@ test('React TSX playground: detail entry, syntax highlight, error markers, compi
   const v2Code = INITIAL_REACT_SOURCE.replace('React-V1-Initial', 'React-V2-Updated');
   await replaceEditorContent(pgPage, v2Code);
   await expect(pgPage.getByTestId('playground-diag-summary')).toHaveText('无语法或模块错误');
+  await expect(iframe.locator('#root')).toContainText('React-V1-Initial');
+  await expect(iframe.locator('#root')).toHaveAttribute('data-run-count', '1');
   await pgPage.getByTestId('playground-run-btn').click();
   await expect(pgPage.getByTestId('playground-run-status')).toHaveText('已运行');
   await expect(iframe.locator('#root')).toContainText('React-V2-Updated');
+  await expect(iframe.locator('#root')).toHaveAttribute('data-run-count', '2');
 });
 
 test('Vue SFC playground in IP-port opaque sandbox: highlights SFC, flags disallowed imports with original line, compiles and renders scoped style', async ({ page }) => {
@@ -409,7 +412,10 @@ test('Vue SFC playground in IP-port opaque sandbox: highlights SFC, flags disall
   const iframeEl = page.getByTestId('playground-preview-iframe');
   await expect(iframeEl).toHaveAttribute('sandbox', 'allow-scripts');
   await expect(iframeEl).toHaveAttribute('referrerpolicy', 'no-referrer');
-  await expect(page.getByTestId('playground-run-status')).toContainText('已就绪');
+  await expect(page.getByTestId('playground-run-status')).toHaveText('已运行');
+  const frame = page.frameLocator('[data-testid="playground-preview-iframe"]');
+  await expect(frame.locator('#root')).toContainText('Vue-V1-Initial');
+  await expect(frame.locator('#root')).toHaveAttribute('data-run-count', '1');
 
   // Inject disallowed bare import in <script setup>
   const illegalVue = INITIAL_VUE_SOURCE.replace(
@@ -419,16 +425,20 @@ test('Vue SFC playground in IP-port opaque sandbox: highlights SFC, flags disall
   await replaceEditorContent(page, illegalVue);
   await expect(page.getByTestId('playground-diagnostics')).toContainText('not-allowed-pkg');
   await expect(page.getByTestId('playground-diagnostics')).toContainText('App.vue:6:');
+  await expect(frame.locator('#root')).toContainText('Vue-V1-Initial');
+  await expect(frame.locator('#root')).toHaveAttribute('data-run-count', '1');
 
   // Reset restores frozen initial Vue SFC
   await page.getByTestId('playground-reset-btn').click();
   await expect(page.getByTestId('playground-diag-summary')).toHaveText('无语法或模块错误');
+  await expect(frame.locator('#root')).toHaveText('RUNNER_RESET');
+  await expect(frame.locator('#root')).toHaveAttribute('data-run-count', '1');
 
   // Run compiles Vue SFC + scoped CSS in real Worker and mounts into opaque sandbox iframe
   await page.getByTestId('playground-run-btn').click();
   await expect(page.getByTestId('playground-run-status')).toHaveText('已运行');
-  const frame = page.frameLocator('[data-testid="playground-preview-iframe"]');
   await expect(frame.locator('#root')).toContainText('Vue-V1-Initial');
+  await expect(frame.locator('#root')).toHaveAttribute('data-run-count', '2');
   await expect(frame.locator('.vue-demo')).toHaveCSS('border-top-color', 'rgb(130, 214, 187)');
 });
 
@@ -437,11 +447,9 @@ test('handles sanitized runtime error, rapid stale runs, copy button, responsive
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write'], { origin });
 
   await page.goto(`${origin}/playground/release-react`, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByTestId('playground-run-status')).toContainText('已就绪');
-
-  // Rapid consecutive clicks: run #1 is delayed 400ms, run #2 finishes immediately -> stale #1 must NOT overwrite #2
+  // Initial automatic run is delayed; a newer manual run must win.
   const frame = page.frameLocator('[data-testid="playground-preview-iframe"]');
-  await page.getByTestId('playground-run-btn').click();
+  await expect(frame.locator('#root')).toHaveAttribute('data-run-count', '1');
   const fastV2 = INITIAL_REACT_SOURCE.replace('React-V1-Initial', 'Fast-Run-Winner');
   await replaceEditorContent(page, fastV2);
   await page.getByTestId('playground-run-btn').click();
@@ -479,6 +487,36 @@ test('handles sanitized runtime error, rapid stale runs, copy button, responsive
   expect(previewBox).not.toBeNull();
   expect(previewBox!.y).toBeGreaterThan(editorBox!.y + 100);
 });
+
+for (const manuallyRunBeforeReady of [false, true]) {
+  test(`delayed sandbox keeps draft edits manual (run before ready: ${manuallyRunBeforeReady})`, async ({ page }) => {
+    let releaseRunner!: () => void;
+    const runnerGate = new Promise<void>((resolve) => { releaseRunner = resolve; });
+    await setupPlaygroundMocks(page, { framework: 'react', isolation: 'domain', beforeRunner: () => runnerGate });
+    try {
+      await page.goto(`${origin}/playground/release-react`, { waitUntil: 'domcontentloaded' });
+      await expect(page.getByTestId('playground-editor-host')).toBeVisible();
+      const draft = INITIAL_REACT_SOURCE.replace('React-V1-Initial', 'Edited-Before-Ready');
+      await replaceEditorContent(page, draft);
+      await expect(page.getByTestId('playground-dirty-indicator')).toContainText('草稿未运行');
+      if (manuallyRunBeforeReady) await page.getByTestId('playground-run-btn').click();
+      releaseRunner();
+
+      const root = page.frameLocator('[data-testid="playground-preview-iframe"]').locator('#root');
+      await expect(page.getByTestId('playground-run-status')).toHaveText('已运行');
+      await expect(root).toContainText(manuallyRunBeforeReady ? 'Edited-Before-Ready' : 'React-V1-Initial');
+      await expect(root).toHaveAttribute('data-run-count', '1');
+      if (!manuallyRunBeforeReady) {
+        await expect(page.getByTestId('playground-dirty-indicator')).toContainText('草稿未运行');
+        await page.getByTestId('playground-run-btn').click();
+        await expect(root).toContainText('Edited-Before-Ready');
+        await expect(root).toHaveAttribute('data-run-count', '2');
+      }
+    } finally {
+      releaseRunner();
+    }
+  });
+}
 
 test('downgrades DEPRECATED and manual-upload variants without showing online playground entry', async ({ page }) => {
   await setupPlaygroundMocks(page, {

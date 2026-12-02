@@ -55,6 +55,7 @@ function PlaygroundWorkspace({ asset }: { asset: PlaygroundLoadedAsset }) {
   const bridgeRef = useRef<PreviewBridgeConnection | null>(null);
   const seqRef = useRef(0);
   const activeRunIdRef = useRef<string | null>(null);
+  const initialRunStartedRef = useRef(false);
   const draftSourceRef = useRef(state.draftSource);
   draftSourceRef.current = state.draftSource;
 
@@ -148,10 +149,9 @@ function PlaygroundWorkspace({ asset }: { asset: PlaygroundLoadedAsset }) {
     return () => clearTimeout(timer);
   }, [asset.descriptor.allowedImports, asset.descriptor.fileName, asset.descriptor.language, state.draftSource]);
 
-  const handleRun = useCallback(() => {
+  const runSource = useCallback((sourceToCompile: string) => {
     const client = compilerRef.current;
     if (!client) return;
-    const sourceToCompile = draftSourceRef.current;
     const requestId = `run-${++seqRef.current}`;
     activeRunIdRef.current = requestId;
     dispatch({ type: 'RUN_STARTED', requestId, source: sourceToCompile });
@@ -197,6 +197,18 @@ function PlaygroundWorkspace({ asset }: { asset: PlaygroundLoadedAsset }) {
       }
     });
   }, [asset.descriptor.allowedImports, asset.descriptor.fileName, asset.descriptor.language]);
+
+  const handleRun = useCallback(() => {
+    initialRunStartedRef.current = true;
+    runSource(draftSourceRef.current);
+  }, [runSource]);
+
+  useEffect(() => {
+    if (!state.frameMounted || initialRunStartedRef.current) return;
+    initialRunStartedRef.current = true;
+    // Loading-time edits stay in the draft until the user explicitly runs them.
+    runSource(asset.initialSource);
+  }, [asset.initialSource, runSource, state.frameMounted]);
 
   const announceCopy = useCallback((ok: boolean) => {
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);

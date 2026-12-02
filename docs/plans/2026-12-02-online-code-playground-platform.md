@@ -7,6 +7,7 @@
 3. Gallery 从精确发布详情读取 channel、variant.codePlayground，在对应 artifacts 路径读取初始源码。以 entry=playground 申请短期 grant。可执行文件经网关按用途分发。
 4. Worker 接收 allowedImports，返回 diagnose-result、compile-succeeded 或 compile-error。Runner 接收 run，成功后回复 run-succeeded 及原 requestId。
 5. 部署顺序为数据库迁移 019、API 和 Preview Gateway、Gallery。
+6. 2026-12-02 用户补充确认首次打开自动运行：Gallery 等可信沙箱就绪后自动编译并运行一次冻结默认示例，之后编辑仍须手动运行。加载期间编辑只改变草稿；提前手动运行会取代首次默认运行。复用现有编译 Worker 与消息通道，不变更冻结材料或服务端执行边界。
 
 ## 2026-12-02 本地验收
 

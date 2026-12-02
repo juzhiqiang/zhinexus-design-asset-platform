@@ -486,3 +486,16 @@ Windows，全局 pnpm 12.18.0，仓库已有 Node v26.13.0（系统 Node v24.6.0
 `pnpm verify:docs`、`pnpm verify:release`、`git diff --check` 均退出 0。文档检查确认 50 篇现行文档无死链，历史留痕提示不阻断；版本检查确认平台 0.2.38 与 CHANGELOG 一致。本轮仅补充文档，无需再次升版。
 
 本轮只追加发布记录与计划状态，没有修改原组件项目、冻结材料内容或账户 ACL；测试草稿未保存为平台资产。原始架构 SHA-256 仍为 `E59BB77EDE1497D349FCC5EAE49BF892E1C92572F4777535FF13B89E1A371723`。本记录证明当前本地平台的 React 真实发布与页面链路；没有重跑全仓测试或生产 HTTPS / 独立预览域验收，没有执行 Git push/tag，也未发布 CLI 安装包。
+
+### 2026-12-02 在线调试首次自动运行
+
+用户补充要求「默认第一次要自动运行」。基于 `356e7b15`，Gallery 在可信沙箱的 `mounted` 消息到达后，复用编译 Worker 和既有消息通道，自动运行一次冻结默认源码。后续编辑仅诊断；加载期间提前编辑仍须手动运行，提前点击运行则取消默认自动运行。重置不重复触发首次运行。
+
+- RED：产品代码未变时，设置 `GALLERY_TEST_ORIGIN=http://127.0.0.1:5173`，执行 `pnpm exec playwright test -c tests/browser online-code-playground.spec.ts --grep 'React TSX playground|Vue SFC playground' --workers=1 --reporter=line`，两项均在等待「已运行」时失败，实际为「已就绪 · 点击运行同步预览」，退出 1。
+- GREEN：`pnpm --filter @company/gallery build` 与 `pnpm --filter @company/gallery typecheck` 均退出 0。使用直接构建命令，没有以 Turbo 缓存代替构建。
+- `pnpm exec vitest run tests/gallery`：14 文件、91 项通过；`pnpm exec tsc -p tsconfig.json --noEmit` 退出 0，包含本次浏览器测试类型检查。
+- 生产构建以 `pnpm --filter @company/gallery exec next start --hostname 127.0.0.1 --port 5384` 启动。设置 `GALLERY_TEST_ORIGIN=http://127.0.0.1:5384` 后执行 `pnpm exec playwright test -c tests/browser online-code-playground.spec.ts --workers=1 --reporter=line`：6 项通过。覆盖 React/Vue 首次自动运行恰好一次、实时诊断而不更新预览、失败保留旧预览、重置后手动运行、较新手动运行优先、延迟沙箱期间编辑与提前手动运行。
+- 浏览器套件使用真实 Gallery、CodeMirror 和编译 Worker，目录与沙箱 Runner 使用测试替身；因此上述结果不能替代已发布组件的真实服务验收。独立端口浏览器访问真实服务时显示无法连接目录服务，未计为通过；真实链路留待主分支的现有入口验证。
+- `pnpm verify:workspace`、`pnpm verify:docs`、`git diff --check` 均退出 0；架构文档 SHA-256 与上节一致。没有变更公共契约、CLI 冻结产物、API 或 Preview Gateway。
+
+验证使用本机 Node 26.13.0、pnpm 12.18.0 与已安装 Playwright Chromium。未重跑全仓测试、三存储发布或生产 HTTPS / 独立预览域验收；本次不需要重新发布组件包。
