@@ -1,6 +1,6 @@
 # Zhinexus 设计资产平台 — 文档索引
 
-本文件是 `docs/` 的总索引与唯一阅读入口。2026-12-01 第六轮整合精简并补充浏览器测试环境指南后，`docs/` 保留 **51 篇现行与归档文档**（含本索引共 52 篇）：操作指南、工程基线、有效契约、分期用法、核心计划与提案、设计说明、验收材料以及 13 篇验证汇编。被清理的短期过程计划（2026-11-26～29 共 12 篇）与被替代的过程设计预览目录（`2026-11-30-gemini` 与 `2026-11-30-gemini-glass`）均可通过 Git 历史完整恢复；21 篇 2026-11-26～30 独立验证记录已一字不改归并入两篇新汇编。
+本文件是 `docs/` 的总索引与唯一阅读入口。2026-12-02 补充在线示例代码调试 P1 设计与实施计划后，`docs/` 保留 **53 篇现行与归档文档**（含本索引共 54 篇）：操作指南、工程基线、有效契约、分期用法、核心计划与提案、设计说明、验收材料、在线调试专题以及 13 篇验证汇编。被清理的短期过程计划（2026-11-26～29 共 12 篇）与被替代的过程设计预览目录（`2026-11-30-gemini` 与 `2026-11-30-gemini-glass`）均可通过 Git 历史完整恢复；21 篇 2026-11-26～30 独立验证记录已一字不改归并入两篇新汇编。
 
 ## 目录结构
 
@@ -17,6 +17,7 @@ docs/
 ├── plans/                        核心实施计划与待审提案（5 篇，其中 4 篇 AGENTS.md 登记）
 ├── design/                       .pen 设计稿说明（2 篇，设计稿本体与最新预览在同目录）
 ├── acceptance/                   验收材料（2 篇）
+├── superpowers/                  专项功能设计与实施计划（2 篇）
 └── verification/
     ├── *.md                      13 篇：8 篇阶段主题汇编 + 5 篇专项修复/交付汇编
     └── evidence/                 历史日志、JSON 证据与视觉验收截图素材（勿修改）
@@ -39,6 +40,7 @@ docs/
 | 七种图表组件公共接口（Vue / React） | [SDK 七种图表公共协议汇总](specs/sdk-chart-protocols.md) |
 | 画廊公开/私有渲染边界 | [画廊渲染边界](specs/2026-11-11-gallery-next-public-private-rendering.md) |
 | 画廊整站重规划与石墨灰设计提案 | [画廊信息架构重规划](plans/2026-11-30-gallery-information-architecture.md)、[画廊设计稿说明](design/gallery.md) |
+| 在线示例代码调试 P1 设计与计划 | [在线代码调试设计](superpowers/specs/2026-12-02-online-code-playground-design.md)、[在线代码调试 P1 实施计划](superpowers/plans/2026-12-02-online-code-playground.md) |
 | SDK 兼容性策略与 ECharts 升级 | [ECharts 升级与回退](guides/echarts-upgrade.md)、[SDK 发布汇编](verification/sdk-release.md) |
 | 平台上传/发布/预览与运维 | [平台运维](guides/operations.md)、[发布操作边界](guides/publishing.md)、[平台服务汇编](verification/platform-services.md) |
 | 真实项目发布与 juz 本地工作台 | [真实项目发布](guides/project-publishing.md)、[juz 工作台指南](guides/juz-workbench.md)、[组件多场景输入](guides/component-inputs.md) |
@@ -99,6 +101,11 @@ docs/
 - [design/gallery.md](design/gallery.md)：画廊 `gallery.pen` 说明（含 2026-11-30 石墨灰参考站点校准版、首页与 `/guide` 提案及既有 00–03 实现映射，附 `previews/2026-11-30-gemini-graphite/`、`previews/2026-11-23/` 与 `shaders/`）。
 - [design/management-api.md](design/management-api.md)：管理后台 `management-api.pen` 历史画稿说明与 2026-11-28 布局整改摘要。
 - [acceptance/platform-test-checklist-2026-11-22.md](acceptance/platform-test-checklist-2026-11-22.md) 与 [acceptance/first-batch-assets-2026-11-22.md](acceptance/first-batch-assets-2026-11-22.md)：试用验收清单与首批组件资产草案。
+
+### 专项功能设计与计划 `docs/superpowers/`（2 篇）
+
+- [superpowers/specs/2026-12-02-online-code-playground-design.md](superpowers/specs/2026-12-02-online-code-playground-design.md)：在线示例代码调试 P1 设计（浏览器 Worker 编译、CodeMirror 6、沙箱 iframe 与隔离协议）。
+- [superpowers/plans/2026-12-02-online-code-playground.md](superpowers/plans/2026-12-02-online-code-playground.md)：在线示例代码调试 P1 实施计划与双人任务边界（T1–T10）。
 
 ### 验证汇编 `docs/verification/`（13 篇）
 
