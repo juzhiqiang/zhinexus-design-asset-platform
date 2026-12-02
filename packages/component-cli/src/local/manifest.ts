@@ -1,3 +1,4 @@
+import { buildCodePlaygroundMaterial } from './code-playground.js';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
 import * as os from 'node:os';
@@ -319,6 +320,7 @@ export async function prepareReleaseBundle(
   const reportArtifacts: ArtifactRef[] = [];
   const variantScreenshots: Record<string, ScreenshotRef[]> = {};
   const variantReports: Record<string, CheckReportV1> = {};
+  const codePlaygrounds = new Map<string, NonNullable<VariantRef['codePlayground']>>();
   const variantPreviewMap = new Map<string, ArtifactRef[]>();
   const extraArtifacts: ArtifactRef[] = [];
   const consumerVersions: Partial<Record<Framework, ConsumerVersions>> = {};
@@ -364,7 +366,7 @@ export async function prepareReleaseBundle(
       const isWin = process.platform === 'win32';
       const installResult = child_process.spawnSync(
         isWin ? 'npm.cmd' : 'npm',
-        ['install', '--no-audit', '--no-fund', '--loglevel=error'],
+        ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--loglevel=error'],
         {
           cwd: consumerDir,
           encoding: 'utf8',
@@ -496,6 +498,11 @@ export async function prepareReleaseBundle(
         // 而报告仍会声称 frozenFramework.sha256——必须失败关闭，不写入报告。
         await verifyStagingArtifacts(frozenCore, frozenFramework, framework, 'AFTER_CAPTURE');
 
+        const fixture = JSON.parse(await fs.promises.readFile(path.join(repoRoot, 'examples', 'fixtures', component + '.json'), 'utf8'));
+        const material = await buildCodePlaygroundMaterial({consumer: consumerDir, bundleDir, frozen: frozenFramework, framework, variantId,
+          exportPath: './' + component, exportName: COMPONENT_EXPORT[component].exportName, props: {data: fixture.states.default.data}});
+        codePlaygrounds.set(variantId, material.descriptor);
+        extraArtifacts.push(...material.files);
         const reportId = `report-${variantId}`;
         const createdAt = new Date().toISOString();
 
@@ -626,6 +633,7 @@ export async function prepareReleaseBundle(
         packageVersion: pkg.version,
         exportPath,
         exportName,
+        ...(codePlaygrounds.get(variantId) ? {codePlayground: codePlaygrounds.get(variantId)!} : {}),
         api: apiArtifact,
         docs: docArtifact,
         examples: [exampleRef],

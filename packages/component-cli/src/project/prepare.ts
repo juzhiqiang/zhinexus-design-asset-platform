@@ -1,3 +1,4 @@
+import { buildCodePlaygroundMaterial } from '../local/code-playground.js';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
 import * as path from 'node:path';
@@ -124,7 +125,13 @@ export async function prepareProject(project: LoadedProject, variants: ProjectVa
         ...(installed.reactDomVersion ? { reactDomVersion: installed.reactDomVersion } : {}),
         echartsVersion: installed.echartsVersion, status: 'passed', reportId: report.id, verifiedAt: report.createdAt,
       }] : [];
-      manifest.variants.push({ componentId: variant.componentId, variantId, framework: variant.framework, category: variant.category, packageName: frozen.packageName, packageVersion: frozen.version, exportPath: variant.exportPath, exportName: variant.exportName, api, docs, examples: [{ id: exampleId, previewEntry, previewFiles: previewArtifacts, fixtureDigest: await computeSourceDigest(consumer, { ignore: ['.verify-export.mjs', '.installed-export.json'] }), renderer: variant.readiness.renderer, theme: variant.readiness.theme, width: variant.readiness.width, height: variant.readiness.height, requiredStates: variant.readiness.states }], screenshots, compatibility });
+      const example = variant.playground ? (await readPlayground(project, variant)).value : undefined;
+      const material = example?.adapter === 'auto' && /^[a-z0-9][a-z0-9._-]*$/.test(variantId)
+        ? await buildCodePlaygroundMaterial({consumer, bundleDir, frozen, framework: variant.framework, variantId, exportName: variant.exportName,
+          exportPath: variant.exportPath, props: {...example.props, ...(example.dataProp && example.data !== undefined ? {[example.dataProp]: example.data} : {})}})
+        : undefined;
+      if (material) artifacts.push(...material.files);
+      manifest.variants.push({ ...(material ? {codePlayground: material.descriptor} : {}), componentId: variant.componentId, variantId, framework: variant.framework, category: variant.category, packageName: frozen.packageName, packageVersion: frozen.version, exportPath: variant.exportPath, exportName: variant.exportName, api, docs, examples: [{ id: exampleId, previewEntry, previewFiles: previewArtifacts, fixtureDigest: await computeSourceDigest(consumer, { ignore: ['.verify-export.mjs', '.installed-export.json'] }), renderer: variant.readiness.renderer, theme: variant.readiness.theme, width: variant.readiness.width, height: variant.readiness.height, requiredStates: variant.readiness.states }], screenshots, compatibility });
       log('静态预览与截图完成: ' + variantId);
     }
     await verify(frozen);
