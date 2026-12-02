@@ -44,23 +44,6 @@ export function openPlaygroundWindow(variantReleaseId: string): Window | null {
   return window.open(buildPlaygroundPath(variantReleaseId), '_blank', 'noopener,noreferrer');
 }
 
-function readCodePlaygroundField(detail: unknown): { channel?: 'cli' | 'web'; codePlayground?: unknown } {
-  if (!detail || typeof detail !== 'object') return {};
-  const record = detail as Record<string, unknown>;
-  const variant = record.variant && typeof record.variant === 'object'
-    ? (record.variant as Record<string, unknown>)
-    : undefined;
-  const channel = record.channel === 'cli' || record.channel === 'web'
-    ? record.channel
-    : variant?.channel === 'cli' || variant?.channel === 'web'
-      ? variant.channel
-      : undefined;
-  return {
-    channel,
-    codePlayground: variant?.codePlayground,
-  };
-}
-
 async function fetchJson(
   url: string,
   init: RequestInit,
@@ -204,25 +187,24 @@ export async function loadPlaygroundAsset(
   if (!detail) {
     return { status: 'error', message: '发布详情数据结构未通过契约校验。' };
   }
-  const extra = readCodePlaygroundField(rawDetail);
 
   const candidate = {
     availability: detail.availability,
     reportSource: detail.reportSource,
-    channel: extra.channel,
+    channel: detail.channel,
     framework: detail.variant.framework,
     packageName: detail.package.name,
     packageVersion: detail.package.version,
     packageSha256: detail.package.tarball.sha256,
     exportPath: detail.variant.exportPath,
     exportName: detail.variant.exportName,
-    codePlayground: extra.codePlayground,
+    codePlayground: detail.variant.codePlayground,
   };
 
   if (!isEligibleForCodePlayground(candidate)) {
     const reason = detail.availability !== 'Ready'
       ? '该版本已废弃或未就绪，请返回组件详情页使用普通预览。'
-      : detail.reportSource === 'manual-upload' || extra.channel === 'web'
+      : detail.reportSource === 'manual-upload' || detail.channel === 'web'
         ? '网页手动上传版本未附带冻结在线调试材料，请返回组件详情页使用普通预览。'
         : '该版本尚未包含合法的冻结在线调试材料，请返回组件详情页使用普通预览。';
     return { status: 'unsupported', reason };

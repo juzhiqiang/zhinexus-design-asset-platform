@@ -37,17 +37,18 @@ function playgroundDescriptor(framework: 'react' | 'vue', packageVersion: string
     language: isReact ? 'tsx' : 'vue',
     fileName: isReact ? 'App.tsx' : 'App.vue',
     source: {
-      path: isReact ? 'playground/react/app.tsx' : 'playground/vue/app.vue',
+      path: `playground/${framework}/source.txt`,
       sha256: 'a'.repeat(64),
       bytes: isReact ? INITIAL_REACT_SOURCE.length : INITIAL_VUE_SOURCE.length,
     },
-    runnerEntry: isReact ? 'playground/react/runner.html' : 'playground/vue/runner.html',
+    runnerEntry: `runner/${framework}/index.html`,
     runnerFiles: [
       {
-        path: isReact ? 'playground/react/runner.html' : 'playground/vue/runner.html',
+        path: `runner/${framework}/index.html`,
         sha256: 'b'.repeat(64),
         bytes: 1024,
       },
+      { path: `runner/${framework}/closure.json`, sha256: 'd'.repeat(64), bytes: 128 },
     ],
     packageName: pkg,
     packageVersion,

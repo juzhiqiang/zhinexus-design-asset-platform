@@ -6,6 +6,40 @@ import type { VariantRef } from '@company/contracts';
 import { expect } from 'vitest';
 import {transformWithOxc} from 'vite';
 
+/** Exercise the production Gallery build against the isolated HTTP services and CLI runner. */
+export async function checkGalleryPlayground(ctx: BrowserContext, platform: string, id: string, sourcePath: string) {
+  const page = await ctx.newPage();
+  try {
+    // Route the build's default local API origin to this test's disposable API.
+    await page.route('http://127.0.0.1:3000/v1/**', async route => {
+      const { pathname, search } = new URL(route.request().url());
+      await route.fulfill({ response: await route.fetch({ url: platform + pathname + search }) });
+    });
+    await page.goto(`${platform}/playground/${id}`);
+    const editor = page.locator('.cm-content');
+    const run = page.getByTestId('playground-run-btn');
+    const frame = page.frameLocator('[data-testid="playground-preview-iframe"]');
+    await page.getByText('已就绪 · 点击运行同步预览', {exact:true}).waitFor({timeout:15000});
+    expect(await frame.locator('canvas').count()).toBe(0);
+    await run.click();
+    const original = frame.locator('div[style*="height: 360px"]').first();
+    await original.waitFor({timeout:10000});
+    await frame.locator('canvas').first().waitFor({timeout:10000});
+    const artifact = await ctx.request.get(`${platform}/v1/variant-releases/${id}/artifacts`, {params: {path: sourcePath}});
+    expect(artifact.status()).toBe(200);
+    const source = await artifact.text();
+    expect(source).toContain('360');
+    await editor.click();
+    await page.keyboard.press('ControlOrMeta+A');
+    await page.keyboard.insertText(source.replace('360', '410'));
+    expect(await original.isVisible()).toBe(true);
+    expect(await frame.locator('div[style*="height: 410px"]').count()).toBe(0);
+    await run.click();
+    await frame.locator('div[style*="height: 410px"]').first().waitFor({timeout:10000});
+    await frame.locator('canvas').first().waitFor({timeout:10000});
+  } finally { await page.close(); }
+}
+
 // Independent compiler verifies that the copied example works without Gallery-specific transforms.
 async function compile(source: string, framework: string): Promise<string> {
   let entry = 'import * as React from "react";\n' + source;

@@ -16,7 +16,7 @@ import { loadReleaseBundle } from '../../packages/component-cli/src/local/manife
 import { grant, platformHarness, release, upload } from './http-support.js';
 import { realRegistry } from './t06-support.js';
 
-import { checkCodePlayground } from './code-playground-acceptance.js';
+import { checkCodePlayground, checkGalleryPlayground } from './code-playground-acceptance.js';
 const bundleInput = process.env.A10_FROZEN_BUNDLE;
 const ip = '127.0.0.2';
 const hash = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
@@ -90,6 +90,10 @@ async function verifyFrozen(bundleInput: string, playground: boolean) {
         response.end('<!doctype html><iframe title="Frozen preview" sandbox="allow-scripts" src="' + frame + '"></iframe>');
         return;
       }
+      if (playground && process.env.P1_GALLERY_PORT) {
+        forward(request, response, Number(process.env.P1_GALLERY_PORT), true);
+        return;
+      }
       response.writeHead(404).end();
     });
     previewTls = httpsServer(tls, (request, response) => {
@@ -136,6 +140,11 @@ async function verifyFrozen(bundleInput: string, playground: boolean) {
       const publicGrant = () => ctx.request.post(platformOrigin + '/v1/preview-grants',{data:{variantReleaseId:id,entry:'playground'}});
       expect((await publicGrant()).status()).toBe(401);
       await h.db.query("UPDATE components SET public=true WHERE id='line'");
+      if (process.env.P1_GALLERY_PORT) {
+        for (const variant of bundle.manifest.variants.filter(v => v.componentId === 'line')) {
+          await checkGalleryPlayground(ctx, platformOrigin, ids.get(variant.variantId)!, variant.codePlayground!.source.path);
+        }
+      }
       expect((await (await ctx.request.get(publicDetail)).json()).variant.codePlayground).toBeDefined();
       const grant = await publicGrant(); expect(grant.status()).toBe(201);
       const bootstrap = (await grant.json()).bootstrapUrl;

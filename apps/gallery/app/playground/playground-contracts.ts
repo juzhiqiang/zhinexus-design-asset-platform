@@ -1,10 +1,5 @@
-import { validateApiMessage, type ApiMessages, type ArtifactRef, type Framework } from '@company/contracts';
-
-/**
- * Wave 0 本地契约适配层（与 docs/superpowers/specs/2026-12-02-online-code-playground-design.md
- * §7、§8、§14 及 Task 1 契约完全对齐）。待成员 A 合并 `@company/contracts` 的
- * `code-playground.ts` 后，本文件可直接切换为从 `@company/contracts` 透传导出。
- */
+import { validateApiMessage, validateCodePlayground, type ApiMessages, type CodePlaygroundV1, type Framework } from '@company/contracts';
+export type { CodePlaygroundV1 } from '@company/contracts';
 
 export const PLAYGROUND_LIMITS = Object.freeze({
   maxSourceBytes: 128 * 1024,
@@ -19,22 +14,6 @@ export const PLAYGROUND_LIMITS = Object.freeze({
 });
 
 export type CodePlaygroundLanguage = 'tsx' | 'vue';
-
-export type CodePlaygroundV1 = {
-  schemaVersion: 1;
-  language: CodePlaygroundLanguage;
-  fileName: string;
-  source: ArtifactRef;
-  runnerEntry: string;
-  runnerFiles: ArtifactRef[];
-  packageName: string;
-  packageVersion: string;
-  packageSha256: string;
-  dependencyClosureDigest: string;
-  exportPath: string;
-  exportName: string;
-  allowedImports: string[];
-};
 
 export type DiagnosticPosition = {
   line: number;
@@ -92,7 +71,6 @@ export type CodePlaygroundFromFrameV1 =
   | { type: 'event'; name: string; payload: unknown; time: string };
 
 const SHA256_RE = /^[a-f0-9]{64}$/;
-const SAFE_RELATIVE_PATH_RE = /^[a-z0-9._/-]+$/;
 const REQUEST_ID_RE = /^[A-Za-z0-9._:-]{1,128}$/;
 const ALLOWED_IMPORT_RE = /^(?:@[a-z0-9][a-z0-9._-]*\/)?[a-z0-9][a-z0-9._-]*(?:\/[a-z0-9][a-z0-9._-]*)*$/i;
 
@@ -102,30 +80,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 function hasOnlyKeys(record: Record<string, unknown>, allowed: readonly string[]): boolean {
   return Object.keys(record).every((key) => allowed.includes(key));
-}
-
-function isSafeArtifactPath(value: unknown): value is string {
-  return (
-    typeof value === 'string'
-    && value.length > 0
-    && value.length <= 240
-    && SAFE_RELATIVE_PATH_RE.test(value)
-    && !value.startsWith('/')
-    && !value.includes('..')
-    && !value.includes('//')
-  );
-}
-
-function isValidArtifactRef(value: unknown): value is ArtifactRef {
-  if (!isRecord(value)) return false;
-  return (
-    isSafeArtifactPath(value.path)
-    && typeof value.sha256 === 'string'
-    && SHA256_RE.test(value.sha256)
-    && typeof value.bytes === 'number'
-    && Number.isInteger(value.bytes)
-    && value.bytes >= 0
-  );
 }
 
 export function isValidAllowedImport(specifier: unknown): specifier is string {
@@ -155,99 +109,30 @@ export function isValidCodePlaygroundDescriptor(
     exportName: string;
   },
 ): value is CodePlaygroundV1 {
-  if (!isRecord(value)) return false;
-  if (value.schemaVersion !== 1) return false;
-  if (value.language !== 'tsx' && value.language !== 'vue') return false;
-  if (typeof value.fileName !== 'string' || !/^[A-Za-z0-9._-]+\.(tsx|vue)$/.test(value.fileName)) return false;
-  if (value.language === 'tsx' && !value.fileName.endsWith('.tsx')) return false;
-  if (value.language === 'vue' && !value.fileName.endsWith('.vue')) return false;
-  if (!isValidArtifactRef(value.source) || value.source.bytes > PLAYGROUND_LIMITS.maxSourceBytes) return false;
-  if (!isSafeArtifactPath(value.runnerEntry)) return false;
-  if (!Array.isArray(value.runnerFiles) || value.runnerFiles.length === 0) return false;
-  if (!value.runnerFiles.every((item) => isValidArtifactRef(item))) return false;
-  if (!value.runnerFiles.some((item) => item.path === value.runnerEntry)) return false;
-  if (typeof value.packageName !== 'string' || value.packageName.length === 0) return false;
-  if (typeof value.packageVersion !== 'string' || value.packageVersion.length === 0) return false;
-  if (typeof value.packageSha256 !== 'string' || !SHA256_RE.test(value.packageSha256)) return false;
-  if (typeof value.dependencyClosureDigest !== 'string' || !SHA256_RE.test(value.dependencyClosureDigest)) return false;
-  if (typeof value.exportPath !== 'string' || value.exportPath.length === 0) return false;
-  if (typeof value.exportName !== 'string' || value.exportName.length === 0) return false;
-  if (!Array.isArray(value.allowedImports) || value.allowedImports.length === 0) return false;
-  if (!value.allowedImports.every((spec) => isValidAllowedImport(spec))) return false;
+  const descriptor = validateCodePlayground(value);
+  if (!descriptor.ok) return false;
 
   if (variantContext) {
-    if (value.language !== languageForFramework(variantContext.framework)) return false;
-    if (value.packageName !== variantContext.packageName) return false;
-    if (value.packageVersion !== variantContext.packageVersion) return false;
-    if (variantContext.packageSha256 && value.packageSha256 !== variantContext.packageSha256) return false;
-    if (value.exportPath !== variantContext.exportPath) return false;
-    if (value.exportName !== variantContext.exportName) return false;
+    if (descriptor.value.language !== languageForFramework(variantContext.framework)) return false;
+    if (descriptor.value.packageName !== variantContext.packageName) return false;
+    if (descriptor.value.packageVersion !== variantContext.packageVersion) return false;
+    if (variantContext.packageSha256 && descriptor.value.packageSha256 !== variantContext.packageSha256) return false;
+    if (descriptor.value.exportPath !== variantContext.exportPath) return false;
+    if (descriptor.value.exportName !== variantContext.exportName) return false;
   }
 
   return true;
 }
 
-export type VariantReleaseWithPlayground = ApiMessages['variantReleaseResponse'] & {
-  channel?: 'cli' | 'web';
-  variant: ApiMessages['variantReleaseResponse']['variant'] & {
-    codePlayground?: CodePlaygroundV1;
-  };
-};
+export type VariantReleaseWithPlayground = ApiMessages['variantReleaseResponse'];
 
-/**
- * 兼容 Wave 0（@company/contracts 尚未合并 codePlayground 字段前）与 Wave 2（合并后）：
- * 优先直接执行 `@company/contracts` 的 `validateApiMessage('variantReleaseResponse', raw)`；
- * 若当前 contracts 仍为旧 Schema 且仅因 `channel` / `variant.codePlayground` 触发 strict 拒绝，
- * 则剥离这两个字段校验主结构，同时对 `codePlayground` 独立执行严格校验，绝不放行其他未知字段。
- */
 export function parseVariantReleaseWithPlayground(raw: unknown): VariantReleaseWithPlayground | null {
-  const direct = validateApiMessage('variantReleaseResponse', raw);
-  if (direct.ok) {
-    const rawRec = raw as Record<string, unknown>;
-    const rawVariant = rawRec.variant as Record<string, unknown>;
-    const channel = rawRec.channel === 'cli' || rawRec.channel === 'web' ? rawRec.channel : undefined;
-    const rawCp = rawVariant?.codePlayground;
-    if (rawCp !== undefined && !isValidCodePlaygroundDescriptor(rawCp)) {
-      return { ...direct.value, ...(channel ? { channel } : {}) };
-    }
-    return {
-      ...direct.value,
-      ...(channel ? { channel } : {}),
-      variant: {
-        ...direct.value.variant,
-        ...(rawCp !== undefined ? { codePlayground: rawCp as CodePlaygroundV1 } : {}),
-      },
-    };
-  }
-
-  if (!isRecord(raw) || !isRecord(raw.variant)) return null;
-  const hasChannel = 'channel' in raw;
-  const hasCodePlayground = 'codePlayground' in raw.variant;
-  if (!hasChannel && !hasCodePlayground) return null;
-
-  const channel = raw.channel === 'cli' || raw.channel === 'web' ? raw.channel : undefined;
-  if (hasChannel && !channel) return null;
-
-  const { channel: _discardChannel, ...baseRest } = raw;
-  const { codePlayground: rawCodePlayground, ...variantRest } = raw.variant;
-  const baseCheck = validateApiMessage('variantReleaseResponse', {
-    ...baseRest,
-    variant: variantRest,
-  });
-  if (!baseCheck.ok) return null;
-
-  const validCp = rawCodePlayground !== undefined && isValidCodePlaygroundDescriptor(rawCodePlayground)
-    ? rawCodePlayground
-    : undefined;
-
-  return {
-    ...baseCheck.value,
-    ...(channel ? { channel } : {}),
-    variant: {
-      ...baseCheck.value.variant,
-      ...(validCp ? { codePlayground: validCp } : {}),
-    },
-  };
+  const result = validateApiMessage('variantReleaseResponse', raw);
+  if (result.ok) return result.value;
+  if (!isRecord(raw) || !isRecord(raw.variant) || !('codePlayground' in raw.variant)) return null;
+  const { codePlayground: _invalid, ...variant } = raw.variant;
+  const ordinaryPreview = validateApiMessage('variantReleaseResponse', { ...raw, variant });
+  return ordinaryPreview.ok ? ordinaryPreview.value : null;
 }
 
 export function isEligibleForCodePlayground(input: {

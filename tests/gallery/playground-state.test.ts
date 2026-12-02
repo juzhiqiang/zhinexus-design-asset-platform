@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { releaseFixture } from './echarts-compatibility-fixtures';
 import {
   createInitialPlaygroundState,
   reducePlaygroundState,
@@ -6,6 +7,7 @@ import {
 import {
   isEligibleForCodePlayground,
   isValidCodePlaygroundDescriptor,
+  parseVariantReleaseWithPlayground,
   type CodePlaygroundV1,
   type DiagnosticV1,
 } from '../../apps/gallery/app/playground/playground-contracts';
@@ -25,17 +27,18 @@ const validDescriptor: CodePlaygroundV1 = {
   language: 'tsx',
   fileName: 'App.tsx',
   source: {
-    path: 'playground/react/app.tsx',
+    path: 'playground/react/source.txt',
     sha256: 'a'.repeat(64),
     bytes: 256,
   },
-  runnerEntry: 'playground/react/runner.html',
+  runnerEntry: 'runner/react/index.html',
   runnerFiles: [
     {
-      path: 'playground/react/runner.html',
+      path: 'runner/react/index.html',
       sha256: 'b'.repeat(64),
       bytes: 1024,
     },
+    { path: 'runner/react/closure.json', sha256: 'd'.repeat(64), bytes: 128 },
   ],
   packageName: '@company/charts-react',
   packageVersion: '0.1.22',
@@ -161,6 +164,18 @@ describe('playground state machine', () => {
 });
 
 describe('codePlayground eligibility and descriptor validation', () => {
+  it('preserves ordinary previews when only the optional playground metadata is malformed', () => {
+    const release = releaseFixture('react');
+    const raw = { ...release, variant: { ...release.variant, codePlayground: { fileName: 'Other.tsx' } } };
+    expect(parseVariantReleaseWithPlayground(raw)).toEqual(release);
+    expect(parseVariantReleaseWithPlayground({ ...raw, availability: 'unknown' })).toBeNull();
+  });
+
+  it('requires the frozen entry file name and matching closure inventory', () => {
+    expect(isValidCodePlaygroundDescriptor({ ...validDescriptor, fileName: 'Other.tsx' })).toBe(false);
+    expect(isValidCodePlaygroundDescriptor({ ...validDescriptor, runnerFiles: validDescriptor.runnerFiles.slice(0, 1) })).toBe(false);
+  });
+
   it('accepts a valid Ready CLI descriptor and rejects DEPRECATED, manual-upload, or mismatched framework', () => {
     expect(isValidCodePlaygroundDescriptor(validDescriptor, {
       framework: 'react',
