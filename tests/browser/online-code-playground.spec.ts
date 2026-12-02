@@ -518,6 +518,36 @@ for (const manuallyRunBeforeReady of [false, true]) {
   });
 }
 
+for (const framework of ['react', 'vue'] as const) {
+  test(`${framework} default run preserves errors in a draft edited before sandbox readiness`, async ({ page }) => {
+    let releaseRunner!: () => void;
+    const runnerGate = new Promise<void>((resolve) => { releaseRunner = resolve; });
+    await setupPlaygroundMocks(page, {
+      framework, isolation: framework === 'react' ? 'domain' : 'ip-port', beforeRunner: () => runnerGate,
+    });
+    try {
+      await page.goto(`${origin}/playground/release-${framework}`, { waitUntil: 'domcontentloaded' });
+      await expect(page.getByTestId('playground-editor-host')).toBeVisible();
+      const broken = framework === 'react'
+        ? `${INITIAL_REACT_SOURCE}\nconst broken = ;`
+        : INITIAL_VUE_SOURCE.replace('</script>', 'const broken = ;\n</script>');
+      await replaceEditorContent(page, broken);
+      await expect(page.getByTestId('playground-diag-summary')).toContainText('1 个错误');
+      releaseRunner();
+
+      await expect(page.getByTestId('playground-run-status')).toHaveText('已运行');
+      const root = page.frameLocator('[data-testid="playground-preview-iframe"]').locator('#root');
+      await expect(root).toContainText(framework === 'react' ? 'React-V1-Initial' : 'Vue-V1-Initial');
+      await expect(root).toHaveAttribute('data-run-count', '1');
+      await expect(page.getByTestId('playground-diag-summary')).toContainText('1 个错误');
+      await expect(page.locator('.cm-lintRange-error')).toBeVisible();
+      await expect(page.getByTestId('playground-dirty-indicator')).toContainText('草稿未运行');
+    } finally {
+      releaseRunner();
+    }
+  });
+}
+
 test('downgrades DEPRECATED and manual-upload variants without showing online playground entry', async ({ page }) => {
   await setupPlaygroundMocks(page, {
     framework: 'react',

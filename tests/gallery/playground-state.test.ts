@@ -102,6 +102,24 @@ describe('playground state machine', () => {
     expect(state.draftSource).toBe('v3');
   });
 
+  it('preserves diagnostics for an unrun draft when the frozen default succeeds', () => {
+    let state = createInitialPlaygroundState('const valid = 1;');
+    state = reducePlaygroundState(state, { type: 'SOURCE_CHANGED', source: 'const broken = ;' });
+    state = reducePlaygroundState(state, { type: 'DIAGNOSTICS_REQUESTED', requestId: 'diag-draft' });
+    state = reducePlaygroundState(state, {
+      type: 'DIAGNOSTICS_RECEIVED', requestId: 'diag-draft', diagnostics: [sampleDiagnostic],
+    });
+    state = reducePlaygroundState(state, {
+      type: 'RUN_STARTED', requestId: 'run-default', source: state.initialSource,
+    });
+    state = reducePlaygroundState(state, { type: 'RUN_SUCCEEDED', requestId: 'run-default' });
+
+    expect(state.lastRunSource).toBe('const valid = 1;');
+    expect(state.draftSource).toBe('const broken = ;');
+    expect(state.diagnostics).toEqual([sampleDiagnostic]);
+    expect(state.runStatus).toBe('ready');
+  });
+
   it('drops stale run and diagnostic responses with outdated requestId', () => {
     let state = createInitialPlaygroundState('v1');
     state = reducePlaygroundState(state, { type: 'DIAGNOSTICS_REQUESTED', requestId: 'diag-1' });

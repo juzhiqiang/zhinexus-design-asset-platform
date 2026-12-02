@@ -501,3 +501,9 @@ Windows，全局 pnpm 12.18.0，仓库已有 Node v26.13.0（系统 Node v24.6.0
 验证使用本机 Node 26.13.0、pnpm 12.18.0 与已安装 Playwright Chromium。未重跑全仓测试、三存储发布或生产 HTTPS / 独立预览域验收；本次不需要重新发布组件包。
 
 补充：通过 `pnpm --filter @company/gallery exec next dev --hostname 127.0.0.1 --port 5385` 启动独立开发环境，将同一浏览器套件的 `GALLERY_TEST_ORIGIN` 改为 `http://127.0.0.1:5385` 后，6 项同样通过，覆盖开发模式中的首次执行计数。功能提交为 `d6bde7f4`，版本提交 `dbe6150d` 将平台升至 0.2.39、画廊升至 0.1.19，`pnpm verify:workspace` 与 `pnpm verify:release` 均退出 0。
+
+#### 合并前审查修正：保留未运行草稿的错误诊断
+
+只读审查发现：加载期间输入错误草稿，默认示例运行成功时，既有 `RUN_SUCCEEDED` 会清空草稿的错误诊断。新增状态机用例及 React/domain、Vue/ip-port 两个延迟沙箱用例：修复前状态机 1 项失败、9 项通过，两项浏览器用例均在默认运行成功后看到「无语法或模块错误」而失败。
+
+最小修复为：运行成功时，若运行源码不同于当前草稿，则保留草稿诊断。修复后 `pnpm exec vitest run tests/gallery` 为 14 文件、92 项通过；同一 `online-code-playground.spec.ts` 在开发模式 5385 与重新构建后的生产模式 5384 均为 8 项通过，错误数量和 CodeMirror 错误标记在默认预览出现后仍保留。Gallery 构建、Gallery 类型检查及根 `tsc` 再次退出 0。该修正属于尚未合入主分支的同次发布，版本仍为平台 0.2.39 / Gallery 0.1.19。

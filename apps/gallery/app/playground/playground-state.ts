@@ -123,10 +123,12 @@ export function reducePlaygroundState(
         pendingRunSource: null,
         hasRunSucceededOnce: true,
         runtimeError: null,
-        diagnostics: (action.diagnostics ?? state.diagnostics.filter((item) => item.severity === 'warning')).slice(
-          0,
-          PLAYGROUND_LIMITS.maxDiagnostics,
-        ),
+        diagnostics: state.pendingRunSource !== state.draftSource
+          ? state.diagnostics
+          : (action.diagnostics ?? state.diagnostics.filter((item) => item.severity === 'warning')).slice(
+            0,
+            PLAYGROUND_LIMITS.maxDiagnostics,
+          ),
       };
 
     case 'RUNTIME_ERROR_RECEIVED': {
