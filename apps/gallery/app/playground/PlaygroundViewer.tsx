@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import Link from 'next/link';
 import { companyLoginUrl } from '../lib/auth';
-import { ipPreviewMode } from '../lib/preview-validation';
 import { CodeEditor, type CodeEditorHandle } from './CodeEditor';
 import { createPlaygroundCompilerClient, type PlaygroundCompilerClient } from './compiler-client';
 import {
@@ -11,11 +10,19 @@ import {
   type PlaygroundLoadedAsset,
   type PlaygroundLoadResult,
 } from './playground-client';
+import type { CodePlaygroundFromFrameV1 } from './playground-contracts';
 import {
   createInitialPlaygroundState,
   reducePlaygroundState,
   type PlaygroundState,
 } from './playground-state';
+import {
+  connectPreviewFrame,
+  resetProgram,
+  runProgram,
+  type PreviewBridgeConnection,
+} from './preview-bridge';
+import { getRunnerSandboxAttribute, sanitizeRuntimeError } from './runner-frame';
 import './playground.css';
 
 function runStatusLabel(status: PlaygroundState['runStatus'], frameMounted: boolean): string {
@@ -43,10 +50,17 @@ function PlaygroundWorkspace({ asset }: { asset: PlaygroundLoadedAsset }) {
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastAnnouncementRef = useRef('');
   const editorRef = useRef<CodeEditorHandle | null>(null);
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const compilerRef = useRef<PlaygroundCompilerClient | null>(null);
+  const bridgeRef = useRef<PreviewBridgeConnection | null>(null);
   const seqRef = useRef(0);
+  const activeRunIdRef = useRef<string | null>(null);
   const draftSourceRef = useRef(state.draftSource);
   draftSourceRef.current = state.draftSource;
+
+  useEffect(() => () => {
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+  }, []);
 
   useEffect(() => {
     const client = createPlaygroundCompilerClient();
@@ -56,6 +70,61 @@ function PlaygroundWorkspace({ asset }: { asset: PlaygroundLoadedAsset }) {
       compilerRef.current = null;
     };
   }, []);
+
+  const handleFrameMessage = useCallback((message: CodePlaygroundFromFrameV1) => {
+    switch (message.type) {
+      case 'mounted':
+        dispatch({ type: 'FRAME_MOUNTED' });
+        break;
+      case 'diagnostics':
+        dispatch({ type: 'DIAGNOSTICS_RECEIVED', requestId: message.requestId, diagnostics: message.diagnostics });
+        break;
+      case 'run-started':
+        break;
+      case 'run-succeeded':
+        dispatch({ type: 'RUN_SUCCEEDED', requestId: message.requestId });
+        break;
+      case 'compile-error':
+        dispatch({ type: 'RUN_COMPILE_FAILED', requestId: message.requestId, diagnostics: message.diagnostics });
+        break;
+      case 'runtime-error': {
+        const clean = sanitizeRuntimeError(message.message, message.stack);
+        dispatch({
+          type: 'RUNTIME_ERROR_RECEIVED',
+          requestId: message.requestId,
+          message: clean.message,
+          stack: clean.stack,
+        });
+        break;
+      }
+      case 'event':
+        dispatch({
+          type: 'EVENT_RECEIVED',
+          event: { name: message.name, payload: message.payload, time: message.time },
+        });
+        break;
+    }
+  }, []);
+
+  useEffect(() => {
+    const frame = iframeRef.current;
+    const grant = state.previewGrant;
+    if (!frame || !grant) return;
+
+    const connection = connectPreviewFrame(frame, grant, {
+      onMessage: handleFrameMessage,
+    });
+    // Suppress unhandled rejection when disconnecting before handshake completes
+    void connection.ready.catch(() => undefined);
+    bridgeRef.current = connection;
+
+    return () => {
+      connection.disconnect();
+      if (bridgeRef.current === connection) {
+        bridgeRef.current = null;
+      }
+    };
+  }, [handleFrameMessage, state.previewGrant]);
 
   // Short debounced diagnosis on draft edits; NEVER mounts or updates preview iframe.
   useEffect(() => {
@@ -84,26 +153,50 @@ function PlaygroundWorkspace({ asset }: { asset: PlaygroundLoadedAsset }) {
     if (!client) return;
     const sourceToCompile = draftSourceRef.current;
     const requestId = `run-${++seqRef.current}`;
+    activeRunIdRef.current = requestId;
     dispatch({ type: 'RUN_STARTED', requestId, source: sourceToCompile });
+
     void client.compile({
       requestId,
       language: asset.descriptor.language,
       fileName: asset.descriptor.fileName,
       source: sourceToCompile,
       allowedImports: asset.descriptor.allowedImports,
-    }).then((res) => {
-      if (res.stale) return;
+    }).then(async (res) => {
+      if (res.stale || activeRunIdRef.current !== res.requestId) return;
       if (!res.ok) {
         dispatch({ type: 'RUN_COMPILE_FAILED', requestId: res.requestId, diagnostics: res.diagnostics });
         return;
       }
-      dispatch({ type: 'RUN_SUCCEEDED', requestId: res.requestId, diagnostics: res.diagnostics });
+
+      const bridge = bridgeRef.current;
+      if (!bridge) {
+        dispatch({
+          type: 'RUNTIME_ERROR_RECEIVED',
+          requestId: res.requestId,
+          message: '预览沙箱尚未连接，请确认预览授权后重试。',
+        });
+        return;
+      }
+
+      try {
+        const port = bridge.getPort() ?? await bridge.ready;
+        if (activeRunIdRef.current !== res.requestId) return;
+        runProgram(port, {
+          requestId: res.requestId,
+          program: res.program,
+          sourceSha256: res.sourceSha256,
+        });
+      } catch {
+        if (activeRunIdRef.current !== res.requestId) return;
+        dispatch({
+          type: 'RUNTIME_ERROR_RECEIVED',
+          requestId: res.requestId,
+          message: '与预览沙箱建立通信失败，请刷新页面后重试。',
+        });
+      }
     });
   }, [asset.descriptor.allowedImports, asset.descriptor.fileName, asset.descriptor.language]);
-
-  useEffect(() => () => {
-    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
-  }, []);
 
   const announceCopy = useCallback((ok: boolean) => {
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
@@ -117,6 +210,7 @@ function PlaygroundWorkspace({ asset }: { asset: PlaygroundLoadedAsset }) {
   }, []);
 
   const handleCopy = useCallback(async () => {
+    // Copies only the user's single-file source with real @company/* imports, never Playground bridge code.
     try {
       await navigator.clipboard.writeText(state.draftSource);
       announceCopy(true);
@@ -127,14 +221,17 @@ function PlaygroundWorkspace({ asset }: { asset: PlaygroundLoadedAsset }) {
 
   const handleReset = useCallback(() => {
     dispatch({ type: 'RESET_SOURCE' });
+    const port = bridgeRef.current?.getPort();
+    if (port) {
+      resetProgram(port);
+    }
   }, []);
 
   const isDirty = state.lastRunSource !== null
     ? state.draftSource !== state.lastRunSource
     : state.draftSource !== state.initialSource;
 
-  const opaque = state.previewGrant ? state.previewGrant.isolation === 'ip-port' : ipPreviewMode;
-  const sandbox = opaque ? 'allow-scripts' : 'allow-scripts allow-same-origin';
+  const sandbox = getRunnerSandboxAttribute(state.previewGrant);
   const errorCount = state.diagnostics.filter((item) => item.severity === 'error').length;
 
   return (
@@ -179,7 +276,6 @@ function PlaygroundWorkspace({ asset }: { asset: PlaygroundLoadedAsset }) {
           <button
             type="button"
             className="pg-btn pg-btn--primary"
-            disabled={state.runStatus === 'running'}
             onClick={handleRun}
             data-testid="playground-run-btn"
           >
@@ -210,7 +306,7 @@ function PlaygroundWorkspace({ asset }: { asset: PlaygroundLoadedAsset }) {
           <section className="pg-bottom-panel" aria-label="代码诊断列表" data-testid="playground-diagnostics">
             <div className="pg-panel-head">
               <span>诊断列表 ({state.diagnostics.length})</span>
-              <span role="status" aria-live="polite">
+              <span role="status" aria-live="polite" data-testid="playground-diag-summary">
                 {errorCount > 0 ? `${errorCount} 个错误` : '无语法或模块错误'}
               </span>
             </div>
@@ -253,6 +349,7 @@ function PlaygroundWorkspace({ asset }: { asset: PlaygroundLoadedAsset }) {
           <div className="pg-preview-stage">
             {state.previewGrant ? (
               <iframe
+                ref={iframeRef}
                 key={state.previewGrant.url}
                 src={state.previewGrant.url}
                 className="pg-preview-iframe"
@@ -279,7 +376,9 @@ function PlaygroundWorkspace({ asset }: { asset: PlaygroundLoadedAsset }) {
           <section className="pg-bottom-panel" aria-label="运行状态与事件日志" data-testid="playground-events">
             <div className="pg-panel-head">
               <span>运行状态与事件日志</span>
-              <span>{state.hasRunSucceededOnce ? '已有成功运行快照' : '尚未运行'}</span>
+              <span data-testid="playground-last-run-badge">
+                {state.hasRunSucceededOnce ? '已有成功运行快照' : '尚未运行'}
+              </span>
             </div>
             <div className="pg-panel-body">
               {state.events.length === 0 ? (
