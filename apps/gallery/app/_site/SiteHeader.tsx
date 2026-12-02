@@ -43,7 +43,7 @@ export function SiteHeader() {
       window.removeEventListener('focus', refresh);
       window.removeEventListener('storage', refresh);
     };
-  }, [pathname]);
+  }, []);
 
   useEffect(() => {
     setAccountOpen(false);

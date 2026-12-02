@@ -116,15 +116,22 @@ export function createWebSessionClient(options: WebSessionClientOptions): WebSes
     }
   }
 
+  function readStoredBearer(): UserSession | null {
+    const stored = getStoredSession();
+    return stored && stored.token !== '__session__' ? stored : null;
+  }
+
   async function readCompanySession(): Promise<UserSession | null> {
     if (logoutInFlight) return null;
     const gen = authGeneration;
     activeSessionAbort?.abort();
     const controller = new AbortController();
     activeSessionAbort = controller;
+    const storedBearer = readStoredBearer();
     try {
       const response = await runFetch(`${apiOrigin}/v1/auth/oidc/session`, {
-        credentials: 'include',
+        credentials: storedBearer ? 'omit' : 'include',
+        ...(storedBearer ? { headers: { authorization: `Bearer ${storedBearer.token}` } } : {}),
         cache: 'no-store',
         redirect: 'error',
         signal: AbortSignal.any([controller.signal, AbortSignal.timeout(timeoutMs)]),
@@ -139,6 +146,24 @@ export function createWebSessionClient(options: WebSessionClientOptions): WebSes
       if (!isValidOidcSessionPayload(value)) {
         companySession = null;
         return getStoredSession();
+      }
+      if (storedBearer) {
+        const refreshed: UserSession = {
+          token: storedBearer.token,
+          subject: value.subject,
+          roles: value.roles,
+          channel: storedBearer.channel,
+        };
+        const storage = getStorage();
+        if (storage) {
+          try {
+            storage.setItem(options.storageKey, JSON.stringify(refreshed));
+          } catch {
+            // ignore storage quota failures
+          }
+        }
+        companySession = null;
+        return refreshed;
       }
       companySession = { token: '__session__', subject: value.subject, roles: value.roles, channel: 'web' };
       return companySession;

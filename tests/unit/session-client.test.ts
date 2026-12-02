@@ -104,4 +104,47 @@ describe('@company/contracts/session shared web session client', () => {
     resolveLogout(new Response(null, { status: 204 }));
     await new Promise((r) => setTimeout(r, 10));
   });
+
+  it('sends stored Bearer token to /v1/auth/oidc/session instead of triggering 401 and handles 200 { authenticated: false } cleanly', async () => {
+    const storage = memoryStorage();
+    const calls: Array<{ url: string; init?: RequestInit }> = [];
+    const fetchFn = vi.fn((url: string, init?: RequestInit) => {
+      calls.push({ url, init });
+      const authHeader = (init?.headers as Record<string, string> | undefined)?.authorization;
+      if (authHeader?.startsWith('Bearer ')) {
+        return Promise.resolve(new Response(JSON.stringify({
+          authenticated: true,
+          subject: 'admin',
+          roles: ['reader', 'publisher', 'maintainer'],
+        }), { status: 200 }));
+      }
+      return Promise.resolve(new Response(JSON.stringify({ authenticated: false }), { status: 200 }));
+    });
+
+    const client = createWebSessionClient({
+      apiOrigin: 'http://127.0.0.1:3000',
+      storageKey: 'zhinexus_bearer_probe_test',
+      target: 'admin',
+      storage: () => storage,
+      fetchFn: fetchFn as unknown as typeof fetch,
+    });
+
+    // Anonymous probe receiving 200 { authenticated: false } resolves to null
+    expect(await client.loadCompanySession()).toBeNull();
+    expect(calls[0]?.init?.credentials).toBe('include');
+
+    // After password/token login, loadCompanySession sends the stored Bearer token and preserves it
+    const jwt = makeToken({ sub: 'admin', roles: ['reader'], exp: Math.floor(Date.now() / 1000) + 3600 });
+    client.saveSession(jwt);
+    const verified = await client.loadCompanySession();
+    expect(calls[1]?.init?.headers).toEqual({ authorization: `Bearer ${jwt}` });
+    expect(calls[1]?.init?.credentials).toBe('omit');
+    expect(verified).toEqual({
+      token: jwt,
+      subject: 'admin',
+      roles: ['reader', 'publisher', 'maintainer'],
+      channel: 'web',
+    });
+    expect(client.getStoredSession()).toEqual(verified);
+  });
 });

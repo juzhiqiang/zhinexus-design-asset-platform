@@ -47,10 +47,34 @@ export class CompanyAuthController {
     response.setHeader('Set-Cookie',result.cookie);response.setHeader('Referrer-Policy','no-referrer');response.redirect(303,result.location);
   }
   @Get('session')
-  async session(@Headers('authorization') auth:string | undefined,@Req() request:{requestId:string}) {
-    const principal = await this.checked('oidc-session',request.requestId,()=>this.platform.authenticate(auth));
-    const administrator = this.platform.access?.options.administrators.some(a => a.issuer === principal.issuer && a.subject === principal.identitySubject) ?? false;
-    return {authenticated:true,administrator,subject:principal.subject,roles:principal.roles};
+  async session(
+    @Headers('authorization') auth:string | undefined,
+    @Headers('origin') origin:string | undefined,
+    @Headers('cookie') cookies:string | undefined,
+    @Req() request:{requestId:string},
+    @Res({ passthrough: true }) response:Response,
+  ) {
+    const browserOrigin = this.platform.allowsWebOrigin(origin);
+    const hasSessionCookie = Boolean(cookie(cookies, this.platform.sessionCookieName));
+    if (!auth && browserOrigin) {
+      return { authenticated: false };
+    }
+    try {
+      const principal = await this.checked('oidc-session',request.requestId,()=>this.platform.authenticate(auth));
+      const administrator = this.platform.access?.options.administrators.some(a => a.issuer === principal.issuer && a.subject === principal.identitySubject) ?? false;
+      return {authenticated:true,administrator,subject:principal.subject,roles:principal.roles};
+    } catch (error) {
+      const code = error instanceof Error && 'code' in error ? error.code : undefined;
+      if (browserOrigin && hasSessionCookie && auth?.startsWith('Session ') && code === 'UNAUTHENTICATED') {
+        response.setHeader(
+          'Set-Cookie',
+          this.platform.companyOidc?.cookie('session', '', 0)
+            ?? `${this.platform.sessionCookieName}=; Path=/; Max-Age=0; ${this.platform.sessionCookieName.startsWith('__Host-') ? 'Secure; HttpOnly; SameSite=None' : 'HttpOnly; SameSite=Lax'}`,
+        );
+        return { authenticated: false };
+      }
+      throw error;
+    }
   }
   @Get('cli')
   async cli(@Query('revision') revision:string | undefined,@Headers('authorization') auth:string | undefined,@Req() request:{requestId:string}) {
