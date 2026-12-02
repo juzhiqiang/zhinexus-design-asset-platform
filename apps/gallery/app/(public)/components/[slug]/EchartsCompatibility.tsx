@@ -1,22 +1,25 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type { ComponentVariantMeta } from '../../../lib/types';
 import type { Framework } from '@company/contracts';
 import { discoverOfficialEcharts, fetchMeasuredCompatibility, OFFICIAL_ECHARTS_SOURCE, type MeasuredCompatibility, type OfficialEchartsDiscovery } from '../../../lib/echarts-compatibility';
+import { runStrictModeSafeEffect, type PendingRequestSlot } from '../../../lib/strict-request';
 
 export type CompatibilityLoadState<T> = { status: 'loading' } | { status: 'error' } | { status: 'loaded'; value: T };
 
 function OfficialDiscovery() {
   const [state, setState] = useState<CompatibilityLoadState<OfficialEchartsDiscovery>>({ status: 'loading' });
-  useEffect(() => {
-    const controller = new AbortController();
-    discoverOfficialEcharts({ signal: controller.signal }).then(
-      (value) => { if (!controller.signal.aborted) setState({ status: 'loaded', value }); },
-      () => { if (!controller.signal.aborted) setState({ status: 'error' }); },
-    );
-    return () => controller.abort();
-  }, []);
+  const pendingRef = useRef<PendingRequestSlot<OfficialEchartsDiscovery> | null>(null);
+  useEffect(() => (
+    runStrictModeSafeEffect(
+      pendingRef,
+      'official-echarts',
+      (signal) => discoverOfficialEcharts({ signal }),
+      (value) => setState({ status: 'loaded', value }),
+      () => setState({ status: 'error' }),
+    )
+  ), []);
 
   return (
     <section className="compatibility-source" aria-label="官方 ECharts 发现">
@@ -57,14 +60,16 @@ function MeasuredSupportView({ framework, state }: { framework: Framework; state
 
 function PublicMeasuredSupport({ componentId, framework, releaseId }: { componentId: string; framework: Framework; releaseId: string }) {
   const [state, setState] = useState<CompatibilityLoadState<MeasuredCompatibility>>({ status: 'loading' });
-  useEffect(() => {
-    const controller = new AbortController();
-    fetchMeasuredCompatibility(componentId, framework, { signal: controller.signal }).then(
-      (value) => { if (!controller.signal.aborted) setState(value.kind === 'published' && value.variantReleaseId === releaseId ? { status: 'loaded', value } : { status: 'error' }); },
-      () => { if (!controller.signal.aborted) setState({ status: 'error' }); },
-    );
-    return () => controller.abort();
-  }, [componentId, framework, releaseId]);
+  const pendingRef = useRef<PendingRequestSlot<MeasuredCompatibility> | null>(null);
+  useEffect(() => (
+    runStrictModeSafeEffect(
+      pendingRef,
+      `${componentId}\0${framework}\0${releaseId}`,
+      (signal) => fetchMeasuredCompatibility(componentId, framework, { signal }),
+      (value) => setState(value.kind === 'published' && value.variantReleaseId === releaseId ? { status: 'loaded', value } : { status: 'error' }),
+      () => setState({ status: 'error' }),
+    )
+  ), [componentId, framework, releaseId]);
   return <MeasuredSupportView framework={framework} state={state} />;
 }
 

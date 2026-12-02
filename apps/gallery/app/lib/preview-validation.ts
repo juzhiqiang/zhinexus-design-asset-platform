@@ -95,7 +95,7 @@ export async function requestPublicPreviewGrant(
       credentials: 'omit',
       redirect: 'error',
       referrerPolicy: 'no-referrer',
-      signal: AbortSignal.any([signal, AbortSignal.timeout(2000)]),
+      signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
     });
     if (!response.ok) return null;
     return validateGalleryPreviewGrant(await response.json(), variantReleaseId, window.location, apiOrigin);

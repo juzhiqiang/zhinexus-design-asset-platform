@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import Link from 'next/link';
 import { companyLoginUrl } from '../lib/auth';
+import { runStrictModeSafeEffect, type PendingRequestSlot } from '../lib/strict-request';
 import { CodeEditor, type CodeEditorHandle } from './CodeEditor';
 import { createPlaygroundCompilerClient, type PlaygroundCompilerClient } from './compiler-client';
 import {
@@ -417,25 +418,23 @@ function PlaygroundWorkspace({ asset }: { asset: PlaygroundLoadedAsset }) {
 export function PlaygroundViewer({ variantReleaseId }: { variantReleaseId: string }) {
   const [result, setResult] = useState<PlaygroundLoadResult | null>(null);
   const [browserSupported, setBrowserSupported] = useState(true);
-
-  const load = useCallback(() => {
-    const controller = new AbortController();
-    setResult(null);
-    void loadPlaygroundAsset(variantReleaseId, controller.signal).then((loaded) => {
-      if (!controller.signal.aborted) {
-        setResult(loaded);
-      }
-    });
-    return () => controller.abort();
-  }, [variantReleaseId]);
+  const [reloadRevision, setReloadRevision] = useState(0);
+  const pendingRef = useRef<PendingRequestSlot<PlaygroundLoadResult> | null>(null);
 
   useEffect(() => {
     if (typeof window !== 'undefined' && (typeof window.Worker === 'undefined' || typeof window.MessageChannel === 'undefined')) {
       setBrowserSupported(false);
       return;
     }
-    return load();
-  }, [load]);
+    setResult(null);
+    return runStrictModeSafeEffect(
+      pendingRef,
+      `${variantReleaseId}\0${reloadRevision}`,
+      (signal) => loadPlaygroundAsset(variantReleaseId, signal),
+      (loaded) => setResult(loaded),
+      () => setResult({ status: 'error', message: '加载在线调试失败，请重试。' }),
+    );
+  }, [variantReleaseId, reloadRevision]);
 
   if (!browserSupported) {
     return (
@@ -502,7 +501,7 @@ export function PlaygroundViewer({ variantReleaseId }: { variantReleaseId: strin
         <section className="pg-state-card" role="alert" data-testid="playground-error">
           <h1>加载在线调试失败</h1>
           <p>{result.message}</p>
-          <button type="button" className="pg-btn pg-btn--primary" onClick={() => void load()}>
+          <button type="button" className="pg-btn pg-btn--primary" onClick={() => setReloadRevision((rev) => rev + 1)}>
             重新加载
           </button>
         </section>

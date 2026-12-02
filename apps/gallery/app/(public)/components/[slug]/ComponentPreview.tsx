@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { ipPreviewMode, requestComponentPreview, requestPreviewGrant, type PreviewAccessMode, type PreviewGrant } from '../../../lib/preview-client';
+import { runStrictModeSafeEffect, type PendingRequestSlot } from '../../../lib/strict-request';
 import type { ComponentVariantMeta } from '../../../lib/types';
 
 export function ComponentPreview({ componentId, componentName, variant, refresh, access = 'public' }: {
@@ -15,19 +16,26 @@ export function ComponentPreview({ componentId, componentName, variant, refresh,
   const [grant, setGrant] = useState<PreviewGrant | null | undefined>(undefined);
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
+  const pendingRef = useRef<PendingRequestSlot<PreviewGrant | null> | null>(null);
 
   useEffect(() => {
-    const controller = new AbortController();
-    request.current = controller;
     setGrant(undefined);
     setLoadedUrl(null);
-    const promise = variantReleaseId
-      ? requestPreviewGrant(variantReleaseId, controller.signal, { access })
-      : requestComponentPreview(componentId, variantId, framework, controller.signal, { access });
-    promise.then((result) => {
-      if (!controller.signal.aborted) setGrant(result);
-    });
-    return () => controller.abort();
+    const requestKey = `${access}\0${componentId}\0${variantId}\0${variantReleaseId ?? ''}\0${framework}`;
+    return runStrictModeSafeEffect(
+      pendingRef,
+      requestKey,
+      (signal) => (
+        variantReleaseId
+          ? requestPreviewGrant(variantReleaseId, signal, { access })
+          : requestComponentPreview(componentId, variantId, framework, signal, { access })
+      ),
+      (result) => setGrant(result),
+      () => setGrant(null),
+      (controller) => {
+        request.current = controller;
+      },
+    );
   }, [componentId, variantId, variantReleaseId, framework, access]);
 
   const opaque = grant ? grant.isolation === 'ip-port' : ipPreviewMode;
