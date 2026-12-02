@@ -6,6 +6,8 @@ Zhinexus 是企业级图表与组件资产平台，用于集中管理、隔离�
 - **内网后台与平台服务（`apps/admin`、`apps/api`、`apps/preview-gateway`）**：仅限内网/VPN 访问的发布、任务、分类、成员与接入配置控制台，以及目录 API 与只读静态预览网关。
 - **本地 CLI 与工作台（`packages/component-cli`）**：运行在开发者电脑上的 `juz` / `component` 工具，负责组件初始化、本地热更新调试、构建、打包冻结、Playwright 自动截图、发布与本地工程接入（含 MCP）。
 
+在线示例 P1 由 CLI 从同一份冻结包生成源码和 Runner。带调试材料的 Ready 版本可申请专用预览授权。接入接口与本地发布验收见[平台交付说明](docs/plans/2026-12-02-online-code-playground-platform.md)。
+
 > **核心原则 — 服务端零执行**：所有组件构建、依赖安装、示例运行、自动截图与视觉回归都在开发者本机执行；`apps/api` 与 `apps/preview-gateway` 只校验、存储和分发已冻结的预构建产物。
 
 ![Zhinexus 公开画廊首页](docs/assets/readme/gallery-home.png)
