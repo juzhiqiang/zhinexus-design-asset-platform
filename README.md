@@ -8,29 +8,13 @@ Zhinexus 是企业级图表与组件资产平台，用于集中管理、隔离�
 
 > **核心原则 — 服务端零执行**：所有组件构建、依赖安装、示例运行、自动截图与视觉回归都在开发者本机执行；`apps/api` 与 `apps/preview-gateway` 只校验、存储和分发已冻结的预构建产物。
 
----
-
-## 核心能力
-
-### 消费与预览
-- **统一组件画廊**：提供首页（`/`）、使用指南（`/guide`）、公开组件（`/components`）与公司组件（`/library`），支持搜索、框架与分类筛选、双框架实现切换、整卡跳转详情、真实截图加载重试及窄屏浏览。设计稿与交互说明见 [前端界面设计规范](design.md) 与 [画廊设计说明](docs/design/gallery.md)。
-- **组件用法与 API**：在公开或公司组件详情中复制当前发布版本的 Vue 或 React 渲染示例。「API」列出该实现声明的参数、默认值、事件载荷和说明。示例会标明需要从父组件传入的必填参数。
-- **依赖与兼容**：详情页的「依赖与兼容」标签列出发布包声明的运行时依赖与宿主依赖，并分别展示当前实现的本地检查环境及平台已接收的实测记录。
-- **隔离沙箱预览**：公开组件支持匿名隔离预览，公司组件需有效会话并按逐组件 ACL 校验；预览通过短期授权（preview grant）在沙箱 `iframe` 中运行。
-- **双框架图表 SDK**：基于 `@company/charts-core` 提供折线图、柱状图、饼图、散点图、趋势卡、排行榜与占比图的 Vue 3 / React 19 对等实现，图表引擎基线为 ECharts 6.1.0。
-
-### 研发与发布
-- **本地开发工作台**：`juz create / init / dev / preview` 支持新建或接入已有组件包，提供多包索引、Vue / React 切换、源码热更新、参数与数据调试、示例保存与只读冻结预览，本地开发无需登录。
-- **冻结发布与双入口**：`juz package / publish` 在本地构建、验证并冻结产物（同一份 tarball SHA-256 贯穿全链路），由独立 worker 协调 PostgreSQL、Verdaccio 与 MinIO；内网后台亦支持导入预构建产物并逐实现手动上传截图。
-- **多场景参数契约**：统一的 `api/demo.json` 同时服务框架开发、本地工作台、低代码与按标识接入；结构化 Schema 与编辑器提示集中维护在 `@company/contracts`。
-
-### 治理、查询与工程接入
-- **内网管理后台**：按资产、发布、平台管理与工具组织，覆盖逻辑组件与框架实现独立详情、上传校验、发布任务、分类维护、成员与 ACL 权限、接入配置及组件匹配（设计说明见 [管理控制台设计](docs/design/management-api.md)）。
-- **精确查询与本地接入**：支持按组件 ID、框架与精确包版本查询及显式设计 ID 装配；`component integrate` 提供本地工程的只读识别、接入计划、受控应用、独立验证、有限修复与回滚；`component mcp serve` 通过 stdio 暴露四个受控 MCP 工具（`apply` / `verify` 须由宿主显式授权）。
+![Zhinexus 公开画廊首页](docs/assets/readme/gallery-home.png)
 
 ---
 
-## 技术架构与目录结构
+## 系统架构与目录结构
+
+![Zhinexus 系统总体架构图](docs/assets/readme/architecture.svg)
 
 | 层次 | 技术选型 |
 | --- | --- |
@@ -65,6 +49,50 @@ design.md                前端界面设计规范
 ```
 
 > CLI 在工作区内保留内部包名，通过 `pnpm --filter @company/component-cli pack:juz` 生成独立的 `juz-cli` 分发 tarball（可用 `npm install -g <tgz>` 本机测试，正常安装会自动准备截图所需的 Chromium）。
+
+---
+
+## 核心能力与模块展示
+
+### 1. 公开画廊与消费体验（`apps/gallery`）
+
+- **统一组件画廊**：提供首页（`/`）、使用指南（`/guide`）、公开组件（`/components`）与公司组件（`/library`），支持搜索、框架与分类筛选、双框架实现切换、整卡跳转详情、真实截图加载重试及窄屏浏览。设计稿与交互说明见 [前端界面设计规范](design.md) 与 [画廊设计说明](docs/design/gallery.md)。
+- **组件用法、API 与依赖兼容**：在详情页复制当前发布版本的 Vue 或 React 渲染示例并查看声明的参数、默认值、事件载荷、运行时依赖、宿主依赖及本地检查与实测记录。
+- **隔离沙箱预览**：公开组件支持匿名隔离预览，公司组件需有效会话并按逐组件 ACL 校验；预览通过短期授权（preview grant）在沙箱 `iframe` 中运行。
+
+| 公开组件目录（`/components`） | 组件详情、API 与验证状态（`/components/[slug]`） |
+| :---: | :---: |
+| ![公开组件目录](docs/design/previews/2026-11-30-gemini-graphite/evcDH.png) | ![组件详情与 API](docs/design/previews/2026-11-30-gemini-graphite/kOAkB.png) |
+| **公司组件按 ACL 门控（`/library`）** | **组件查找、接入与提交指南（`/guide`）** |
+| ![公司组件门控](docs/design/previews/2026-11-30-gemini-graphite/ul7kG.png) | ![使用指南](docs/design/previews/2026-11-30-gemini-graphite/ac9cy.png) |
+
+### 2. 双框架图表 SDK（`packages/charts-*`）
+
+基于 `@company/charts-core` 提供 **Vue 3.5.45** 与 **React 19.3.1** 对等实现，图表引擎基线为 **ECharts 6.1.0**，首批覆盖 7 类常用业务图表（以下为真实构建产物的 Chromium 验收渲染图）：
+
+| 折线图 `chart.line` | 柱状图 `chart.bar` | 饼图 `chart.pie` | 散点图 `chart.scatter` |
+| :---: | :---: | :---: | :---: |
+| ![折线图](docs/acceptance/first-batch-assets-2026-11-22/line-vue.png) | ![柱状图](docs/acceptance/first-batch-assets-2026-11-22/bar-vue.png) | ![饼图](docs/acceptance/first-batch-assets-2026-11-22/pie-vue.png) | ![散点图](docs/acceptance/first-batch-assets-2026-11-22/scatter-vue.png) |
+
+| 趋势卡片 `chart.trend-card` | 排行榜 `chart.ranking` | 占比图 `chart.proportion` |
+| :---: | :---: | :---: |
+| ![趋势卡片](docs/acceptance/first-batch-assets-2026-11-22/trend-card-vue.png) | ![排行榜](docs/acceptance/first-batch-assets-2026-11-22/ranking-vue.png) | ![占比图](docs/acceptance/first-batch-assets-2026-11-22/proportion-vue.png) |
+
+### 3. 内网管理后台（`apps/admin`）
+
+按资产、发布、平台管理与工具组织，覆盖逻辑组件与框架实现独立详情、预构建产物上传与逐实现截图校验、发布任务状态追踪、分类维护、成员与 ACL 权限、接入配置及组件匹配（设计说明见 [管理控制台设计](docs/design/management-api.md)）。
+
+| 资产管理与双框架实现视图（`/assets`） | 预构建产物上传与逐实现截图校验（`/upload`） |
+| :---: | :---: |
+| ![内网管理后台资产列表](docs/assets/readme/admin-assets.png) | ![内网管理后台上传发布](docs/assets/readme/admin-upload.png) |
+
+### 4. 本地开发工作台、冻结发布与工程接入 / MCP（`packages/component-cli`）
+
+- **本地开发工作台**：`juz create / init / dev / preview` 支持新建或接入已有组件包，提供多包索引、Vue / React 切换、源码热更新、参数与数据调试、示例保存与只读冻结预览，本地开发无需登录。
+- **冻结发布与多场景契约**：`juz package / publish` 在本地构建、验证并冻结产物（同一份 tarball SHA-256 贯穿全链路），由独立 worker 协调 PostgreSQL、Verdaccio 与 MinIO；统一的 `api/demo.json` 同时服务框架开发、本地工作台、低代码与按标识接入。
+- **精确查询与受控接入**：支持按组件 ID、框架与精确包版本查询及显式设计 ID 装配；`component integrate` 提供本地工程的只读识别、接入计划、受控应用、独立验证、有限修复与回滚；`component mcp serve` 通过 stdio 暴露四个受控 MCP 工具（`apply` / `verify` 须由宿主显式授权）。
+
+![本地工作台、冻结发布链路与工程接入 MCP 流程图](docs/assets/readme/publish-workflow.svg)
 
 ---
 

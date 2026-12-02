@@ -1,0 +1,325 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 808" width="1280" height="808" role="img" aria-label="Zhinexus 组件资产平台系统架构图">
+  <defs>
+    <linearGradient id="bgGrad" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0B0D10"/>
+      <stop offset="50%" stop-color="#10141A"/>
+      <stop offset="100%" stop-color="#0B0E12"/>
+    </linearGradient>
+    <radialGradient id="glowMint" cx="18%" cy="12%" r="42%">
+      <stop offset="0%" stop-color="#82D6BB" stop-opacity="0.14"/>
+      <stop offset="100%" stop-color="#82D6BB" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="glowCyan" cx="84%" cy="86%" r="44%">
+      <stop offset="0%" stop-color="#70D7FF" stop-opacity="0.12"/>
+      <stop offset="100%" stop-color="#70D7FF" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="cardSurface" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#171C22"/>
+      <stop offset="100%" stop-color="#12161B"/>
+    </linearGradient>
+    <linearGradient id="zoneLocal" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#13201E" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#0E1518" stop-opacity="0.72"/>
+    </linearGradient>
+    <linearGradient id="zoneServer" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#121B26" stop-opacity="0.75"/>
+      <stop offset="100%" stop-color="#0E141C" stop-opacity="0.75"/>
+    </linearGradient>
+    <linearGradient id="zoneStore" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#1A1624" stop-opacity="0.72"/>
+      <stop offset="100%" stop-color="#12121A" stop-opacity="0.72"/>
+    </linearGradient>
+    <marker id="arrowMint" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#82D6BB"/>
+    </marker>
+    <marker id="arrowCyan" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#70D7FF"/>
+    </marker>
+    <marker id="arrowViolet" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#B5A4FF"/>
+    </marker>
+    <marker id="arrowBlue" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.5 L 9 5 L 0 8.5 z" fill="#9EC1FF"/>
+    </marker>
+  </defs>
+
+  <style>
+    .sans { font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif; }
+    .mono { font-family: 'JetBrains Mono', 'Cascadia Code', Consolas, 'Courier New', monospace; }
+  </style>
+
+  <!-- Canvas Background -->
+  <rect x="0" y="0" width="1280" height="808" rx="18" fill="url(#bgGrad)"/>
+  <rect x="0" y="0" width="1280" height="808" rx="18" fill="url(#glowMint)"/>
+  <rect x="0" y="0" width="1280" height="808" rx="18" fill="url(#glowCyan)"/>
+  <rect x="0.5" y="0.5" width="1279" height="807" rx="17.5" fill="none" stroke="#262D35"/>
+
+  <!-- Header -->
+  <g transform="translate(36, 26)">
+    <rect x="0" y="0" width="110" height="24" rx="12" fill="#182A26" stroke="#2D574B"/>
+    <text x="55" y="16" text-anchor="middle" class="mono" font-size="11" font-weight="600" fill="#82D6BB">ARCHITECTURE</text>
+    <text x="126" y="18" class="sans" font-size="22" font-weight="700" fill="#F3F5F7">Zhinexus 组件资产平台 · 系统总体架构</text>
+    <text x="0" y="45" class="sans" font-size="13" fill="#929DA8">本地构建冻结 · 服务端零执行 · 公开画廊与内网管理端隔离 · 独立沙箱预览 · 三存储状态机协同</text>
+
+    <!-- Legend Pills -->
+    <g transform="translate(808, 4)">
+      <rect x="0" y="0" width="124" height="26" rx="13" fill="#152420" stroke="#2E5A4D"/>
+      <circle cx="15" cy="13" r="4" fill="#82D6BB"/>
+      <text x="27" y="17" class="sans" font-size="11.5" fill="#CFEAE1">开发者本地执行</text>
+
+      <rect x="134" y="0" width="124" height="26" rx="13" fill="#142230" stroke="#2B4E6B"/>
+      <circle cx="149" cy="13" r="4" fill="#70D7FF"/>
+      <text x="161" y="17" class="sans" font-size="11.5" fill="#CFE9F7">服务端零执行</text>
+
+      <rect x="268" y="0" width="132" height="26" rx="13" fill="#231D2D" stroke="#4D3F6B"/>
+      <circle cx="283" cy="13" r="4" fill="#B5A4FF"/>
+      <text x="295" y="17" class="sans" font-size="11.5" fill="#DDD5F8">不可变存储 / ACL</text>
+    </g>
+  </g>
+
+  <!-- ==================== LEFT ZONE: DEVELOPER LOCAL ==================== -->
+  <g transform="translate(36, 94)">
+    <rect x="0" y="0" width="346" height="680" rx="14" fill="url(#zoneLocal)" stroke="#2A4D44" stroke-dasharray="6 4"/>
+    <rect x="16" y="14" width="212" height="24" rx="6" fill="#152B25" stroke="#2E5B4E"/>
+    <text x="26" y="30" class="sans" font-size="12" font-weight="600" fill="#82D6BB">① 开发者本机 · 唯一代码执行区</text>
+
+    <!-- SDK Card -->
+    <g transform="translate(16, 54)">
+      <rect x="0" y="0" width="314" height="154" rx="10" fill="url(#cardSurface)" stroke="#29343D"/>
+      <text x="16" y="26" class="sans" font-size="14" font-weight="700" fill="#F3F5F7">双框架图表 SDK 与示例</text>
+      <text x="16" y="45" class="mono" font-size="11" fill="#82D6BB">Vue 3.5.45 · React 19.3.1 · ECharts 6.1.0</text>
+
+      <rect x="16" y="60" width="135" height="32" rx="6" fill="#1C232A" stroke="#2C3742"/>
+      <text x="83" y="80" text-anchor="middle" class="mono" font-size="11" fill="#DDE4EC">charts-core</text>
+
+      <rect x="163" y="60" width="135" height="32" rx="6" fill="#1C232A" stroke="#2C3742"/>
+      <text x="230" y="80" text-anchor="middle" class="mono" font-size="11" fill="#DDE4EC">charts-vue / react</text>
+
+      <rect x="16" y="104" width="282" height="34" rx="6" fill="#182026" stroke="#28333C"/>
+      <text x="157" y="125" text-anchor="middle" class="sans" font-size="11.5" fill="#A9B5C2">折线 · 柱状 · 饼图 · 散点 · 趋势卡 · 排行榜 · 占比图</text>
+    </g>
+
+    <!-- CLI & Workbench Card -->
+    <g transform="translate(16, 226)">
+      <rect x="0" y="0" width="314" height="236" rx="10" fill="url(#cardSurface)" stroke="#2D4F46"/>
+      <text x="16" y="26" class="sans" font-size="14" font-weight="700" fill="#F3F5F7">本地 CLI 与交互工作台</text>
+      <text x="16" y="45" class="mono" font-size="11" fill="#82D6BB">packages/component-cli (juz / component)</text>
+
+      <rect x="16" y="60" width="282" height="46" rx="6" fill="#162124" stroke="#28423D"/>
+      <text x="26" y="79" class="mono" font-size="11" font-weight="600" fill="#E6EEF5">juz create / init / dev (:1111)</text>
+      <text x="26" y="96" class="sans" font-size="11" fill="#98A6B4">双框架热更新调试 · demo.json 契约 · 无需登录</text>
+
+      <rect x="16" y="116" width="282" height="46" rx="6" fill="#162124" stroke="#28423D"/>
+      <text x="26" y="135" class="mono" font-size="11" font-weight="600" fill="#E6EEF5">juz package / preview / publish</text>
+      <text x="26" y="152" class="sans" font-size="11" fill="#98A6B4">本地构建 · 干净消费者安装 · Playwright 自动截图</text>
+
+      <rect x="16" y="172" width="282" height="46" rx="6" fill="#191F2A" stroke="#313E54"/>
+      <text x="26" y="191" class="mono" font-size="11" font-weight="600" fill="#C9D8FF">component integrate &amp; mcp serve</text>
+      <text x="26" y="208" class="sans" font-size="11" fill="#98A6B4">本地工程识别 · 接入计划 · 受控写入 · stdio MCP</text>
+    </g>
+
+    <!-- Freeze Boundary Card -->
+    <g transform="translate(16, 480)">
+      <rect x="0" y="0" width="314" height="180" rx="10" fill="#1C1914" stroke="#6B532B"/>
+      <rect x="16" y="14" width="150" height="22" rx="5" fill="#2E2414" stroke="#7A5D2E"/>
+      <text x="25" y="29" class="sans" font-size="11" font-weight="700" fill="#F2C078">产物冻结与摘要一致性</text>
+
+      <text x="16" y="58" class="sans" font-size="12" fill="#E5DFD5">1. pnpm pack 生成 tarball 后立即冻结</text>
+      <text x="16" y="82" class="sans" font-size="12" fill="#E5DFD5">2. 外部干净消费者安装同一份 tarball</text>
+      <text x="16" y="106" class="sans" font-size="12" fill="#E5DFD5">3. Playwright Chromium 本机产出截图与报告</text>
+      <text x="16" y="130" class="sans" font-size="12" fill="#E5DFD5">4. 同一 SHA-256 贯穿上传、校验与发布</text>
+
+      <rect x="16" y="146" width="282" height="22" rx="4" fill="#262018"/>
+      <text x="157" y="161" text-anchor="middle" class="mono" font-size="10.2" fill="#F2C078">sha256(tarball) == manifest == report == registry</text>
+    </g>
+  </g>
+
+  <!-- ==================== TOP-RIGHT ZONE: ENTRY LAYER (PUBLIC VS INTRANET) ==================== -->
+  <g transform="translate(424, 94)">
+    <!-- Public Gallery -->
+    <g transform="translate(0, 0)">
+      <rect x="0" y="0" width="398" height="176" rx="14" fill="url(#cardSurface)" stroke="#2C5248"/>
+      <rect x="16" y="14" width="130" height="22" rx="6" fill="#152B25" stroke="#2D574B"/>
+      <text x="26" y="29" class="sans" font-size="11.5" font-weight="600" fill="#82D6BB">② 公开入口 · 公网可达</text>
+      <text x="382" y="29" text-anchor="end" class="mono" font-size="11" fill="#8D9BA8">Next.js 16 · :5173</text>
+
+      <text x="16" y="60" class="sans" font-size="15" font-weight="700" fill="#F3F5F7">公开画廊 (apps/gallery)</text>
+      <text x="16" y="80" class="sans" font-size="12" fill="#9AA7B5">面向开发与产品使用者的浏览、预览与接入入口</text>
+
+      <rect x="16" y="94" width="84" height="30" rx="6" fill="#1A2229" stroke="#2C3843"/>
+      <text x="58" y="113" text-anchor="middle" class="mono" font-size="11" fill="#E4ECF4">/ 首页</text>
+
+      <rect x="108" y="94" width="90" height="30" rx="6" fill="#1A2229" stroke="#2C3843"/>
+      <text x="153" y="113" text-anchor="middle" class="mono" font-size="11" fill="#E4ECF4">/components</text>
+
+      <rect x="206" y="94" width="84" height="30" rx="6" fill="#1A2229" stroke="#2C3843"/>
+      <text x="248" y="113" text-anchor="middle" class="mono" font-size="11" fill="#E4ECF4">/library</text>
+
+      <rect x="298" y="94" width="84" height="30" rx="6" fill="#1A2229" stroke="#2C3843"/>
+      <text x="340" y="113" text-anchor="middle" class="mono" font-size="11" fill="#E4ECF4">/guide</text>
+
+      <text x="16" y="148" class="sans" font-size="11.5" fill="#82D6BB">• 公开组件匿名浏览与隔离预览 · 公司组件按 ACL 逐组件鉴权</text>
+      <text x="16" y="165" class="sans" font-size="11.5" fill="#8E9BA8">• /upload /jobs /users 等管理路径全部返回 404</text>
+    </g>
+
+    <!-- Intranet Admin -->
+    <g transform="translate(422, 0)">
+      <rect x="0" y="0" width="398" height="176" rx="14" fill="url(#cardSurface)" stroke="#3B4968"/>
+      <rect x="16" y="14" width="144" height="22" rx="6" fill="#1B2133" stroke="#425582"/>
+      <text x="26" y="29" class="sans" font-size="11.5" font-weight="600" fill="#9EC1FF">③ 内网入口 · VPN 限制</text>
+      <text x="382" y="29" text-anchor="end" class="mono" font-size="11" fill="#8D9BA8">Next.js 16 · :5177</text>
+
+      <text x="16" y="60" class="sans" font-size="15" font-weight="700" fill="#F3F5F7">内网管理后台 (apps/admin)</text>
+      <text x="16" y="80" class="sans" font-size="12" fill="#9AA7B5">资产治理、网页预构建上传与权限配置控制台</text>
+
+      <rect x="16" y="94" width="84" height="30" rx="6" fill="#1A212C" stroke="#2D394F"/>
+      <text x="58" y="113" text-anchor="middle" class="sans" font-size="11" fill="#E4ECF4">资产 / 基线</text>
+
+      <rect x="108" y="94" width="84" height="30" rx="6" fill="#1A212C" stroke="#2D394F"/>
+      <text x="150" y="113" text-anchor="middle" class="sans" font-size="11" fill="#E4ECF4">上传 / 任务</text>
+
+      <rect x="200" y="94" width="88" height="30" rx="6" fill="#1A212C" stroke="#2D394F"/>
+      <text x="244" y="113" text-anchor="middle" class="sans" font-size="11" fill="#E4ECF4">成员 / ACL</text>
+
+      <rect x="296" y="94" width="86" height="30" rx="6" fill="#1A212C" stroke="#2D394F"/>
+      <text x="339" y="113" text-anchor="middle" class="sans" font-size="11" fill="#E4ECF4">分类 / 接入</text>
+
+      <text x="16" y="148" class="sans" font-size="11.5" fill="#9EC1FF">• 网页上传逐实现强制手动截图 (manual-upload)</text>
+      <text x="16" y="165" class="sans" font-size="11.5" fill="#8E9BA8">• 严格核验 Origin 与独立角色权限，停用即刻吊销全端会话</text>
+    </g>
+  </g>
+
+  <!-- ==================== MIDDLE-RIGHT ZONE: SERVER ZERO-EXECUTION ==================== -->
+  <g transform="translate(424, 336)">
+    <rect x="0" y="0" width="820" height="214" rx="14" fill="url(#zoneServer)" stroke="#2A506E" stroke-dasharray="6 4"/>
+    <rect x="16" y="12" width="290" height="24" rx="6" fill="#132535" stroke="#2D5A7D"/>
+    <text x="26" y="28" class="sans" font-size="12" font-weight="600" fill="#70D7FF">④ 服务端零执行区 · 严禁构建与运行组件代码</text>
+    <rect x="572" y="12" width="232" height="24" rx="6" fill="#16212C" stroke="#2D4357"/>
+    <text x="688" y="28" text-anchor="middle" class="mono" font-size="11" fill="#9AC4DF">依赖白名单：仅 @company/contracts</text>
+
+    <!-- NestJS API + Worker (x=442..926 globally) -->
+    <g transform="translate(18, 48)">
+      <rect x="0" y="0" width="484" height="150" rx="10" fill="url(#cardSurface)" stroke="#2C4A63"/>
+      <text x="16" y="26" class="sans" font-size="14.5" font-weight="700" fill="#F3F5F7">管理与目录 API + 独立发布 Worker (apps/api)</text>
+      <text x="16" y="45" class="mono" font-size="11" fill="#70D7FF">NestJS 12 (Express) · :3000 · 独立 Worker 进程消费 release_jobs</text>
+
+      <rect x="16" y="58" width="144" height="40" rx="6" fill="#17222D" stroke="#2A3E52"/>
+      <text x="88" y="75" text-anchor="middle" class="sans" font-size="11.5" font-weight="600" fill="#E6EEF5">身份鉴权与 ACL</text>
+      <text x="88" y="90" text-anchor="middle" class="mono" font-size="10" fill="#8DA1B3">Cookie / JWT / OIDC</text>
+
+      <rect x="170" y="58" width="144" height="40" rx="6" fill="#17222D" stroke="#2A3E52"/>
+      <text x="242" y="75" text-anchor="middle" class="sans" font-size="11.5" font-weight="600" fill="#E6EEF5">上传与契约校验</text>
+      <text x="242" y="90" text-anchor="middle" class="mono" font-size="10" fill="#8DA1B3">SHA-256 / 5MiB分片</text>
+
+      <rect x="324" y="58" width="144" height="40" rx="6" fill="#17222D" stroke="#2A3E52"/>
+      <text x="396" y="75" text-anchor="middle" class="sans" font-size="11.5" font-weight="600" fill="#E6EEF5">精确查询与匹配</text>
+      <text x="396" y="90" text-anchor="middle" class="mono" font-size="10" fill="#8DA1B3">组件 ID / 精确版本</text>
+
+      <rect x="16" y="108" width="452" height="30" rx="6" fill="#141D26" stroke="#25384B"/>
+      <text x="242" y="127" text-anchor="middle" class="sans" font-size="11.5" fill="#A9C7DE">独立 Release Worker：租约 + Fencing Token 协调三存储写入与幂等恢复</text>
+    </g>
+
+    <!-- Preview Gateway (x=944..1226 globally) -->
+    <g transform="translate(520, 48)">
+      <rect x="0" y="0" width="282" height="150" rx="10" fill="url(#cardSurface)" stroke="#2C4A63"/>
+      <text x="16" y="26" class="sans" font-size="14.5" font-weight="700" fill="#F3F5F7">静态预览网关</text>
+      <text x="16" y="45" class="mono" font-size="11" fill="#70D7FF">apps/preview-gateway · :3001</text>
+
+      <rect x="16" y="58" width="250" height="36" rx="6" fill="#17222D" stroke="#2A3E52"/>
+      <text x="141" y="80" text-anchor="middle" class="sans" font-size="11.5" fill="#E6EEF5">短期 preview grant 一次换取只读会话</text>
+
+      <rect x="16" y="102" width="250" height="36" rx="6" fill="#17222D" stroke="#2A3E52"/>
+      <text x="141" y="124" text-anchor="middle" class="sans" font-size="11.5" fill="#9BC9E3">独立源 / IP 分端口沙箱 iframe 隔离</text>
+    </g>
+  </g>
+
+  <!-- ==================== BOTTOM-RIGHT ZONE: STORAGE & IDENTITY ==================== -->
+  <g transform="translate(424, 610)">
+    <rect x="0" y="0" width="820" height="164" rx="14" fill="url(#zoneStore)" stroke="#483C66"/>
+    <rect x="16" y="12" width="252" height="22" rx="6" fill="#231B33" stroke="#534278"/>
+    <text x="26" y="27" class="sans" font-size="11.5" font-weight="600" fill="#C4B5FF">⑤ 不可变三存储与身份基础设施</text>
+
+    <!-- PostgreSQL (x=442..626 globally) -->
+    <g transform="translate(18, 46)">
+      <rect x="0" y="0" width="184" height="102" rx="10" fill="url(#cardSurface)" stroke="#3D3654"/>
+      <text x="14" y="24" class="sans" font-size="13.5" font-weight="700" fill="#F3F5F7">PostgreSQL</text>
+      <text x="14" y="42" class="mono" font-size="10.5" fill="#B5A4FF">状态机 · 目录 · ACL</text>
+      <text x="14" y="64" class="sans" font-size="11" fill="#A5B0BD">package / variant 独立建模</text>
+      <text x="14" y="82" class="sans" font-size="11" fill="#A5B0BD">release_jobs 持久化状态机</text>
+    </g>
+
+    <!-- Verdaccio (x=640..824 globally) -->
+    <g transform="translate(216, 46)">
+      <rect x="0" y="0" width="184" height="102" rx="10" fill="url(#cardSurface)" stroke="#3D3654"/>
+      <text x="14" y="24" class="sans" font-size="13.5" font-weight="700" fill="#F3F5F7">Verdaccio</text>
+      <text x="14" y="42" class="mono" font-size="10.5" fill="#B5A4FF">私有 npm 仓库</text>
+      <text x="14" y="64" class="sans" font-size="11" fill="#A5B0BD">已发布版本严禁覆盖/删发</text>
+      <text x="14" y="82" class="sans" font-size="11" fill="#A5B0BD">同版本异摘要报 CONFLICT</text>
+    </g>
+
+    <!-- MinIO (x=838..1022 globally) -->
+    <g transform="translate(414, 46)">
+      <rect x="0" y="0" width="184" height="102" rx="10" fill="url(#cardSurface)" stroke="#3D3654"/>
+      <text x="14" y="24" class="sans" font-size="13.5" font-weight="700" fill="#F3F5F7">MinIO (S3)</text>
+      <text x="14" y="42" class="mono" font-size="10.5" fill="#B5A4FF">不可变制品与预览资源</text>
+      <text x="14" y="64" class="sans" font-size="11" fill="#A5B0BD">冻结包 · 截图 · 检查报告</text>
+      <text x="14" y="82" class="sans" font-size="11" fill="#A5B0BD">静态预览 bundle 只读源</text>
+    </g>
+
+    <!-- Identity (x=1036..1226 globally) -->
+    <g transform="translate(612, 46)">
+      <rect x="0" y="0" width="190" height="102" rx="10" fill="url(#cardSurface)" stroke="#3D3654"/>
+      <text x="14" y="24" class="sans" font-size="13.5" font-weight="700" fill="#F3F5F7">身份服务 / OIDC</text>
+      <text x="14" y="42" class="mono" font-size="10.5" fill="#B5A4FF">自研身份 / Keycloak / OIDC</text>
+      <text x="14" y="64" class="sans" font-size="11" fill="#A5B0BD">浏览器 S256 PKCE 授权</text>
+      <text x="14" y="82" class="sans" font-size="11" fill="#A5B0BD">成员启停与即时会话吊销</text>
+    </g>
+  </g>
+
+  <!-- ==================== CONNECTORS (CLEAN CORRIDORS, ZERO CARD CROSSINGS) ==================== -->
+  <!-- 1. Local CLI -> API (clean horizontal bridge between x=382 and x=442) -->
+  <path d="M 382 446 L 440 446" fill="none" stroke="#82D6BB" stroke-width="2" marker-end="url(#arrowMint)"/>
+  <rect x="364" y="414" width="84" height="22" rx="5" fill="#12211D" stroke="#2D574B"/>
+  <text x="406" y="429" text-anchor="middle" class="sans" font-size="10.5" fill="#82D6BB">上传冻结包</text>
+
+  <!-- 2. Upper Corridor (y=270..336): Entry Layer -> Server Zone -->
+  <!-- Public Gallery -> API (straight vertical at x=568) -->
+  <path d="M 568 270 L 568 382" fill="none" stroke="#70D7FF" stroke-width="2" marker-end="url(#arrowCyan)"/>
+  <rect x="504" y="292" width="128" height="22" rx="5" fill="#12202B" stroke="#2B4E6B"/>
+  <text x="568" y="307" text-anchor="middle" class="sans" font-size="10.5" fill="#8ED9FF">目录 / 鉴权 / Grant</text>
+
+  <!-- Public Gallery -> Preview Gateway (routed cleanly at y=290 across to x=964, avoiding 依赖白名单 pill) -->
+  <path d="M 760 270 L 760 290 L 964 290 L 964 382" fill="none" stroke="#82D6BB" stroke-width="1.8" stroke-dasharray="5 3" marker-end="url(#arrowMint)"/>
+
+  <!-- Intranet Admin -> API (straight vertical at x=886, inside both Intranet Admin and API) -->
+  <path d="M 886 270 L 886 382" fill="none" stroke="#9EC1FF" stroke-width="2" marker-end="url(#arrowBlue)"/>
+
+  <!-- Badges placed AFTER lines so lines never strike through badge text -->
+  <rect x="974" y="292" width="144" height="22" rx="5" fill="#12211D" stroke="#2D574B"/>
+  <text x="1046" y="307" text-anchor="middle" class="sans" font-size="10.5" fill="#82D6BB">沙箱 iframe 短期预览</text>
+
+  <rect x="740" y="304" width="124" height="22" rx="5" fill="#182032" stroke="#3B4F78"/>
+  <text x="802" y="319" text-anchor="middle" class="sans" font-size="10.5" fill="#B6CEFF">管理 / 上传 / ACL</text>
+
+  <!-- 3. Lower Corridor (y=550..610): Server Zone -> Storage & Identity -->
+  <!-- API -> PostgreSQL (straight down at x=534) -->
+  <path d="M 534 534 L 534 654" fill="none" stroke="#B5A4FF" stroke-width="2" marker-end="url(#arrowViolet)"/>
+  <!-- API -> Verdaccio (straight down at x=732) -->
+  <path d="M 732 534 L 732 654" fill="none" stroke="#B5A4FF" stroke-width="2" marker-end="url(#arrowViolet)"/>
+  <!-- API -> MinIO (straight down at x=884, inside both API and MinIO) -->
+  <path d="M 884 534 L 884 654" fill="none" stroke="#B5A4FF" stroke-width="2" marker-end="url(#arrowViolet)"/>
+  <!-- API -> OIDC (routed cleanly through lower corridor y=572 -> x=1132 -> down, NEVER crossing Preview Gateway) -->
+  <path d="M 912 534 L 912 572 L 1132 572 L 1132 654" fill="none" stroke="#B5A4FF" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#arrowViolet)"/>
+  <!-- Preview Gateway -> MinIO (straight down at x=984, inside both Preview Gateway and MinIO) -->
+  <path d="M 984 534 L 984 654" fill="none" stroke="#70D7FF" stroke-width="2" marker-end="url(#arrowCyan)"/>
+
+  <!-- Lower Corridor Badges (drawn AFTER lines) -->
+  <rect x="556" y="566" width="154" height="22" rx="5" fill="#1F192E" stroke="#4D3F6B"/>
+  <text x="633" y="581" text-anchor="middle" class="sans" font-size="10.5" fill="#D2C5FF">Worker 原子发布协调</text>
+
+  <rect x="920" y="580" width="128" height="22" rx="5" fill="#12202B" stroke="#2B4E6B"/>
+  <text x="984" y="595" text-anchor="middle" class="sans" font-size="10.5" fill="#8ED9FF">只读读取静态产物</text>
+
+  <rect x="1084" y="560" width="96" height="22" rx="5" fill="#1F192E" stroke="#4D3F6B"/>
+  <text x="1132" y="575" text-anchor="middle" class="sans" font-size="10.5" fill="#D2C5FF">令牌与会话校验</text>
+</svg>
