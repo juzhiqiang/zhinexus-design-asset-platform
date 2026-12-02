@@ -2,6 +2,12 @@
 
 本文件记录 `@company/component-cli` 的对外可见变化，遵循语义化版本与 Keep a Changelog 约定。
 
+## [0.1.9] - 2026-12-02
+
+### 修复
+
+- `juz package` 和 `prepare-release` 从冻结包解析实际安装的 ECharts，逐实现记录本地验证过的依赖组合与报告。
+
 ## [0.1.1] - 2026-11-26
 
 ### 修复
