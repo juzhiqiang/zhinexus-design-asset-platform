@@ -1124,3 +1124,21 @@ Windows，全局 pnpm 12.18.0；系统 Node v24.6.0 无法安装当前依赖，�
 - `pnpm exec playwright test --config tests/browser gallery-subpages.spec.ts gallery-library-auth.spec.ts gallery-echarts-compatibility.spec.ts --workers=2` 在本机 5173 的开发服务上通过 21 项，覆盖公司组件的 Vue 示例、API 表、材料撤权，以及 320px 和 390px 视口。公司组件使用鉴权测试数据。
 - 在 Chromium 打开本机已发布的 `juz-local-test-react@0.0.1`，确认示例使用 `Demo`、`"Hello juz"`、`42` 和 `onChange`，复制内容与页面代码一致。API 标签列出 6 个参数及 `change` 的 `{ value: number }` 载荷。
 - 本次验收限于画廊，未运行全仓测试套件或发起新组件发布。
+
+## 2026-12-03 画廊登录身份与详情加载反馈
+
+用户于 12 月 2 日要求登录后显示用户名、顶栏登录直接进入登录页面，并为详情组件效果增加加载动画。检查确认顶栏原先链接 `/library`，会话仅暴露内部 subject，详情 iframe 在文档加载前立即可见。本次添加可选 `username` / `displayName`，服务端以已认证 issuer、identitySubject、platform subject 精确匹配托管账号；前端优先显示显示名和用户名。无托管资料仍回退原有 subject。详情沿用当前视觉样式，以原生 progress 与 CSS 加载动画覆盖授权和 iframe 文档加载，再以 180ms 淡入；减少动态效果时关闭动画，未引入依赖或改动冻结材料。
+
+提交为 `75e9ea19`（登录与账号资料）、`fedb746e`（详情加载）；`0fa00c5d` 合入本地主分支时保留并行提交 `c0e777a0` 的匿名探测、失效 Cookie 清理、Bearer 校验和顶栏挂载一次探测。额外覆盖 Bearer 资料持久化与改名，未混入另一任务的 StrictMode 等未提交修改。独立只读审查未发现新增实质问题。`5e7db2fb` 将平台升至 0.2.41、Gallery 0.1.21、API 0.1.18。
+
+实际验证：
+
+- RED：`pnpm exec vitest run tests/gallery/header-session.test.ts tests/contracts/web-session-profile.test.ts` 新增 5 项断言失败；浏览器 3 项新行为失败；真实平台测试 3 项账号资料断言失败。整合时 Bearer 资料断言先失败后修复。
+- 整合后 `pnpm exec vitest run tests/gallery tests/contracts tests/unit/session-client.test.ts tests/unit/oidc-session-probe.test.ts`：40 文件、694 项通过。
+- `pnpm exec vitest run --config tests/platform/vitest.config.ts tests/platform/local-development.test.ts tests/platform/access-oidc.test.ts tests/platform/gallery-admin-browser-session.test.ts --silent`：3 文件、6 项通过。使用隔离 PostgreSQL、MinIO、签名 OIDC 和真实 HTTP/Chromium；覆盖登录回调、账号显示名、停用、退出、Cookie/来源隔离。原有退出后 401 断言按主分支新匿名探测语义更新为 200 未认证，私有资源权限不变。
+- 在独立工作树的 `0fa00c5d` 设置 `TURBO_FORCE=true`，`pnpm build` 实际执行 11 项构建、0 缓存命中；`pnpm typecheck` 全图通过。
+- 生产构建以 `pnpm --filter @company/gallery exec next start --hostname 127.0.0.1 --port 5384` 启动，设置 `GALLERY_TEST_ORIGIN=http://127.0.0.1:5384` 后执行 `pnpm exec playwright test -c tests/browser gallery-preview-grants.spec.ts gallery-rendering.spec.ts gallery-library-auth.spec.ts online-code-playground.spec.ts --workers=1 --reporter=line`：35 项通过。覆盖顶栏登录、显示名、刷新保留登录态、退出清除私有内容、延迟授权及 iframe 加载、固定高度、减少动态效果、刷新失败和既有 Vue/React 首次自动运行。
+- 真实本机浏览器从顶栏「登录」抵达公司账号登录表单；公开 `juz-local-test-react@0.0.2` 详情和刷新均显示 Hello juz / 42 / [12,24,36]。未代替用户输入真实账号密码；用户真实账号的登录完成后界面未人工复验，已由上述真实接口和浏览器 fixtures 分层覆盖。
+- `pnpm verify:workspace`、`pnpm verify:docs`、`pnpm verify:release`、`git diff --check` 通过。原始架构 SHA-256 保持 `E59BB77EDE1497D349FCC5EAE49BF892E1C92572F4777535FF13B89E1A371723`。
+
+未通过与边界：曾运行全仓 `pnpm test`，T10 161 通过、7 跳过；Vitest 的 CLI 自动下载 Chromium 安装用例在 240 秒超时，未得完整聚合结果后中断，因此不声称全仓测试通过。T17 的 14 项失败定位为独立工作树缺少固定浏览器目录；设置 `T17_MATRIX_PLAYWRIGHT_BROWSERS_PATH` 指向现有本机 Playwright 缓存后，单独复跑 `tests/acceptance/t17-matrix/browser.test.ts` 22 项全部通过。主工作区开发服务验证有两项依赖请求序号的用例受 StrictMode 双执行影响、一次顶栏热更新旧链接，最终本次交付以独立生产构建的 35 项通过为准。iframe load 仅表示文档加载，不证明组件业务异步渲染全部完成。未执行 push、tag、生产部署或组件重新发布。
