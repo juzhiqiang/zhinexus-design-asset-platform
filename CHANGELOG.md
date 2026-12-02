@@ -1,5 +1,11 @@
 # 更新日志
 
+## [0.2.42] - 2026-12-03
+
+### 修复
+
+- 画廊 0.1.22 在 React 19 StrictMode 下对组件预览授权（`/v1/preview-grants`）、公开兼容实测查询（`/v1/components`）及在线调试加载复用同步重挂载的在途请求，消除开发模式下的 `net::ERR_ABORTED` 报错与重复授权请求；同时统一预览客户端使用 `getAuthHeaders` / `getAuthCredentials` 适配 Cookie 与 Bearer 会话并将请求超时调整为 `5000ms`。
+
 ## [0.2.41] - 2026-12-03
 
 ### 修复
