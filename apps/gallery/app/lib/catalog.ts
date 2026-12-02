@@ -1,5 +1,6 @@
 import { validateApiMessage, type ApiMessages, type Framework } from '@company/contracts';
-import type { ComponentCatalogItem, ComponentEventSpec, ComponentPropSpec, ComponentVariantMeta } from './types.js';
+import { releaseUsage } from './release-usage';
+import type { ComponentCatalogItem, ComponentVariantMeta } from './types.js';
 
 const DEFAULT_API_ORIGIN = (process.env.NEXT_PUBLIC_PLATFORM_API_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
 
@@ -8,12 +9,10 @@ type DisplayEnhancement = {
   chineseName: string;
   category: string;
   description: string;
-  props: ComponentPropSpec[];
-  events: Record<Framework, ComponentEventSpec[]>;
 };
 
 /**
- * 静态显示增强元数据：仅用于补充中文名、分类、描述与 API 文档说明。
+ * 静态显示增强元数据：仅用于补充中文名、分类与描述。
  * 严禁包含或伪造 availability / reportSource / baselineStatus / indexStatus / packageVersion 等实时发布状态。
  */
 const COMPONENT_DISPLAY_METADATA: Record<string, DisplayEnhancement> = {
@@ -22,60 +21,24 @@ const COMPONENT_DISPLAY_METADATA: Record<string, DisplayEnhancement> = {
     chineseName: '折线图',
     category: '趋势与对比',
     description: '折线图（Line Chart）核心组件，支持笛卡尔坐标系下多系列连续数值趋势展示、平滑曲线、面积图填充与数据点点击事件。',
-    props: [
-      { name: 'data', type: 'ChartData', required: true, description: '折线图数据对象，包含 categories 维度与 series 数值系列' },
-      { name: 'config', type: 'LineChartConfig', required: false, description: '折线图业务配置（smooth 平滑曲线、area 面积填充、step 阶梯线等）' },
-      { name: 'optionOverrides', type: 'EChartsOption', required: false, description: 'ECharts 原生底层 Option 覆盖选项' },
-    ],
-    events: {
-      vue: [{ name: 'point-click', payload: 'ChartEvent', description: '数据折点点击时触发，携带系列名称、索引及实际数值' }],
-      react: [{ name: 'onPointClick', payload: '(event: ChartEvent) => void', description: '数据折点点击时触发回调函数' }],
-    },
   },
   bar: {
     name: 'BarChart',
     chineseName: '柱状图',
     category: '离散对比',
     description: '柱状图（Bar Chart）组件，支持笛卡尔坐标系下多系列分类对比、数值与负值处理、堆叠柱状图与点击交互。',
-    props: [
-      { name: 'data', type: 'ChartData', required: true, description: '柱状图数据对象，包含 categories 维度与 series 离散系列' },
-      { name: 'config', type: 'BarChartConfig', required: false, description: '柱状图配置（stack 堆叠设置、barWidth 柱宽、方向等）' },
-      { name: 'optionOverrides', type: 'EChartsOption', required: false, description: 'ECharts 原生底层 Option 覆盖选项' },
-    ],
-    events: {
-      vue: [{ name: 'point-click', payload: 'ChartEvent', description: '数据柱点击时触发，携带系列名称、索引及数值' }],
-      react: [{ name: 'onPointClick', payload: '(event: ChartEvent) => void', description: '数据柱点击时触发回调函数' }],
-    },
   },
   pie: {
     name: 'PieChart',
     chineseName: '饼图 / 环形图',
     category: '占比分布',
     description: '饼图（Pie Chart）组件，支持极坐标下多系列占比展示、实心饼图、空心环形图及扇区点击高亮事件。',
-    props: [
-      { name: 'data', type: 'ChartData', required: true, description: '饼图数据对象，每个 series 包含分类占比数值' },
-      { name: 'config', type: 'PieChartConfig', required: false, description: '饼图配置（radius 内外半径、padAngle 扇区间隔等）' },
-      { name: 'optionOverrides', type: 'EChartsOption', required: false, description: 'ECharts 原生底层 Option 覆盖选项' },
-    ],
-    events: {
-      vue: [{ name: 'point-click', payload: 'ChartEvent', description: '扇区点击时触发，携带扇区名称与占比数据' }],
-      react: [{ name: 'onPointClick', payload: '(event: ChartEvent) => void', description: '扇区点击时触发回调函数' }],
-    },
   },
   scatter: {
     name: 'ScatterChart',
     chineseName: '散点图',
     category: '相关性分布',
     description: '散点图（Scatter Chart）核心组件，支持笛卡尔坐标系下多系列连续数值散点渲染、负值分布、缺失值处理与点选事件。',
-    props: [
-      { name: 'data', type: 'ChartData', required: true, description: '散点图数据对象，包含 [x, y] 连续数值点坐标' },
-      { name: 'config', type: 'ScatterChartConfig', required: false, description: '散点图配置（symbolSize 散点尺寸、维度映射等）' },
-      { name: 'optionOverrides', type: 'EChartsOption', required: false, description: 'ECharts 原生底层 Option 覆盖选项' },
-    ],
-    events: {
-      vue: [{ name: 'point-click', payload: 'ChartEvent', description: '散点点击时触发，携带点坐标与对应系列信息' }],
-      react: [{ name: 'onPointClick', payload: '(event: ChartEvent) => void', description: '散点点击时触发回调函数' }],
-    },
   },
 };
 
@@ -116,6 +79,15 @@ export async function fetchComponentsFromApi(
 async function fetchPublicMessage<K extends 'componentsResponse' | 'variantReleaseResponse' | 'variantReportsResponse'>(
   path: string, message: K, options: CatalogRequestOptions,
 ): Promise<ApiMessages[K] | null> {
+  const text = await fetchPublicText(path, options);
+  if (!text) return null;
+  try {
+    const parsed = validateApiMessage(message, JSON.parse(text));
+    return parsed.ok ? parsed.value : null;
+  } catch { return null; }
+}
+
+async function fetchPublicText(path: string, options: CatalogRequestOptions): Promise<string | null> {
   const apiUrl = (options.apiUrl ?? DEFAULT_API_ORIGIN).replace(/\/$/, '');
   const fetcher = options.fetcher ?? fetch;
   try {
@@ -124,9 +96,7 @@ async function fetchPublicMessage<K extends 'componentsResponse' | 'variantRelea
       method: 'GET', headers: { accept: 'application/json' }, credentials: 'omit', cache: 'no-store', redirect: 'error',
       signal: options.signal ? AbortSignal.any([options.signal, timeout]) : timeout,
     });
-    if (!res.ok) return null;
-    const parsed = validateApiMessage(message, await res.json());
-    return parsed.ok ? parsed.value : null;
+    return res.ok ? await res.text() : null;
   } catch {
     return null;
   }
@@ -212,8 +182,8 @@ export async function getCatalogResult(
         exportPath,
         importCode: `import { ${exportName} } from '${summary.packageName}/${item.componentId}';`,
         installCommand: buildInstallCommand(summary.framework, summary.packageName, summary.packageVersion),
-        props: display?.props ?? [],
-        events: display?.events[summary.framework] ?? [],
+        props: [],
+        events: [],
       };
     }));
 
@@ -259,10 +229,12 @@ export async function getComponentDetail(
     item.variants.map(async (summary) => {
       const detail = await fetchPublicVariantRelease(summary.variantReleaseId, options);
       if (!detail || !matchesRelease(detail, summary, item.componentId)) return null;
-      const response = detail.reportSource === 'local-automatic' ? await fetchPublicMessage(
-        `/v1/variant-releases/${encodeURIComponent(detail.variantReleaseId)}/reports`, 'variantReportsResponse', options,
-      ) : null;
-      return { detail, localReports: localReportEnvironments(detail, response?.variantReleaseId === detail.variantReleaseId ? response.reports : null) };
+      const path = `/v1/variant-releases/${encodeURIComponent(detail.variantReleaseId)}`;
+      const [response, apiText] = await Promise.all([
+        detail.reportSource === 'local-automatic' ? fetchPublicMessage(`${path}/reports`, 'variantReportsResponse', options) : null,
+        fetchPublicText(`${path}/artifacts?${new URLSearchParams({ path: detail.variant.api.path })}`, options),
+      ]);
+      return { detail, usage: releaseUsage(detail, apiText), localReports: localReportEnvironments(detail, response?.variantReleaseId === detail.variantReleaseId ? response.reports : null) };
     }),
   );
 
@@ -293,8 +265,7 @@ export async function getComponentDetail(
       reportSource: detail.reportSource,
       baselineStatus: detail.baselineStatus,
       indexStatus: detail.indexStatus,
-      props: display?.props ?? [],
-      events: display?.events[detail.variant.framework] ?? [],
+      ...result.usage,
     });
   }
 

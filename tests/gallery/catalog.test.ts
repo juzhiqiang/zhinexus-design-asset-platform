@@ -171,6 +171,11 @@ describe('public catalog real API source of truth', () => {
           total: 1,
         });
       }
+      if (url.endsWith('/rel-custom-gauge-react/artifacts?path=api%2Fcustom-gauge.json')) {
+        return jsonResponse({ schemaVersion: 1, componentId: 'custom-gauge', framework: 'react', exportName: 'CustomGaugeChart', exportPath: './custom-gauge', notes: [],
+          props: [{ name: 'value', type: 'number', required: false, schema: { type: 'number', default: 0, description: '主数值' } }],
+          events: [{ name: 'change', payload: '{ value: number }' }] });
+      }
       if (url.endsWith('/v1/variant-releases/rel-custom-gauge-react')) {
         return jsonResponse(makeVariantRelease({
           variantReleaseId: 'rel-custom-gauge-react',
@@ -193,6 +198,9 @@ describe('public catalog real API source of truth', () => {
     expect(detail!.variants).toHaveLength(1);
     expect(detail!.variants[0]!.packageVersion).toBe('2.0.0');
     expect(detail!.variants[0]!.reportSource).toBe('none');
+    expect(detail!.defaultVariant.props).toContainEqual({ name: 'value', type: 'number', required: false, defaultValue: '0', description: '主数值' });
+    expect(detail!.defaultVariant.events[0]?.name).toBe('change');
+    expect(detail!.defaultVariant.usageExample).toContain('onChange=');
     expect(detail!.variants[0]).toMatchObject({ dependencies: { clsx: '^2.1.0' }, peerDependencies: { 'react-dom': '19.3.1' } });
   });
 });

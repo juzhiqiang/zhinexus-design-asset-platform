@@ -962,6 +962,10 @@ a.tag:hover {
   white-space: pre;
 }
 
+pre.command-box--import {
+  margin: 0;
+}
+
 .command-box--import code {
   color: var(--gallery-accent);
   white-space: pre-wrap;

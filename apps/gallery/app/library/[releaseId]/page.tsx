@@ -6,6 +6,7 @@ import type { ApiMessages, PublicVariantSummary } from '@company/contracts';
 import { CopyButton } from '../../_site/CopyButton';
 import { ComponentDetailSections } from '../../(public)/components/[slug]/ComponentDetailSections';
 import { clearSession, companyLoginUrl, loadCompanySession, type UserSession } from '../../lib/auth';
+import { releaseUsage } from '../../lib/release-usage';
 import { localReportEnvironments, getDisplayEnhancement } from '../../lib/catalog';
 import type { MeasuredCompatibility } from '../../lib/echarts-compatibility';
 import {
@@ -23,6 +24,7 @@ import { DependencySidebar, type CompatibilityLoadState } from '../../(public)/c
 type DetailPayload = {
   release: ApiMessages['variantReleaseResponse'];
   reports: ApiMessages['variantReportsResponse']['reports'] | null;
+  usage: ReturnType<typeof releaseUsage>;
   docsText: string | null;
   siblings: PublicVariantSummary[];
   compatibility: CompatibilityLoadState<MeasuredCompatibility>;
@@ -119,16 +121,17 @@ export default function LibraryReleaseDetailPage({
     }
 
     const release = releaseResult.data;
-    const [reportsRes, docsRes, siblingsRes, compatRes] = await Promise.all([
+    const [reportsRes, docsRes, apiRes, siblingsRes, compatRes] = await Promise.all([
       fetchMyVariantReports(targetReleaseId, currentSession, { signal: controller.signal }),
       fetchMyVariantArtifactText(targetReleaseId, release.variant.docs.path, currentSession, { signal: controller.signal }),
+      fetchMyVariantArtifactText(targetReleaseId, release.variant.api.path, currentSession, { signal: controller.signal }),
       fetchMyComponents(currentSession, { query: release.variant.componentId, signal: controller.signal }),
       fetchMyVariantCompatibility(targetReleaseId, release, currentSession, { signal: controller.signal }),
     ]);
     if (gen !== generationRef.current || controller.signal.aborted) return;
 
     // 真实 API 用 404 隐藏撤权；任意受保护子请求返回 401/403/404 必须立即清空详情、文档与 iframe
-    const denied = firstDeniedStatus([reportsRes, docsRes, siblingsRes, compatRes]);
+    const denied = firstDeniedStatus([reportsRes, docsRes, apiRes, siblingsRes, compatRes]);
     if (denied === 'unauthenticated') {
       clearSession();
       clearPrivateData({ kind: 'unauthenticated' }, true);
@@ -167,6 +170,7 @@ export default function LibraryReleaseDetailPage({
       data: {
         release,
         reports: reportsRes.status === 'ok' ? reportsRes.data.reports : null,
+        usage: releaseUsage(release, apiRes.status === 'ok' ? apiRes.data : null),
         docsText: docsRes.status === 'ok' ? docsRes.data : null,
         siblings,
         compatibility,
@@ -298,8 +302,7 @@ export default function LibraryReleaseDetailPage({
     reportSource: release.reportSource,
     baselineStatus: release.baselineStatus,
     indexStatus: release.indexStatus,
-    props: display?.props ?? [],
-    events: display?.events[release.variant.framework] ?? [],
+    ...view.data.usage,
   };
 
   return (

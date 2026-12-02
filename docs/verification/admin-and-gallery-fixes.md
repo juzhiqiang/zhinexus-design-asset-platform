@@ -1116,3 +1116,11 @@ Windows，全局 pnpm 12.18.0；系统 Node v24.6.0 无法安装当前依赖，�
 - 旧页面选中「用法」时仍并列显示验证状态，并在下方显示兼容信息。先运行 `pnpm exec vitest run tests/gallery/subpages-design.test.ts`，新增的标签语义与默认面板断言失败。修改后 `pnpm exec vitest run tests/gallery` 通过 63 项，`pnpm --filter @company/gallery typecheck` 和 `pnpm --filter @company/gallery build` 通过。
 - 使用生产构建在 5193 端口执行 `pnpm exec playwright test --config <临时配置>`。`gallery-subpages`、`gallery-library-auth`、`gallery-echarts-compatibility` 共 21 项通过，覆盖键盘焦点、地址片段、侧栏跳转、刷新、后退、窄屏以及登录后文档和报告访问。
 - Chromium 访问本机已有公开组件 `juz-local-test`，验证默认只显示用法、无空 API 标签、侧栏能打开实际依赖、刷新恢复当前标签，End 和浏览器后退均可切换到对应面板。本次验证限于画廊，未执行全仓测试套件。
+
+## 2026-12-02 组件详情用法与 API
+
+- 为公开目录新增发布材料断言后，旧实现返回空属性列表。`pnpm exec vitest run tests/gallery` 最终通过 9 个文件、66 项，覆盖 Vue SFC 和 React JSX 编译、转交必填数据、默认值及无效材料降级。
+- `pnpm --filter @company/gallery typecheck`、`pnpm exec tsc -p tests/gallery/tsconfig.json --noEmit` 和 `pnpm --filter @company/gallery build` 通过。
+- `pnpm exec playwright test --config tests/browser gallery-subpages.spec.ts gallery-library-auth.spec.ts gallery-echarts-compatibility.spec.ts --workers=2` 在本机 5173 的开发服务上通过 21 项，覆盖公司组件的 Vue 示例、API 表、材料撤权，以及 320px 和 390px 视口。公司组件使用鉴权测试数据。
+- 在 Chromium 打开本机已发布的 `juz-local-test-react@0.0.1`，确认示例使用 `Demo`、`"Hello juz"`、`42` 和 `onChange`，复制内容与页面代码一致。API 标签列出 6 个参数及 `change` 的 `{ value: number }` 载荷。
+- 本次验收限于画廊，未运行全仓测试套件或发起新组件发布。

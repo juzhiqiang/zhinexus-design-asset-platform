@@ -28,6 +28,9 @@ export type ComponentVariantMeta = {
   exportName: string;
   exportPath: string;
   importCode: string;
+  usageExample?: string;
+  usageNote?: string;
+  apiNotes?: string[];
   installCommand: string;
   availability?: 'Ready' | 'DEPRECATED';
   reportSource?: 'local-automatic' | 'manual-upload' | 'none';

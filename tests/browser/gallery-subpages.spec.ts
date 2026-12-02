@@ -94,7 +94,11 @@ test.describe('Gallery subpages graphite redesign', () => {
       route.fulfill({ json: { variantReleaseId: 'release-vue', reports: [] } }),
     );
     await page.route('**/v1/me/variant-releases/release-vue/artifacts**', (route) =>
-      route.fulfill({ body: '# LineChart Internal Docs', contentType: 'text/markdown' }),
+      new URL(route.request().url()).searchParams.get('path') === releaseFixture('vue').variant.api.path
+        ? route.fulfill({ json: { schemaVersion: 1, componentId: 'line', framework: 'vue', exportName: 'LineChart', exportPath: './line', notes: [],
+            props: [{ name: 'value', type: 'number', required: false, schema: { type: 'number', default: 0, description: '当前数值' } }],
+            events: [{ name: 'change', payload: '{ value: number }' }] } })
+        : route.fulfill({ body: '# LineChart Internal Docs', contentType: 'text/markdown' }),
     );
     await page.route('**/v1/me/variant-releases/release-vue/compatibility', (route) =>
       route.fulfill({ json: compatibilityFixture('vue') }),
@@ -121,11 +125,17 @@ test.describe('Gallery subpages graphite redesign', () => {
     const panel = page.getByRole('tabpanel');
     await expect(tabs.getByRole('tab', { selected: true })).toHaveText('用法');
     await expect(panel).toHaveCount(1);
-    await expect(panel.getByRole('heading', { name: '导入组件' })).toBeVisible();
+    await expect(panel.getByRole('heading', { name: '用法示例' })).toBeVisible();
+    await expect(panel.locator('pre')).toContainText('<script setup>');
+    await expect(panel.locator('pre')).toContainText('@change=');
+    await tabs.getByRole('tab', { name: 'API', exact: true }).click();
+    const prop = panel.getByRole('row').filter({ hasText: '当前数值' });
+    await expect(prop.getByRole('cell', { name: '0', exact: true })).toBeVisible();
+    await expect(panel.getByRole('row').filter({ hasText: 'change' })).toContainText('{ value: number }');
     await page.getByRole('link', { name: '查看依赖与兼容信息' }).click();
     await expect(tabs.getByRole('tab', { selected: true })).toHaveText('依赖与兼容');
     await expect(panel).toHaveAccessibleName('依赖与兼容');
-    await expect(page.getByRole('heading', { name: '导入组件' })).toBeHidden();
+    await expect(page.getByRole('heading', { name: '用法示例' })).toBeHidden();
     await tabs.getByRole('tab', { name: '依赖与兼容' }).press('ArrowRight');
     await expect(tabs.getByRole('tab', { name: '验证信息' })).toBeFocused();
     await expect(panel.getByRole('heading', { name: '验证信息' })).toBeVisible();
@@ -144,6 +154,11 @@ test.describe('Gallery subpages graphite redesign', () => {
       await page.setViewportSize({ width, height: 844 });
       const scrollWidth = await page.evaluate(() => document.documentElement.scrollWidth);
       expect(scrollWidth, `/library/release-vue overflowed at ${width}px`).toBeLessThanOrEqual(width);
+      for (const tab of ['API', '用法']) {
+        await tabs.getByRole('tab', { name: tab, exact: true }).click();
+        await expect(panel).toHaveAccessibleName(tab);
+        expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      }
       const mobilePreview = (await page.getByRole('region', { name: '组件沙箱隔离预览' }).boundingBox())!;
       const mobileSidebar = (await page.getByRole('complementary', { name: '快速接入信息' }).boundingBox())!;
       expect(mobilePreview.y + mobilePreview.height).toBeLessThanOrEqual(mobileSidebar.y + 4);

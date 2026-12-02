@@ -115,7 +115,7 @@ test.describe('Gallery /library authenticated catalog & detail isolation', () =>
     await expect(page.locator('iframe')).toHaveCount(0);
   });
 
-  test('detail 200 followed by sub-resource 404 (hidden revocation) clears release, docs, and preview iframe', async ({ page }) => {
+  test('API artifact 404 after authorized detail clears release, docs, and preview iframe', async ({ page }) => {
     await page.route('**/v1/auth/oidc/session', (route) =>
       route.fulfill({ json: { authenticated: true, administrator: false, subject: 'alice', roles: ['reader'] } }),
     );
@@ -123,9 +123,10 @@ test.describe('Gallery /library authenticated catalog & detail isolation', () =>
     await page.route('**/v1/me/variant-releases/release-vue/reports', (route) =>
       route.fulfill({ json: { variantReleaseId: 'release-vue', reports: [] } }),
     );
-    // 详情 200 后，文档材料返回 404（模拟服务端撤权后用 404 隐藏）
     await page.route('**/v1/me/variant-releases/release-vue/artifacts**', (route) =>
-      route.fulfill({ status: 404, json: { code: 'NOT_FOUND' } }),
+      new URL(route.request().url()).searchParams.get('path') === releaseFixture('vue').variant.api.path
+        ? route.fulfill({ status: 404, json: { code: 'NOT_FOUND' } })
+        : route.fulfill({ body: '# Internal docs', contentType: 'text/markdown' }),
     );
     await page.route('**/v1/me/variant-releases/release-vue/compatibility', (route) =>
       route.fulfill({ json: compatibilityFixture('vue') }),

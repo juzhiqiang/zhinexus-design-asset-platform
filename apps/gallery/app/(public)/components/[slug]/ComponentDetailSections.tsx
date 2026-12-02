@@ -28,20 +28,21 @@ export function ComponentDetailSections({ componentId, variant, description, mea
     if (target && tablist.current?.contains(target)) target.scrollIntoView({ block: 'nearest' });
   }, []);
 
+  const code = variant.usageExample ?? variant.importCode;
   const sections = [
     { id: 'usage', label: '用法', content: (
-      <section className="detail-import-panel" aria-label="快速引入代码">
+      <section className="detail-import-panel" aria-label="组件用法">
         <div className="detail-import-head">
-          <h2 className="detail-section-title">导入组件</h2>
-          <CopyButton text={variant.importCode} label="复制导入代码" variant="subtle" />
+          <h2 className="detail-section-title">{variant.usageExample ? '用法示例' : '导入组件'}</h2>
+          <CopyButton text={code} label={variant.usageExample ? '复制示例代码' : '复制导入代码'} variant="subtle" />
         </div>
-        <div className="command-box command-box--import">
-          <code>{variant.importCode}</code>
-        </div>
-        <p className="detail-note">{description}</p>
+        {variant.usageExample && <p className="detail-note">{variant.framework === 'react' ? 'Example.jsx' : 'Example.vue'}</p>}
+        <pre className="command-box command-box--import"><code>{code}</code></pre>
+        {variant.usageNote && <p className="detail-note">{variant.usageNote}</p>}
+        {!variant.usageExample && <p className="detail-note">{description}</p>}
       </section>
     ) },
-    { id: 'api', label: 'API', content: (variant.props.length > 0 || variant.events.length > 0) && (
+    { id: 'api', label: 'API', content: (variant.props.length > 0 || variant.events.length > 0 || Boolean(variant.apiNotes?.length)) && (
       <div className="detail-sections-stack">
         {variant.props.length > 0 && (
           <section className="spec-table-container" aria-label="API 属性规范">
@@ -54,9 +55,10 @@ export function ComponentDetailSections({ componentId, variant, description, mea
                 <thead>
                   <tr>
                     <th scope="col" style={{ width: '20%' }}>属性名</th>
-                    <th scope="col" style={{ width: '25%' }}>类型 (Type)</th>
+                    <th scope="col" style={{ width: '20%' }}>类型 (Type)</th>
                     <th scope="col" style={{ width: '15%' }}>是否必填</th>
-                    <th scope="col" style={{ width: '40%' }}>说明</th>
+                    <th scope="col" style={{ width: '15%' }}>声明默认值</th>
+                    <th scope="col" style={{ width: '30%' }}>说明</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -67,7 +69,8 @@ export function ComponentDetailSections({ componentId, variant, description, mea
                       <td data-label="是否必填">
                         {prop.required ? <span className="badge-required">必填</span> : <span className="badge-optional">可选</span>}
                       </td>
-                      <td data-label="说明">{prop.description}</td>
+                      <td data-label="声明默认值"><code>{prop.defaultValue ?? '—'}</code></td>
+                      <td data-label="说明">{prop.description || '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -96,7 +99,7 @@ export function ComponentDetailSections({ componentId, variant, description, mea
                     <tr key={evt.name}>
                       <td data-label="事件名称"><span className="code-badge">{evt.name}</span></td>
                       <td data-label="载荷类型 (Payload)"><span className="code-badge code-badge--payload">{evt.payload}</span></td>
-                      <td data-label="说明">{evt.description}</td>
+                      <td data-label="说明">{evt.description || '—'}</td>
                     </tr>
                   ))}
                 </tbody>
@@ -104,6 +107,7 @@ export function ComponentDetailSections({ componentId, variant, description, mea
             </div>
           </section>
         )}
+        {variant.apiNotes && variant.apiNotes.length > 0 && <ul className="detail-note">{variant.apiNotes.map((note, i) => <li key={i}>{note}</li>)}</ul>}
       </div>
     ) },
     { id: 'compatibility', label: '依赖与兼容', content: <EchartsCompatibility componentId={componentId} variant={variant} measured={measured} /> },
