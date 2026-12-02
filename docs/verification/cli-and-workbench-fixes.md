@@ -452,3 +452,37 @@ Windows，全局 pnpm 12.18.0，仓库已有 Node v26.13.0（系统 Node v24.6.0
 - 独立只读审查未发现阻断问题，确认七个 React SDK 组件均支持显式尺寸参数。原始架构 SHA-256 仍为 `E59BB77EDE1497D349FCC5EAE49BF892E1C92572F4777535FF13B89E1A371723`。
 
 边界：没有修改原组件项目、已有发布材料、数据库或资产权限。新候选尚未上传到现有注册表，当前画廊仍展示缺少调试材料的 `0.0.1`。需用户确认向当前本地平台发布 `0.0.2` 后，才能验收实际目录入口、新窗口和手动运行链路；本轮未重跑全仓测试、SDK 全量重新冻结或生产环境验收，未 push/tag。
+
+### 2026-12-02 用户确认后的真实组件发布与在线调试验收
+
+本记录追加于上述候选验证之后。用户确认发布，并亲自完成 CLI 浏览器 PKCE 登录。发布使用 CLI 0.1.11；页面验收时本地主分支为 `1387648e`（平台 0.2.38），包含其他任务已提交的顶栏账户菜单修改。
+
+#### 发布与摘要
+
+- `node packages/component-cli/dist/bin.js doctor --framework react --api-url http://127.0.0.1:3000`（从候选项目执行，CLI 使用绝对路径）：退出 0，真实身份的包、组件及分类权限通过。
+- 使用 `runCli(["publish", "--api-url", "http://127.0.0.1:3000", "--bundle-dir", ".component-releases/0.0.2-playground-fixed", "--timeout", "600000"], "0.1.11", ...)` 发布现有冻结目录，输出只保留状态字段。17 个文件完成上传及服务端字节、摘要核验，没有重新构建或打包。
+- 本地 Worker 原先未启动，直接执行 `pnpm dev:worker` 因缺少注册表发布令牌退出 1。通过现有 `g2publisher` 身份登录当前本地注册表，并在进程环境同时提供原注册表地址和令牌后启动同一命令。只提供令牌会触发整组环境覆盖，使启动器回落到旧默认端口；因此首次运行在 `ENSURE_PACKAGES` 报 `INFRA_UNAVAILABLE`。修正进程地址后原作业恢复，未创建新发布作业、未覆盖已发布版本。
+- 发布作业 `08c7d5c4-8f14-4716-9186-244bd7d31b9c`：CLI 退出 0，`ok: true`，`state: READY`，`stage: READY`。Worker 完成 `ENSURE_PACKAGES → REGISTER_ASSETS → CHECK_AVAILABILITY → READY_TX`。
+- PostgreSQL 只读查询确认 `juz-local-test-react@0.0.2` 为 READY，实现 `34ec5593-f052-480a-b5e0-218760e1459d` 为 Ready，原始 metadata 包含 `codePlayground`；旧 `0.0.1` 仍为 READY，未改写。
+- 使用现有注册表只读消费身份读取 `juz-local-test-react/0.0.2` 并下载 tarball，SHA-256 为 `f3348161181da77dce739d3fc0fa10363c3d0f70272427ad4c6a50678a973fa1`，与批准的冻结包及此前干净消费者验证的包完全一致。
+
+#### 真实浏览器验收
+
+使用本机浏览器访问现有开发 Gallery `http://127.0.0.1:5173`、真实 API `http://127.0.0.1:3000` 与开发 Preview Gateway `http://127.0.0.1:3001`；未 mock 目录、授权、源码或 Runner 响应。验收遵循 web-design-engineer 的浏览器验收流程，仅检查现有界面与用户要求的交互。
+
+| 路径或操作 | 实际结果 |
+| --- | --- |
+| `/components` | 显示 0.0.2；截图 `complete: true`，自然尺寸 800×400，截图目视可见 |
+| `/components/juz-local-test` | 详情和普通沙箱预览正常，显示 `Hello juz`、`42`、`[12,24,36]` |
+| 点击「在线调试 ↗」 | 详情页保留，另开 `/playground/34ec5593-f052-480a-b5e0-218760e1459d` |
+| 编辑页首次打开 | App.tsx 有行号及语法高亮，诊断 0 条，提示点击运行同步预览 |
+| 首次点击「运行」 | 真实沙箱显示 `Hello juz`、`42`、`[12,24,36]` |
+| 草稿改为「发布验收：手动运行」与 73 | 提示草稿未运行；iframe 仍显示 `Hello juz` 与 42 |
+| 点击「运行」 | iframe 更新为「发布验收：手动运行」与 73 |
+| 追加 `const invalid = ;` | 实时出现 `App.tsx:19:17 Unexpected token (19:16)`，错误行标记可见 |
+| 错误代码点击「运行」 | 显示「编译失败（已保留上次预览）」，iframe 保留 73 |
+| 恢复原始代码并运行 | 诊断归零，重新显示 `Hello juz` 与 42；详情和编辑页采集的 error/warn 日志均为空 |
+
+`pnpm verify:docs`、`pnpm verify:release`、`git diff --check` 均退出 0。文档检查确认 50 篇现行文档无死链，历史留痕提示不阻断；版本检查确认平台 0.2.38 与 CHANGELOG 一致。本轮仅补充文档，无需再次升版。
+
+本轮只追加发布记录与计划状态，没有修改原组件项目、冻结材料内容或账户 ACL；测试草稿未保存为平台资产。原始架构 SHA-256 仍为 `E59BB77EDE1497D349FCC5EAE49BF892E1C92572F4777535FF13B89E1A371723`。本记录证明当前本地平台的 React 真实发布与页面链路；没有重跑全仓测试或生产 HTTPS / 独立预览域验收，没有执行 Git push/tag，也未发布 CLI 安装包。
