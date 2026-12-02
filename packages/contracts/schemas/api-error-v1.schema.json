@@ -21,11 +21,11 @@
         "COMPATIBILITY_EVIDENCE_REQUIRED",
         "FILE_REQUIRED",
         "UNEXPECTED_FILE",
+        "LIMIT_EXCEEDED",
         "UNAUTHENTICATED",
         "FORBIDDEN",
         "NOT_FOUND",
         "UPLOAD_INCOMPLETE",
-        "LIMIT_EXCEEDED",
         "LEASE_LOST",
         "INFRA_UNAVAILABLE",
         "INTERNAL_ERROR"
@@ -59,7 +59,8 @@
               "REPORT_MISMATCH",
               "COMPATIBILITY_EVIDENCE_REQUIRED",
               "FILE_REQUIRED",
-              "UNEXPECTED_FILE"
+              "UNEXPECTED_FILE",
+              "LIMIT_EXCEEDED"
             ]
           },
           "path": {

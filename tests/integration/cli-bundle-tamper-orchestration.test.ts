@@ -172,6 +172,10 @@ vi.mock('node:child_process', async (importOriginal) => {
   };
 });
 
+// The install stub creates package markers. The real runner is covered by the frozen HTTPS suite.
+vi.mock('../../packages/component-cli/src/local/code-playground.js', () => ({
+  buildCodePlaygroundMaterial: async () => ({descriptor: undefined, files: []}),
+}));
 vi.mock('vite', () => ({
   createServer: vi.fn(async () => ({
     listen: vi.fn(async () => {}),

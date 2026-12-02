@@ -16,6 +16,7 @@ import { loadReleaseBundle } from '../../packages/component-cli/src/local/manife
 import { grant, platformHarness, release, upload } from './http-support.js';
 import { realRegistry } from './t06-support.js';
 
+import { checkCodePlayground } from './code-playground-acceptance.js';
 const bundleInput = process.env.A10_FROZEN_BUNDLE;
 const ip = '127.0.0.2';
 const hash = (value: string | Buffer) => createHash('sha256').update(value).digest('hex');
@@ -49,7 +50,11 @@ function forward(request: IncomingMessage, response: ServerResponse, port: numbe
   request.pipe(upstream);
 }
 
-it.skipIf(!bundleInput)('serves 14 unchanged frozen previews over IP ports with disjoint and revocable sessions', async () => {
+it.skipIf(!bundleInput)('serves 14 unchanged frozen previews over IP ports with disjoint and revocable sessions', () => verifyFrozen(bundleInput!,false),180_000);
+const playgroundBundle = process.env.P1_FROZEN_BUNDLE;
+it.skipIf(!playgroundBundle)('runs both frozen code examples and applies an explicit edit in an opaque HTTPS sandbox', () => verifyFrozen(playgroundBundle!,true),180_000);
+
+async function verifyFrozen(bundleInput: string, playground: boolean) {
   const bundle = await loadReleaseBundle(resolve(bundleInput!));
   const validated = await validateReleaseBundle(bundle.manifest, bundle.filesMap);
   expect(validated.ok, validated.ok ? undefined : JSON.stringify(validated.issues)).toBe(true);
@@ -107,13 +112,13 @@ it.skipIf(!bundleInput)('serves 14 unchanged frozen previews over IP ports with 
     }
     const auth = await h.token('alice', ['publisher', 'maintainer'], 'cli');
     const submitted = await release(h, await upload(h, { manifest: bundle.manifest, files: bundle.filesMap }, auth), auth);
-    expect(submitted.status).toBe(202);
+    expect(submitted.status, submitted.ok ? undefined : await submitted.clone().text()).toBe(202);
     const { jobId } = await submitted.json();
     const worker = new ReleaseWorker(h.db, h.store, await realRegistry());
     await worker.runOnce(jobId);
     expect((await h.db.query('SELECT state FROM release_jobs WHERE id=$1', [jobId])).rows[0]?.state).toBe('READY');
     const releases = (await h.db.query<{ id: string; variant_id: string }>('SELECT id,variant_id FROM variant_releases')).rows;
-    expect(releases).toHaveLength(14);
+    expect(releases).toHaveLength(components.length * 2);
     const ids = new Map(releases.map(row => [row.variant_id, row.id]));
     gateway = await buildGateway({ databaseUrl: h.options.databaseUrl, storage: h.options.storage, preview });
     await gateway.listen(0, '127.0.0.1');
@@ -122,6 +127,28 @@ it.skipIf(!bundleInput)('serves 14 unchanged frozen previews over IP ports with 
     browser = await chromium.launch({ headless: true });
     context = await browser.newContext({ ignoreHTTPSErrors: true });
     const ctx = context;
+    if (playground) {
+      for (const variant of bundle.manifest.variants.filter(v => v.componentId === 'line')) {
+        await checkCodePlayground(ctx,platformOrigin,previewOrigin,frames,ids.get(variant.variantId)!,variant,auth);
+      }
+      const id = ids.get('line-vue')!;
+      const publicDetail = platformOrigin + '/v1/variant-releases/' + id;
+      const publicGrant = () => ctx.request.post(platformOrigin + '/v1/preview-grants',{data:{variantReleaseId:id,entry:'playground'}});
+      expect((await publicGrant()).status()).toBe(401);
+      await h.db.query("UPDATE components SET public=true WHERE id='line'");
+      expect((await (await ctx.request.get(publicDetail)).json()).variant.codePlayground).toBeDefined();
+      const grant = await publicGrant(); expect(grant.status()).toBe(201);
+      const bootstrap = (await grant.json()).bootstrapUrl;
+      const redirect = await ctx.request.get(bootstrap,{maxRedirects:0}); expect(redirect.status()).toBe(303);
+      const runnerUrl = new URL(redirect.headers().location!,previewOrigin).href;
+      expect((await ctx.request.get(runnerUrl)).status()).toBe(200);
+      await h.db.query("UPDATE variant_releases SET availability='DEPRECATED' WHERE id=$1",[id]);
+      expect((await (await ctx.request.get(publicDetail)).json()).variant.codePlayground).toBeUndefined();
+      expect((await ctx.request.get(runnerUrl)).status()).toBe(404);
+      await h.db.query("UPDATE variant_releases SET availability='Ready' WHERE id=$1",[id]);
+      await h.db.query("UPDATE components SET public=false WHERE id='line'");
+      expect((await ctx.request.get(runnerUrl)).status()).toBe(404);
+    }
     const requestGrant = (variantReleaseId: string, token?: string) => ctx.request.post(platformOrigin + '/v1/preview-grants', {
       data: { variantReleaseId }, ...(token ? { headers: { authorization: 'Bearer ' + token } } : {}),
     });
@@ -191,6 +218,7 @@ it.skipIf(!bundleInput)('serves 14 unchanged frozen previews over IP ports with 
       const csp = headers['content-security-policy'] ?? '';
       expect(csp.includes('sandbox allow-scripts')).toBe(true);
       expect(csp.includes('allow-same-origin')).toBe(false);
+      expect(csp.includes('blob:')).toBe(false);
       expect(csp.includes('frame-ancestors ' + platformOrigin)).toBe(true);
       expect(csp.includes(previewOrigin + entry.prefix)).toBe(true);
     }
@@ -246,4 +274,4 @@ it.skipIf(!bundleInput)('serves 14 unchanged frozen previews over IP ports with 
       }
     }
   }
-}, 180_000);
+}

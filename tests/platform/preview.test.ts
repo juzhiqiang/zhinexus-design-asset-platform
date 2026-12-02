@@ -19,6 +19,9 @@ describe('T07 durable preview grants and static gateway', () => {
   });
   afterAll(async () => { await gateway?.close(); await h?.close(); });
   const host = () => `r-${id}.preview.assets.test`;
+  it('declines a playground grant for an ordinary release', async () => {
+    expect((await h.request('/v1/preview-grants', { variantReleaseId: id, entry: 'playground' }, h.auth)).status).toBe(404);
+  });
   const mint = async () => {
     const response = await h.request('/v1/preview-grants', { variantReleaseId: id }, h.auth);
     expect(response.status).toBe(201);

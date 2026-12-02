@@ -19,6 +19,18 @@ export async function validateReleaseBundle(input: unknown, files: ReadonlyMap<s
     else if (ref.bytes !== bytes.byteLength || await sha256(bytes) !== ref.sha256) issues.push({ code: 'DIGEST_MISMATCH', path: `/files/${i}`, message: 'Actual file bytes or SHA-256 differ from the frozen inventory' });
   }
   if (issues.length) return { ok: false, issues: issues.slice(0, 100) };
+  for (const [i, variant] of manifest.variants.entries()) {
+    const descriptor = variant.codePlayground;
+    if (!descriptor) continue;
+    const path = descriptor.runnerEntry.replace(/index\.html$/, 'closure.json');
+    try {
+      const inventory = JSON.parse(new TextDecoder('utf-8', {fatal:true}).decode(files.get(path)));
+      if (inventory.packageSha256 !== descriptor.packageSha256 || JSON.stringify(inventory.allowedImports) !== JSON.stringify(descriptor.allowedImports) ||
+        !Array.isArray(inventory.inputs) || !inventory.inputs.length || !inventory.inputs.every((pair: unknown) => Array.isArray(pair) && pair.length === 2 && typeof pair[0] === 'string' && typeof pair[1] === 'string' && /^[a-f0-9]{64}$/.test(pair[1]))) throw Error();
+    } catch {
+      return {ok:false, issues:[{code:'ARTIFACT_MISMATCH', path:'/variants/'+i+'/codePlayground/dependencyClosureDigest', message:'Frozen module inventory does not match the release'}]};
+    }
+  }
   const reports: Record<string, unknown> = Object.create(null) as Record<string, unknown>;
   for (const [i, ref] of manifest.reports.entries()) {
     const bytes = files.get(ref.path);

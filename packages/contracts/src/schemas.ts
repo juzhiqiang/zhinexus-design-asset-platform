@@ -11,6 +11,7 @@ import { componentMatchQuerySchema, componentMatchResponseSchema } from './compo
 import { managedAccountSchemas } from './managed-accounts.js';
 import { categoryIdSchema, categorySchemas } from './categories.js';
 import { candidateSchema, searchCandidatesResponseSchema, searchCandidatesRequestSchema } from './search.js';
+import { codePlaygroundSchema } from './code-playground.js';
 import { array, artifactPath, choice, exactVersion, hash, integer, object, text, timestamp } from './schema.js';
 import type { Schema } from './schema.js';
 
@@ -43,13 +44,13 @@ export const packageSchema = object({
 export const variantSchema = object({
   componentId: id, variantId: id, framework, category: categoryIdSchema, packageName: packageSchema.properties!.name!, packageVersion: exactVersion,
   exportPath: { ...text, pattern: '^\\.(?:/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*)?$' }, exportName: { ...text, pattern: '^[A-Za-z_$][A-Za-z0-9_$]*$' },
-  api: artifactSchema, docs: artifactSchema, examples: array(exampleSchema, 1), screenshots: array(screenshotSchema), compatibility: array(compatibilitySchema),
-}, ['category']);
+  api: artifactSchema, docs: artifactSchema, examples: array(exampleSchema, 1), screenshots: array(screenshotSchema), compatibility: array(compatibilitySchema), codePlayground: codePlaygroundSchema,
+}, ['category', 'codePlayground']);
 export const manifestSchema = object({ schemaVersion: { type: 'integer', const: 1 }, channel: choice('cli', 'web'), packages: array(packageSchema, 1), variants: array(variantSchema), files: array(artifactSchema, 1), reports: array(artifactSchema) });
 
 /** Cross-reference and evidence rules are enforced by validateManifest, not JSON Schema alone. */
 export const CONTRACT_SCHEMAS: Record<string, Schema> = Object.fromEntries(Object.entries({
-  'playground-v1': playgroundSchema, 'release-manifest-v1': manifestSchema, 'example-ref-v1': exampleSchema, 'screenshot-ref-v1': screenshotSchema,
+  'playground-v1': playgroundSchema, 'code-playground-v1': codePlaygroundSchema, 'release-manifest-v1': manifestSchema, 'example-ref-v1': exampleSchema, 'screenshot-ref-v1': screenshotSchema,
   'environment-v1': environmentSchema, 'check-report-v1': reportSchema,
   'project-context-v1': projectContextSchema,
   'local-project-inspection-v1': localProjectInspectionSchema, 'integration-plan-v1': integrationPlanSchema,

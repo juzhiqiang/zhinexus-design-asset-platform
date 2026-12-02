@@ -4,13 +4,13 @@ export const CONTRACT_ERROR_CODES = [
   'REFERENCE_NOT_FOUND', 'ARTIFACT_MISMATCH', 'DIGEST_MISMATCH',
   'SCREENSHOT_REQUIRED', 'SCREENSHOT_VARIANT_MISMATCH', 'SOURCE_FORBIDDEN',
   'REPORT_REQUIRED', 'REPORT_MISMATCH', 'COMPATIBILITY_EVIDENCE_REQUIRED',
-  'FILE_REQUIRED', 'UNEXPECTED_FILE',
+  'FILE_REQUIRED', 'UNEXPECTED_FILE', 'LIMIT_EXCEEDED',
 ] as const;
 export type ContractErrorCode = typeof CONTRACT_ERROR_CODES[number];
 export type ValidationIssue = { code: ContractErrorCode; path: string; message: string };
 export const API_ERROR_CODES = [
   ...CONTRACT_ERROR_CODES, 'UNAUTHENTICATED', 'FORBIDDEN', 'NOT_FOUND',
-  'UPLOAD_INCOMPLETE', 'LIMIT_EXCEEDED', 'LEASE_LOST', 'INFRA_UNAVAILABLE', 'INTERNAL_ERROR',
+  'UPLOAD_INCOMPLETE', 'LEASE_LOST', 'INFRA_UNAVAILABLE', 'INTERNAL_ERROR',
 ] as const;
 export type ApiErrorCode = typeof API_ERROR_CODES[number];
 export type ApiError = { code: ApiErrorCode; message: string; details: ValidationIssue[]; requestId: string };

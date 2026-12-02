@@ -19,10 +19,12 @@ export class PreviewService {
       const config=preview?.config ? validatePreviewConfig({...this.config,...preview.config}) : this.config!;
       const origin = previewOriginFor(id, config);
       if (!(await sql.query('SELECT preview_can_read($1, NULL) AS allowed', [id])).rows[0]?.allowed) throw new PlatformError('UNAUTHENTICATED');
+      const entry = parsed.value.entry ?? 'preview';
+      if (entry === 'playground' && !(await sql.query('SELECT playground_materials_registered($1) AS allowed', [id])).rows[0]?.allowed) throw new PlatformError('NOT_FOUND');
       const token = randomBytes(32).toString('base64url');
       const hash = createHash('sha256').update(token).digest('hex');
-      const result = await sql.query<{ expires_at: Date }>(`INSERT INTO preview_grants(token_hash,subject,variant_release_id,origin,expires_at,preview_generation,oidc_generation,read_roles,account_version)
-        VALUES ($1,$2,$3,$4,clock_timestamp()+interval '5 minutes',$5,$6,$7,$8) RETURNING expires_at`, [hash, null, id, origin, preview?.generation, oidc?.generation, [], null]);
+      const result = await sql.query<{ expires_at: Date }>(`INSERT INTO preview_grants(token_hash,subject,variant_release_id,origin,expires_at,preview_generation,oidc_generation,read_roles,account_version,entry)
+        VALUES ($1,$2,$3,$4,clock_timestamp()+interval '5 minutes',$5,$6,$7,$8,$9) RETURNING expires_at`, [hash, null, id, origin, preview?.generation, oidc?.generation, [], null, entry]);
       await audit(sql, undefined, 'PREVIEW_GRANTED', id, { public: true }, requestId);
       return { bootstrapUrl: `${origin}/bootstrap?grant=${token}`, expiresAt: result.rows[0]!.expires_at.toISOString(), mode: config.mode ?? 'domain' };
     });
@@ -42,10 +44,12 @@ export class PreviewService {
       if (!(await sql.query('SELECT preview_can_read($1,$2) AS allowed', [id, context.principal.subject])).rows[0]?.allowed) throw new PlatformError('NOT_FOUND', [], true);
       // The grant remembers the account version it was issued for, so a later revocation retires it.
       const account = this.accounts ? await this.accounts.accountFor(context.principal.subject) : undefined;
+      const entry = parsed.value.entry ?? 'preview';
+      if (entry === 'playground' && !(await sql.query('SELECT playground_materials_registered($1) AS allowed', [id])).rows[0]?.allowed) throw new PlatformError('NOT_FOUND');
       const token = randomBytes(32).toString('base64url');
       const hash = createHash('sha256').update(token).digest('hex');
-      const result = await sql.query<{ expires_at: Date }>(`INSERT INTO preview_grants(token_hash,subject,variant_release_id,origin,expires_at,preview_generation,oidc_generation,read_roles,account_version)
-        VALUES ($1,$2,$3,$4,clock_timestamp()+interval '5 minutes',$5,$6,$7,$8) RETURNING expires_at`, [hash, context.principal.subject, id, origin,preview?.generation,oidc?.generation,[...new Set(context.principal.roles)],account ? Number(account.version) : null]);
+      const result = await sql.query<{ expires_at: Date }>(`INSERT INTO preview_grants(token_hash,subject,variant_release_id,origin,expires_at,preview_generation,oidc_generation,read_roles,account_version,entry)
+        VALUES ($1,$2,$3,$4,clock_timestamp()+interval '5 minutes',$5,$6,$7,$8,$9) RETURNING expires_at`, [hash, context.principal.subject, id, origin,preview?.generation,oidc?.generation,[...new Set(context.principal.roles)],account ? Number(account.version) : null, entry]);
       await audit(sql, context.principal.subject, 'PREVIEW_GRANTED', id, {}, context.requestId);
       return { bootstrapUrl: `${origin}/bootstrap?grant=${token}`, expiresAt: result.rows[0]!.expires_at.toISOString(),mode:config.mode ?? 'domain' };
     });

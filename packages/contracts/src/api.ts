@@ -31,7 +31,7 @@ export type ApiMessages = {
   retryReleaseResponse: { jobId: string; state: ReleaseState };
   componentsQuery: { framework?: Framework; category?: string; query?: string; page?: number; pageSize?: number };
   componentsResponse: { items: { componentId: string; variants: PublicVariantSummary[] }[]; page: number; pageSize: number; total: number };
-  variantReleaseResponse: { variantReleaseId: string; variant: VariantRef; package: PackageRef; availability: 'Ready' | 'DEPRECATED'; reportSource: 'local-automatic' | 'manual-upload' | 'none'; baselineStatus: 'unconfirmed' | 'accepted' | 'incompatible'; indexStatus: 'pending' | 'indexed' | 'failed'; isPublic?: boolean; deprecatedReason?: string; baselineHeads?: { exampleId: string; environmentKey: string; revisionId: string; screenshotId: string }[] };
+  variantReleaseResponse: { channel?: 'cli' | 'web'; variantReleaseId: string; variant: VariantRef; package: PackageRef; availability: 'Ready' | 'DEPRECATED'; reportSource: 'local-automatic' | 'manual-upload' | 'none'; baselineStatus: 'unconfirmed' | 'accepted' | 'incompatible'; indexStatus: 'pending' | 'indexed' | 'failed'; isPublic?: boolean; deprecatedReason?: string; baselineHeads?: { exampleId: string; environmentKey: string; revisionId: string; screenshotId: string }[] };
   variantReportsResponse: { variantReleaseId: string; reports: CheckReportV1[] };
   createBaselineRequest: { variantId: string; exampleId: string; environmentKey: string; screenshotId: string; reason: string; expectedRevision?: string };
   createBaselineResponse: { revisionId: string };
@@ -42,7 +42,7 @@ export type ApiMessages = {
   myVariantCompatibilityResponse: { variantReleaseId: string; items: (AcceptedCompatibilityRecord & { reason?: string; subject?: string })[] };
   deprecateRequest: { reason: string };
   deprecateResponse: { variantReleaseId: string; status: 'DEPRECATED' };
-  previewGrantRequest: { variantReleaseId: string };
+  previewGrantRequest: { variantReleaseId: string; entry?: 'preview' | 'playground' };
   previewGrantResponse: { bootstrapUrl: string; expiresAt: string; mode?: 'domain' | 'ip-port' };
   error: ApiError;
 };
@@ -70,7 +70,7 @@ const schemas: Record<keyof ApiMessages, Schema> = {
   retryReleaseResponse: release,
   componentsQuery: object({ framework: choice('vue', 'react'), category: text, query: text, page: integer(1), pageSize: integer(1, 100) }, ['framework', 'category', 'query', 'page', 'pageSize']),
   componentsResponse: object({ items: array(object({ componentId: identifier, variants: array(object({ variantReleaseId: identifier, variantId: identifier, framework: choice('vue', 'react'), packageName: packageSchema.properties!.name!, packageVersion: packageSchema.properties!.version! }), 1) })), page: integer(1), pageSize: integer(1, 100), total: integer() }),
-  variantReleaseResponse: object({ variantReleaseId: identifier, variant: variantSchema, package: packageSchema, availability: choice('Ready', 'DEPRECATED'), reportSource: choice('local-automatic', 'manual-upload', 'none'), baselineStatus: choice('unconfirmed', 'accepted', 'incompatible'), indexStatus: choice('pending', 'indexed', 'failed'), isPublic: { type: 'boolean' }, deprecatedReason: text, baselineHeads: array(object({ exampleId: identifier, environmentKey: hash, revisionId: identifier, screenshotId: identifier })) }, ['isPublic', 'deprecatedReason', 'baselineHeads']),
+  variantReleaseResponse: object({ channel: choice('cli','web'), variantReleaseId: identifier, variant: variantSchema, package: packageSchema, availability: choice('Ready', 'DEPRECATED'), reportSource: choice('local-automatic', 'manual-upload', 'none'), baselineStatus: choice('unconfirmed', 'accepted', 'incompatible'), indexStatus: choice('pending', 'indexed', 'failed'), isPublic: { type: 'boolean' }, deprecatedReason: text, baselineHeads: array(object({ exampleId: identifier, environmentKey: hash, revisionId: identifier, screenshotId: identifier })) }, ['channel', 'isPublic', 'deprecatedReason', 'baselineHeads']),
   variantReportsResponse: object({ variantReleaseId: identifier, reports: array(reportSchema) }),
   createBaselineRequest: object({ variantId: identifier, exampleId: identifier, environmentKey: hash, screenshotId: identifier, reason: text, expectedRevision: identifier }, ['expectedRevision']),
   createBaselineResponse: object({ revisionId: identifier }),
@@ -80,7 +80,7 @@ const schemas: Record<keyof ApiMessages, Schema> = {
   myVariantCompatibilityResponse: object({ variantReleaseId: identifier, items: array(object({ ...compatibilityFields, reason: text, subject: text }, ['reason', 'subject'])) }),
   deprecateRequest: object({ reason: text }),
   deprecateResponse: object({ variantReleaseId: identifier, status: { type: 'string', const: 'DEPRECATED' } }),
-  previewGrantRequest: object({ variantReleaseId: identifier }),
+  previewGrantRequest: object({ variantReleaseId: identifier, entry: choice('preview', 'playground') }, ['entry']),
   previewGrantResponse: object({ bootstrapUrl: url, expiresAt: timestamp, mode: choice('domain', 'ip-port') }, ['mode']),
   error,
 };
