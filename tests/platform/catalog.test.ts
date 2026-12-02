@@ -46,6 +46,7 @@ describe('T07 catalog real HTTP/storage boundaries', () => {
     const body = await response.json();
     expect(validateApiMessage('variantReleaseResponse', body).ok).toBe(true);
     expect(body).toMatchObject({ availability: 'Ready', reportSource: 'manual-upload', baselineStatus: 'unconfirmed', indexStatus: 'pending' });
+    expect(body.channel).toBe('web');
     expect(body.variant).toEqual(h.fixture.manifest.variants[0]);
     expect(body.package).toEqual(h.fixture.manifest.packages[0]);
     expect(JSON.stringify(body)).not.toMatch(/alice|object_key|upload_session|idempotency/);

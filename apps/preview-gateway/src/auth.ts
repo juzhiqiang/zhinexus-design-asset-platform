@@ -9,6 +9,7 @@ import { PreviewDenied, resourcePath, resourceMime } from './path-policy.js';
 const hash = (token: string) => createHash('sha256').update(token).digest('hex');
 type Access = {
   variant_release_id: string;
+  entry: 'preview' | 'playground';
   subject: string | null;
   origin: string;
   expires_at: Date;
@@ -92,7 +93,7 @@ export class PreviewRuntime {
     return origin;
   }
 
-  async redeem(token: string, host: string | undefined): Promise<{ token: string; expires: Date; entry: string; config: PreviewConfig }> {
+  async redeem(token: string, host: string | undefined): Promise<{ token: string; expires: Date; entry: string; purpose: Access['entry']; config: PreviewConfig }> {
     if (!this.pool || !/^[A-Za-z0-9_-]{43}$/.test(token)) throw new PreviewDenied();
     const sql = await this.pool.connect();
     try {
@@ -101,20 +102,20 @@ export class PreviewRuntime {
       const current = await this.currentConfig(sql);
       const grant = (await sql.query<Access>(`SELECT g.*,vr.metadata FROM preview_grants g JOIN variant_releases vr ON vr.id=g.variant_release_id
         WHERE token_hash=$1 AND redeemed_at IS NULL AND revoked_at IS NULL AND expires_at>clock_timestamp()
-          AND preview_can_read(g.variant_release_id,g.subject)
+          AND preview_can_read(g.variant_release_id,g.subject) AND (g.entry='preview' OR playground_materials_registered(g.variant_release_id))
           AND (
             (g.subject IS NULL AND cardinality(g.read_roles)=0)
             OR (g.subject IS NOT NULL AND EXISTS(SELECT 1 FROM unnest(g.read_roles) AS granted(read_role) WHERE NOT EXISTS(SELECT 1 FROM subject_role_restrictions r WHERE r.subject=g.subject AND r.role=granted.read_role)))
           ) FOR UPDATE OF g`, [hash(token)])).rows[0];
       if (!grant || grant.origin !== this.origin(grant.variant_release_id, host, current.config) || grant.preview_generation !== current.previewGeneration || (grant.subject !== null && grant.oidc_generation !== current.oidcGeneration)) throw new PreviewDenied();
       if (!await accountCurrent(sql, grant.subject, grant.account_version)) throw new PreviewDenied();
-      const entry = grant.metadata.examples[0]?.previewEntry;
+      const entry = grant.entry === 'playground' ? grant.metadata.codePlayground?.runnerEntry : grant.metadata.examples[0]?.previewEntry;
       if (!entry || resourcePath(`/${entry}`) !== entry) throw new PreviewDenied();
       const session = randomBytes(32).toString('base64url');
       await sql.query('UPDATE preview_grants SET redeemed_at=clock_timestamp() WHERE token_hash=$1', [hash(token)]);
       await sql.query('INSERT INTO preview_sessions(token_hash,grant_hash) VALUES ($1,$2)', [hash(session), hash(token)]);
       await sql.query('COMMIT');
-      return { token: session, expires: grant.expires_at, entry, config: current.config };
+      return { token: session, expires: grant.expires_at, entry, purpose: grant.entry, config: current.config };
     } catch (error) { await sql.query('ROLLBACK').catch(() => {}); throw error; }
     finally { sql.release(); }
   }
@@ -140,7 +141,7 @@ export class PreviewRuntime {
       LEFT JOIN managed_accounts ma ON g.account_version IS NOT NULL AND ma.platform_subject=g.subject
       CROSS JOIN active
       WHERE s.token_hash=$1 AND g.redeemed_at IS NOT NULL AND g.revoked_at IS NULL AND g.expires_at>clock_timestamp()
-        AND preview_can_read(g.variant_release_id,g.subject)
+        AND preview_can_read(g.variant_release_id,g.subject) AND (g.entry='preview' OR playground_materials_registered(g.variant_release_id))
         AND (
           (g.subject IS NULL AND cardinality(g.read_roles)=0)
           OR (g.subject IS NOT NULL AND EXISTS(SELECT 1 FROM unnest(g.read_roles) AS granted(read_role) WHERE NOT EXISTS(SELECT 1 FROM subject_role_restrictions r WHERE r.subject=g.subject AND r.role=granted.read_role)))
@@ -160,9 +161,10 @@ export class PreviewRuntime {
     };
   }
 
-  async resource(path: string, token: string, host: string | undefined, signal?: AbortSignal): Promise<{ bytes: Buffer; mime: string; config: PreviewConfig }> {
+  async resource(path: string, token: string, host: string | undefined, signal?: AbortSignal): Promise<{ bytes: Buffer; mime: string; entry: Access['entry']; config: PreviewConfig }> {
     const before = await this.verifySession(token, host);
-    const ref = before.access.metadata.examples.flatMap(example => example.previewFiles).find(file => file.path === path);
+    const files = before.access.entry === 'playground' ? before.access.metadata.codePlayground?.runnerFiles : before.access.metadata.examples.flatMap(example => example.previewFiles);
+    const ref = files?.find(file => file.path === path);
     if (!ref || !this.pool || !this.storage) throw new PreviewDenied();
     const mime = resourceMime(path);
     const stored = (await this.pool.query('SELECT object_key,bytes,sha256 FROM release_artifacts WHERE job_id=$1 AND path=$2', [before.access.job_id, path])).rows[0];
@@ -172,7 +174,7 @@ export class PreviewRuntime {
     if (after.current.previewGeneration !== before.access.preview_generation || (before.access.subject !== null && after.current.oidcGeneration !== before.access.oidc_generation)) {
       throw new PreviewDenied();
     }
-    return { bytes, mime, config: after.current.config };
+    return { bytes, mime, entry: after.access.entry, config: after.current.config };
   }
 
   async onApplicationShutdown(): Promise<void> { this.storage?.close(); await this.pool?.end(); }

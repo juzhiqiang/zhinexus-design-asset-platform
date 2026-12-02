@@ -5,8 +5,8 @@ import { PreviewRuntime } from './auth.js';
 import { isLoopbackDevPreview } from './config.js';
 import { PreviewDenied, previewSessionPrefix, resourcePath, sessionResource, sessionToken } from './path-policy.js';
 
-function previewCsp(platform: string, source: string, sandbox: string): string {
-  return `default-src 'none'; script-src ${source} 'unsafe-inline'; style-src ${source} 'unsafe-inline'; img-src ${source} data:; font-src ${source}; connect-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors ${platform}; sandbox ${sandbox}`;
+function previewCsp(platform: string, source: string, sandbox: string, playground = false): string {
+  return `default-src 'none'; script-src ${source} 'unsafe-inline'${playground ? ' blob:' : ''}; style-src ${source} 'unsafe-inline'; img-src ${source} data:; font-src ${source}; connect-src 'none'; frame-src 'none'; worker-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors ${platform}; sandbox ${sandbox}`;
 }
 function frameAncestorsFor(config?: PreviewConfig): string {
   if (!config) return "'none'";
@@ -64,15 +64,16 @@ export function previewHandler(runtime: PreviewRuntime) {
           const maxAge = Math.max(0, Math.floor((redeemed.expires.getTime() - Date.now()) / 1000));
           response.setHeader('Set-Cookie', `__Host-preview=${redeemed.token}; Path=/; Max-Age=${maxAge}; Secure; HttpOnly; SameSite=None`);
         }
+        if (redeemed.purpose === 'playground') location += '#parent=' + encodeURIComponent(redeemed.config.platformOrigin);
         response.statusCode = 303; response.setHeader('Location', location); response.end(); return;
       }
       if (ipPort && !session) throw new PreviewDenied();
       const result = await runtime.resource(path, session?.token ?? sessionToken(request.headers.cookie), request.headers.host, abort.signal);
       if (response.destroyed || response.writableEnded) return;
       config=result.config;platform=frameAncestorsFor(config);
-      response.setHeader('Content-Security-Policy',previewCsp(platform,"'self'",config.mode==='ip-port' ? 'allow-scripts' : 'allow-scripts allow-same-origin'));
+      response.setHeader('Content-Security-Policy',previewCsp(platform,"'self'",config.mode==='ip-port' ? 'allow-scripts' : 'allow-scripts allow-same-origin', result.entry === 'playground'));
       if (session) {
-        response.setHeader('Content-Security-Policy', previewCsp(platform, config.previewOrigin + session.prefix, 'allow-scripts'));
+        response.setHeader('Content-Security-Policy', previewCsp(platform, config.previewOrigin + session.prefix, 'allow-scripts', result.entry === 'playground'));
         // Sandboxed ES modules fetch with an opaque origin. The path authorizes each response.
         response.setHeader('Access-Control-Allow-Origin', '*');
       }

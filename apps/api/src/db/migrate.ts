@@ -39,7 +39,7 @@ export async function rollbackEmptyRegistry(db: Database): Promise<void> {
     for (const table of tables) {
       if ((await client.query(`SELECT 1 FROM ${table} LIMIT 1`)).rowCount) throw new Error('Refusing rollback of non-empty registry');
     }
-    await client.query('DROP FUNCTION preview_can_read(uuid,text),catalog_can_read(text,text)');
+    await client.query('DROP FUNCTION playground_materials_registered(uuid),preview_can_read(uuid,text),catalog_can_read(text,text)');
     await client.query('DROP TABLE preview_sessions,preview_grants');
     await client.query('DROP TABLE access_active,access_audit,access_activations,oidc_attempts,oidc_start_tickets,oidc_sessions,identity_bindings,subject_role_restrictions,access_revisions,identity_operations,local_authorization_codes,local_credentials,local_signing_keys,managed_account_component_grants,managed_account_package_grants,managed_accounts');
     await client.query(`DROP TABLE ${tables.join(',')},disabled_subjects,registry_migrations`);
