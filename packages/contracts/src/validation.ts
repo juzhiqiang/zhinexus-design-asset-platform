@@ -5,6 +5,7 @@ import type { ValidationIssue } from './errors.js';
 import { validateSchema } from './schema.js';
 import { environmentSchema, exampleSchema, manifestSchema, reportSchema, screenshotSchema } from './schemas.js';
 import { canonicalJson } from './digests.js';
+import { validateCodePlayground, type CodePlaygroundV1 } from './code-playground.js';
 
 export const validateEnvironment = (input: unknown) => validateSchema<EnvironmentV1>(environmentSchema, input);
 export const validateExample = (input: unknown) => validateSchema<ExampleRef>(exampleSchema, input);
@@ -98,14 +99,31 @@ export function validateManifest(input: unknown, context: ManifestValidationCont
   });
   for (const path of Object.keys(context.reports ?? {})) if (!reportPaths.has(path)) add('UNEXPECTED_FILE', '/reports', 'Supplied report is not declared by the manifest');
 
+  const codePaths = new Set(manifest.variants.flatMap(v => v.codePlayground ? [v.codePlayground.source.path, ...v.codePlayground.runnerFiles.map(f => f.path)] : []));
   const screenshotIds = new Set<string>(); const exampleIds = new Set<string>();
   manifest.variants.forEach((variant, i) => {
     const base = `/variants/${i}`; const pkg = packages.get(`${variant.packageName}@${variant.packageVersion}`);
     if (!pkg) add('REFERENCE_NOT_FOUND', `${base}/packageName`, 'Variant package/version is not in packages');
     artifact(variant.api, `${base}/api`); artifact(variant.docs, `${base}/docs`);
+    if (variant.codePlayground) {
+      if (manifest.channel !== 'cli') add('SOURCE_FORBIDDEN', `${base}/codePlayground`, 'CLI release required');
+      const playground = validateCodePlayground(variant.codePlayground);
+      if (!playground.ok) {
+        for (const issue of playground.issues.slice(0, 100 - issues.length)) add(issue.code, `${base}/codePlayground${issue.path}`, issue.message);
+      } else {
+        const code: CodePlaygroundV1 = playground.value;
+        if (code.language !== (variant.framework === 'react' ? 'tsx' : 'vue')) add('CONFLICT', `${base}/codePlayground/language`, 'Code playground language must match the variant framework');
+        if (code.packageName !== variant.packageName || code.packageVersion !== variant.packageVersion || code.exportPath !== variant.exportPath || code.exportName !== variant.exportName) add('CONFLICT', `${base}/codePlayground`, 'Code playground package and export binding must match the variant');
+        if (pkg && code.packageSha256 !== pkg.tarball.sha256) add('DIGEST_MISMATCH', `${base}/codePlayground/packageSha256`, 'Code playground package digest differs from frozen tarball');
+        artifact(code.source, `${base}/codePlayground/source`);
+        code.runnerFiles.forEach((ref, j) => artifact(ref, `${base}/codePlayground/runnerFiles/${j}`));
+        if (code.source.path !== `playground/${variant.variantId}/source.txt` || code.runnerEntry !== `runner/${variant.variantId}/index.html`) add('CONFLICT', base, 'Playground paths must belong to their variant');
+      }
+    }
     const examples = new Map<string, ExampleRef>();
     variant.examples.forEach((example, j) => {
       const path = `${base}/examples/${j}`;
+      if (example.previewFiles.some(ref => codePaths.has(ref.path))) add('SOURCE_FORBIDDEN', path, 'Playground assets are reserved for a different grant purpose');
       unique(exampleIds, example.id, `${path}/id`); examples.set(example.id, example);
       const previewPaths = new Set<string>(); const states = new Set<string>();
       example.previewFiles.forEach((ref, n) => { unique(previewPaths, ref.path, `${path}/previewFiles/${n}`); artifact(ref, `${path}/previewFiles/${n}`); });

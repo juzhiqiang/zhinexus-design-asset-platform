@@ -1,6 +1,7 @@
 import type { ExampleRef, ScreenshotRef } from './examples.js';
 import type { CompatibilityRecord } from './reports.js';
 import type { ValidationIssue } from './errors.js';
+import type { CodePlaygroundV1 } from './code-playground.js';
 
 export type Framework = 'vue' | 'react';
 export type ScreenshotSource = 'local-automatic' | 'manual-upload';
@@ -22,6 +23,7 @@ export type VariantRef = {
   exportPath: string; exportName: string;
   api: ArtifactRef; docs: ArtifactRef; examples: ExampleRef[];
   screenshots: ScreenshotRef[]; compatibility: CompatibilityRecord[];
+  codePlayground?: CodePlaygroundV1;
 };
 export type ReleaseManifestV1 = {
   schemaVersion: 1; channel: ReleaseChannel;
