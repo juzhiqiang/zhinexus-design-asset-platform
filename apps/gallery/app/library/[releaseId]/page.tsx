@@ -5,7 +5,7 @@ import Link from 'next/link';
 import type { ApiMessages, PublicVariantSummary } from '@company/contracts';
 import { CopyButton } from '../../_site/CopyButton';
 import { ComponentDetailSections } from '../../(public)/components/[slug]/ComponentDetailSections';
-import { clearSession, companyLoginUrl, loadCompanySession, type UserSession } from '../../lib/auth';
+import { clearSession, companyLoginUrl, getSessionSnapshot, loadCompanySession, subscribeToSession, type UserSession } from '../../lib/auth';
 import { releaseUsage } from '../../lib/release-usage';
 import { localReportEnvironments, getDisplayEnhancement } from '../../lib/catalog';
 import type { MeasuredCompatibility } from '../../lib/echarts-compatibility';
@@ -192,13 +192,19 @@ export default function LibraryReleaseDetailPage({
     };
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibility);
+    const unsubscribe = subscribeToSession(() => {
+      if (!getSessionSnapshot()) {
+        clearPrivateData({ kind: 'unauthenticated' }, true);
+      }
+    });
     return () => {
       generationRef.current += 1;
       abortRef.current?.abort();
+      unsubscribe();
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [activeReleaseId, loadRelease]);
+  }, [activeReleaseId, clearPrivateData, loadRelease]);
 
   const handleLogout = () => {
     clearSession();

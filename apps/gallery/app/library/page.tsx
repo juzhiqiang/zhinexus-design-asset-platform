@@ -4,7 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { ApiMessages } from '@company/contracts';
 import { ScopeTabs } from '../_site/ScopeTabs';
-import { clearSession, companyLoginUrl, loadCompanySession, type UserSession } from '../lib/auth';
+import { clearSession, companyLoginUrl, getSessionSnapshot, loadCompanySession, subscribeToSession, type UserSession } from '../lib/auth';
 import { getDisplayEnhancement } from '../lib/catalog';
 import { fetchMyComponents } from '../lib/library-client';
 
@@ -98,13 +98,19 @@ export default function CompanyLibraryPage() {
     };
     window.addEventListener('focus', onFocus);
     document.addEventListener('visibilitychange', onVisibility);
+    const unsubscribe = subscribeToSession(() => {
+      if (!getSessionSnapshot()) {
+        clearPrivateData({ kind: 'unauthenticated' }, true);
+      }
+    });
     return () => {
       generationRef.current += 1;
       abortRef.current?.abort();
+      unsubscribe();
       window.removeEventListener('focus', onFocus);
       document.removeEventListener('visibilitychange', onVisibility);
     };
-  }, [refreshLibrary]);
+  }, [clearPrivateData, refreshLibrary]);
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {

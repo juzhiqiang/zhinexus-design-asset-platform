@@ -3,7 +3,7 @@ import { expect, test } from '@playwright/test';
 const galleryOrigin = process.env.GALLERY_TEST_ORIGIN ?? 'http://127.0.0.1:5173';
 const adminOrigin = process.env.ADMIN_TEST_ORIGIN ?? 'http://127.0.0.1:5177';
 
-test('gallery navigation reflects a company session and clears it on logout', async ({ page }) => {
+test('gallery navigation reflects a company session with user info and clears it on logout', async ({ page }) => {
   let signedIn = true;
   await page.route('**/v1/auth/oidc/session', route => route.fulfill(signedIn
     ? { json: { authenticated: true, subject: 'gallery-reader', roles: ['reader'] } }
@@ -14,13 +14,24 @@ test('gallery navigation reflects a company session and clears it on logout', as
     return route.fulfill({ status: 204 });
   });
   await page.goto(`${galleryOrigin}/components`);
-  const account = page.locator('header a[href="/library"]').first();
-  await expect(account).toHaveText('公司组件');
-  await account.click();
-  await page.getByRole('button', { name: '退出登录' }).click();
-  await expect(account).toHaveText('登录');
+  const trigger = page.getByTestId('header-user-trigger');
+  await expect(trigger).toBeVisible();
+  await expect(page.getByTestId('header-user-name')).toHaveText('gallery-reader');
+
+  await trigger.click();
+  const panel = page.getByTestId('header-account-panel');
+  await expect(panel).toBeVisible();
+  await expect(page.getByTestId('header-account-subject')).toHaveText('gallery-reader');
+  await expect(page.getByTestId('header-account-role')).toHaveText('reader');
+  await panel.getByRole('link', { name: '公司组件' }).click();
+  await expect(page).toHaveURL(/\/library$/);
+
+  await page.locator('main').getByRole('button', { name: '退出登录' }).click();
+  const signin = page.locator('header a[href="/library"]').first();
+  await expect(signin).toHaveText('登录');
+  await expect(trigger).toHaveCount(0);
   await page.reload();
-  await expect(account).toHaveText('登录');
+  await expect(signin).toHaveText('登录');
 });
 
 test('public gallery content and metadata are present in the initial HTML without fake preset fallback or admin nav', async ({ page }) => {

@@ -364,7 +364,9 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
               <span className="zn-avatar" title={subject || '未登录'} aria-hidden="true">
                 {subject ? initialsOf(subject) : 'ZN'}
               </span>
-              <span className="zn-account-label">账户</span>
+              <span className="zn-account-label" title={subject || '账户'}>
+                {subject ? subject.replace(/^oidc:/i, '') : '账户'}
+              </span>
               </button>
               <div id="admin-account-options" className="zn-account-options" hidden={!accountOpen}>
               <p className="zn-account-subject">{subject}</p>
