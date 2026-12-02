@@ -105,7 +105,7 @@ describe('画廊子页面设计稿结构对齐', () => {
     expect(html).toContain('1 个组件');
   });
 
-  it('详情页按设计稿提供返回公开组件、双列预览与接入栏、章节锚点、复制反馈区及四项独立状态', () => {
+  it('详情页按设计稿提供返回公开组件、双列预览与接入栏、互斥章节标签、复制反馈区及四项独立状态', () => {
     const html = renderToStaticMarkup(
       createElement(ComponentDetailViewer, { component: sampleComponent }),
     );
@@ -114,7 +114,9 @@ describe('画廊子页面设计稿结构对齐', () => {
     expect(html).toContain('接入 Vue 项目');
     expect(html).toContain('复制安装命令');
     expect(html).toContain('项目依赖');
-    expect(html).toContain('aria-label="详情章节"');
+    expect(html).toContain('role="tablist" aria-label="详情章节"');
+    expect(html).toMatch(/<div[^>]*role="tabpanel"[^>]*aria-labelledby="usage"[^>]*>/);
+    expect(html).toMatch(/<div[^>]*role="tabpanel"[^>]*aria-labelledby="compatibility"[^>]*hidden/);
     expect(html).toContain('导入组件');
     expect(html).toContain('验证信息');
     expect(html).toContain('可用状态');
@@ -133,7 +135,7 @@ describe('画廊子页面设计稿结构对齐', () => {
     const html = renderToStaticMarkup(createElement(ComponentDetailViewer, {
       component: { ...sampleComponent, variants: [react], defaultVariant: react },
     }));
-    const panel = html.slice(html.indexOf('id="compatibility"'));
+    const panel = html.slice(html.indexOf('id="panel-compatibility"'));
     for (const text of ['clsx', '^2.1.0', 'react-dom', '&gt;=19 &lt;20', 'report-button', 'React 19.3.1']) expect(panel).toContain(text);
     expect(panel).not.toContain('官方 ECharts 发现');
   });

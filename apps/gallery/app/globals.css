@@ -1047,7 +1047,13 @@ a.tag:hover {
   display: none;
 }
 
-.detail-section-nav a {
+.detail-section-nav button {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  padding-inline: 0;
+  cursor: pointer;
+  scroll-margin-block-start: 90px;
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -1061,28 +1067,23 @@ a.tag:hover {
   scroll-snap-align: start;
 }
 
-.detail-section-nav a:hover {
+.detail-section-nav button:hover {
   color: var(--gallery-text-primary);
 }
 
-.detail-section-nav a.is-primary-anchor {
+.detail-section-nav button[aria-selected="true"] {
   color: var(--gallery-accent);
 }
 
-.detail-section-nav a.is-primary-anchor::after {
+.detail-section-nav button[aria-selected="true"]::after {
   content: "";
   position: absolute;
   inset: auto 0 0;
   border-block-end: 2px solid var(--gallery-accent);
 }
 
-/* 双列核心区：左导入组件，右验证信息 */
-.detail-usage-grid {
-  display: grid;
-  grid-template-columns: minmax(0, 1.75fr) minmax(0, 1fr);
-  gap: 32px;
-  align-items: start;
-  margin-block-end: 40px;
+.detail-section-nav button:focus-visible {
+  outline-offset: -3px;
 }
 
 .detail-import-panel {
@@ -1423,8 +1424,7 @@ a.tag:hover {
 }
 
 @media (max-width: 960px) {
-  .detail-hero-grid,
-  .detail-usage-grid {
+  .detail-hero-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 24px;
   }
@@ -1495,7 +1495,7 @@ a.tag:hover {
   }
 
   .scope-tabs a[aria-current="page"]::after,
-  .detail-section-nav a.is-primary-anchor::after,
+  .detail-section-nav button[aria-selected="true"]::after,
   .segmented-btn[aria-selected="true"]::after {
     border-block-end-color: Highlight;
   }

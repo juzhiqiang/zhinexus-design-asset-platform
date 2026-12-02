@@ -1110,3 +1110,9 @@ Windows，全局 pnpm 12.18.0；系统 Node v24.6.0 无法安装当前依赖，�
 - `pnpm exec turbo run build --cache=local:w --output-logs=errors-only` 实际构建 11 个包，0 个缓存命中。`pnpm typecheck` 通过。`pnpm exec playwright test --config <临时配置>` 用 5193 端口启动已构建画廊，运行 `tests/browser/gallery-echarts-compatibility.spec.ts` 的 6 个用例，全部通过。公司组件用例使用鉴权接口 fixtures。
 - 本机 Chromium 访问 `/components/juz-local-test#compatibility`，核实 `react 19.3.1`、`react-dom 19.3.1`、React 19.3.1 的原报告以及独立接收记录的空态均可见。构建期间本机 API 的开发监听进程一度中断，已恢复并从该接口复验页面。
 - 本次未运行全仓测试套件或真实新包发布。平台已发布资产没有被修改。
+
+## 2026-12-02 组件详情标签切换
+
+- 旧页面选中「用法」时仍并列显示验证状态，并在下方显示兼容信息。先运行 `pnpm exec vitest run tests/gallery/subpages-design.test.ts`，新增的标签语义与默认面板断言失败。修改后 `pnpm exec vitest run tests/gallery` 通过 63 项，`pnpm --filter @company/gallery typecheck` 和 `pnpm --filter @company/gallery build` 通过。
+- 使用生产构建在 5193 端口执行 `pnpm exec playwright test --config <临时配置>`。`gallery-subpages`、`gallery-library-auth`、`gallery-echarts-compatibility` 共 21 项通过，覆盖键盘焦点、地址片段、侧栏跳转、刷新、后退、窄屏以及登录后文档和报告访问。
+- Chromium 访问本机已有公开组件 `juz-local-test`，验证默认只显示用法、无空 API 标签、侧栏能打开实际依赖、刷新恢复当前标签，End 和浏览器后退均可切换到对应面板。本次验证限于画廊，未执行全仓测试套件。

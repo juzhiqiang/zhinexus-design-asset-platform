@@ -92,7 +92,7 @@ export function EchartsCompatibility({
 }) {
   const { framework, dependencies = {}, peerDependencies = {}, localReports } = variant;
   return (
-    <section id="compatibility" className="echarts-compatibility" aria-label="依赖与兼容">
+    <section className="echarts-compatibility" aria-label="依赖与兼容">
       <h3>依赖与兼容</h3>
       <div className="compatibility-grid">
         <section className="compatibility-source" aria-label="包声明的依赖">

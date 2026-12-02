@@ -84,7 +84,7 @@ test.describe('Gallery subpages graphite redesign', () => {
     }
   });
 
-  test('authenticated company detail renders two-column hero, install copy control, section anchors, and orthogonal statuses cleanly across viewports', async ({ page }) => {
+  test('authenticated company detail renders two-column hero, install copy control, section tabs, and orthogonal statuses cleanly across viewports', async ({ page }) => {
     await page.route('**/v1/auth/oidc/session', (route) =>
       route.fulfill({ json: { authenticated: true, administrator: false, subject: 'alice', roles: ['reader'] } }),
     );
@@ -117,9 +117,22 @@ test.describe('Gallery subpages graphite redesign', () => {
     await expect(page.getByRole('link', { name: /公司组件/ }).first()).toBeVisible();
     await expect(page.getByRole('heading', { name: '接入 Vue 项目' })).toBeVisible();
     await expect(page.getByRole('button', { name: '复制安装命令' })).toBeVisible();
-    await expect(page.getByRole('navigation', { name: '详情章节' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: '导入组件' })).toBeVisible();
-    await expect(page.getByRole('heading', { name: '验证信息' })).toBeVisible();
+    const tabs = page.getByRole('tablist', { name: '详情章节' });
+    const panel = page.getByRole('tabpanel');
+    await expect(tabs.getByRole('tab', { selected: true })).toHaveText('用法');
+    await expect(panel).toHaveCount(1);
+    await expect(panel.getByRole('heading', { name: '导入组件' })).toBeVisible();
+    await page.getByRole('link', { name: '查看依赖与兼容信息' }).click();
+    await expect(tabs.getByRole('tab', { selected: true })).toHaveText('依赖与兼容');
+    await expect(panel).toHaveAccessibleName('依赖与兼容');
+    await expect(page.getByRole('heading', { name: '导入组件' })).toBeHidden();
+    await tabs.getByRole('tab', { name: '依赖与兼容' }).press('ArrowRight');
+    await expect(tabs.getByRole('tab', { name: '验证信息' })).toBeFocused();
+    await expect(panel.getByRole('heading', { name: '验证信息' })).toBeVisible();
+    await page.goBack();
+    await expect(panel).toHaveAccessibleName('依赖与兼容');
+    await page.reload();
+    await expect(panel).toHaveAccessibleName('依赖与兼容');
 
     // Two-column hero on desktop: install sidebar is to the right of preview
     const previewBox = (await page.getByRole('region', { name: '组件沙箱隔离预览' }).boundingBox())!;

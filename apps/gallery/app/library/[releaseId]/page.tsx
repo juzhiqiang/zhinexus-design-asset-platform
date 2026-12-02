@@ -4,7 +4,7 @@ import { use, useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import type { ApiMessages, PublicVariantSummary } from '@company/contracts';
 import { CopyButton } from '../../_site/CopyButton';
-import { StatusList } from '../../_site/StatusList';
+import { ComponentDetailSections } from '../../(public)/components/[slug]/ComponentDetailSections';
 import { clearSession, companyLoginUrl, loadCompanySession, type UserSession } from '../../lib/auth';
 import { localReportEnvironments, getDisplayEnhancement } from '../../lib/catalog';
 import type { MeasuredCompatibility } from '../../lib/echarts-compatibility';
@@ -18,7 +18,7 @@ import {
 } from '../../lib/library-client';
 import type { ComponentVariantMeta } from '../../lib/types';
 import { ComponentPreview } from '../../(public)/components/[slug]/ComponentPreview';
-import { DependencySidebar, EchartsCompatibility, type CompatibilityLoadState } from '../../(public)/components/[slug]/EchartsCompatibility';
+import { DependencySidebar, type CompatibilityLoadState } from '../../(public)/components/[slug]/EchartsCompatibility';
 
 type DetailPayload = {
   release: ApiMessages['variantReleaseResponse'];
@@ -302,8 +302,6 @@ export default function LibraryReleaseDetailPage({
     events: display?.events[release.variant.framework] ?? [],
   };
 
-  const hasApi = variantMeta.props.length > 0 || variantMeta.events.length > 0;
-
   return (
     <main data-testid="library-detail">
       <div className="detail-topbar">
@@ -382,128 +380,30 @@ export default function LibraryReleaseDetailPage({
         </aside>
       </div>
 
-      <nav className="detail-section-nav" aria-label="详情章节">
-        <a href="#usage" className="is-primary-anchor">用法</a>
-        {hasApi && <a href="#api">API</a>}
-        <a href="#compatibility">依赖与兼容</a>
-        <a href="#verification">验证信息</a>
-        <a href="#reports">检查报告</a>
-        {docsText && <a href="#docs">组件文档</a>}
-      </nav>
-
-      <div className="detail-usage-grid">
-        <section id="usage" className="detail-import-panel" aria-label="快速引入代码">
-          <div className="detail-import-head">
-            <h2 className="detail-section-title">导入组件</h2>
-            <CopyButton text={variantMeta.importCode} label="复制导入代码" variant="subtle" />
-          </div>
-          <div className="command-box command-box--import">
-            <code>{variantMeta.importCode}</code>
-          </div>
-          <p className="detail-note">
-            {display?.description ?? `已授权组件实现 ${release.variant.variantId}`}
-          </p>
-        </section>
-
-        <StatusList
-          availability={release.availability}
-          reportSource={release.reportSource}
-          baselineStatus={release.baselineStatus}
-          indexStatus={release.indexStatus}
-          packageLabel={packageLabel}
-        />
-      </div>
-
-      <div className="detail-sections-stack">
-        {variantMeta.props.length > 0 && (
-          <section id="api" className="spec-table-container" aria-label="API 属性规范">
+      <ComponentDetailSections componentId={release.variant.componentId} variant={variantMeta}
+        description={display?.description ?? `已授权组件实现 ${release.variant.variantId}`} measured={compatibility}
+        reportsPanel={(
+          <section className="spec-table-container" aria-label="检查报告">
             <div className="spec-table-header">
-              <h2 id="library-props-spec-heading">Props 属性规范</h2>
+              <h2>检查报告{reports && ` (${reports.length})`}</h2>
             </div>
-
-            <div className="table-wrapper" tabIndex={0} role="region" aria-labelledby="library-props-spec-heading">
-              <table className="spec-table">
-                <thead>
-                  <tr>
-                    <th scope="col" style={{ width: '20%' }}>属性名</th>
-                    <th scope="col" style={{ width: '25%' }}>类型 (Type)</th>
-                    <th scope="col" style={{ width: '15%' }}>是否必填</th>
-                    <th scope="col" style={{ width: '40%' }}>说明</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {variantMeta.props.map((prop) => (
-                    <tr key={prop.name}>
-                      <td data-label="属性名"><span className="code-badge">{prop.name}</span></td>
-                      <td data-label="类型 (Type)"><span className="code-badge code-badge--type">{prop.type}</span></td>
-                      <td data-label="是否必填">
-                        {prop.required ? <span className="badge-required">必填</span> : <span className="badge-optional">可选</span>}
-                      </td>
-                      <td data-label="说明">{prop.description}</td>
-                    </tr>
+            <div className="reports-body">
+              {reports === null ? <p>检查报告暂不可用。</p> : reports.length === 0 ? (
+                <p>当前版本暂无关联检查报告。</p>
+              ) : (
+                <ul className="reports-list">
+                  {reports.map((report) => (
+                    <li key={report.id}>
+                      报告 {report.id} · 示例 {report.exampleId} · 基线结果 {report.baselineResult} · 生成时间：{report.createdAt}
+                    </li>
                   ))}
-                </tbody>
-              </table>
+                </ul>
+              )}
             </div>
           </section>
         )}
-
-        {variantMeta.events.length > 0 && (
-          <section id={variantMeta.props.length === 0 ? 'api' : undefined} className="spec-table-container" aria-label="事件规范">
-            <div className="spec-table-header">
-              <h2 id="library-events-spec-heading">Events 事件规范</h2>
-            </div>
-
-            <div className="table-wrapper" tabIndex={0} role="region" aria-labelledby="library-events-spec-heading">
-              <table className="spec-table">
-                <thead>
-                  <tr>
-                    <th scope="col" style={{ width: '25%' }}>事件名称</th>
-                    <th scope="col" style={{ width: '30%' }}>载荷类型 (Payload)</th>
-                    <th scope="col" style={{ width: '45%' }}>说明</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {variantMeta.events.map((evt) => (
-                    <tr key={evt.name}>
-                      <td data-label="事件名称"><span className="code-badge">{evt.name}</span></td>
-                      <td data-label="载荷类型 (Payload)"><span className="code-badge code-badge--payload">{evt.payload}</span></td>
-                      <td data-label="说明">{evt.description}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
-
-        <EchartsCompatibility
-          componentId={release.variant.componentId}
-          variant={variantMeta}
-          measured={compatibility}
-        />
-
-        <section id="reports" className="spec-table-container" aria-label="检查报告">
-          <div className="spec-table-header">
-            <h2>检查报告{reports && ` (${reports.length})`}</h2>
-          </div>
-          <div className="reports-body">
-            {reports === null ? <p>检查报告暂不可用。</p> : reports.length === 0 ? (
-              <p>当前版本暂无关联检查报告。</p>
-            ) : (
-              <ul className="reports-list">
-                {reports.map((report) => (
-                  <li key={report.id}>
-                    报告 {report.id} · 示例 {report.exampleId} · 基线结果 {report.baselineResult} · 生成时间：{report.createdAt}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </section>
-
-        {docsText && (
-          <section id="docs" className="spec-table-container" aria-label="组件文档产物">
+        docsPanel={docsText && (
+          <section className="spec-table-container" aria-label="组件文档产物">
             <div className="spec-table-header">
               <h2>组件文档 ({release.variant.docs.path})</h2>
             </div>
@@ -512,7 +412,7 @@ export default function LibraryReleaseDetailPage({
             </pre>
           </section>
         )}
-      </div>
+      />
     </main>
   );
 }

@@ -16,7 +16,7 @@ export function StatusList({
   packageLabel: string;
 }) {
   return (
-    <section id="verification" className="detail-status-panel" aria-label="资产就绪与合规状态">
+    <section className="detail-status-panel" aria-label="资产就绪与合规状态">
       <h2 className="detail-section-title">验证信息</h2>
       <dl className="status-grid">
         <div className="status-row">

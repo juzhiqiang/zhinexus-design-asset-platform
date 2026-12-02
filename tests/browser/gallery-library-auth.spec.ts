@@ -62,8 +62,11 @@ test.describe('Gallery /library authenticated catalog & detail isolation', () =>
     await expect(page).toHaveURL(`${origin}/library/release-vue`);
 
     await expect(page.getByTestId('library-detail')).toBeVisible();
+    await page.getByRole('tab', { name: '验证信息' }).click();
     await expect(page.locator('.status-grid')).toContainText('@company/charts-vue@0.0.12');
+    await page.getByRole('tab', { name: '组件文档' }).click();
     await expect(page.getByRole('region', { name: '组件文档产物' })).toContainText('# Internal LineChart Guide');
+    await page.getByRole('tab', { name: '依赖与兼容' }).click();
     await expect(page.getByRole('region', { name: '已接收实测支持', exact: true })).toContainText('accepted-vue');
     await expect(page.locator('iframe.preview-frame')).toHaveAttribute('src', ipBootstrap);
     // 内部详情使用 /v1/me/variant-releases/:id/compatibility，不得按公开目录 /v1/components 选版本

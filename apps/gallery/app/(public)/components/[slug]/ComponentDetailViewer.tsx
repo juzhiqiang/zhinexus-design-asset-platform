@@ -3,10 +3,10 @@
 import { useState } from 'react';
 import Link from 'next/link';
 import { CopyButton } from '../../../_site/CopyButton';
-import { StatusList } from '../../../_site/StatusList';
+import { ComponentDetailSections } from './ComponentDetailSections';
 import type { ComponentCatalogItem, ComponentVariantMeta } from '../../../lib/types';
 import { ComponentPreview } from './ComponentPreview';
-import { DependencySidebar, EchartsCompatibility } from './EchartsCompatibility';
+import { DependencySidebar } from './EchartsCompatibility';
 
 export function ComponentDetailViewer({
   component,
@@ -24,7 +24,6 @@ export function ComponentDetailViewer({
     component.defaultVariant;
 
   const frameworkShort = activeVariant.framework === 'vue' ? 'Vue' : 'React';
-  const hasApi = activeVariant.props.length > 0 || activeVariant.events.length > 0;
   const packageLabel = `${activeVariant.packageName}@${activeVariant.packageVersion}`;
 
   return (
@@ -92,99 +91,7 @@ export function ComponentDetailViewer({
         </aside>
       </div>
 
-      <nav className="detail-section-nav" aria-label="详情章节">
-        <a href="#usage" className="is-primary-anchor">用法</a>
-        {hasApi && <a href="#api">API</a>}
-        <a href="#compatibility">依赖与兼容</a>
-        <a href="#verification">验证信息</a>
-      </nav>
-
-      <div className="detail-usage-grid">
-        <section id="usage" className="detail-import-panel" aria-label="快速引入代码">
-          <div className="detail-import-head">
-            <h2 className="detail-section-title">导入组件</h2>
-            <CopyButton text={activeVariant.importCode} label="复制导入代码" variant="subtle" />
-          </div>
-          <div className="command-box command-box--import">
-            <code>{activeVariant.importCode}</code>
-          </div>
-          <p className="detail-note">{component.description}</p>
-        </section>
-
-        <StatusList
-          availability={activeVariant.availability}
-          reportSource={activeVariant.reportSource}
-          baselineStatus={activeVariant.baselineStatus}
-          indexStatus={activeVariant.indexStatus}
-          packageLabel={packageLabel}
-        />
-      </div>
-
-      <div className="detail-sections-stack">
-        {activeVariant.props.length > 0 && (
-          <section id="api" className="spec-table-container" aria-label="API 属性规范">
-            <div className="spec-table-header">
-              <h2 id="props-spec-heading">Props 属性规范</h2>
-            </div>
-
-            <div className="table-wrapper" tabIndex={0} role="region" aria-labelledby="props-spec-heading">
-              <table className="spec-table">
-                <thead>
-                  <tr>
-                    <th scope="col" style={{ width: '20%' }}>属性名</th>
-                    <th scope="col" style={{ width: '25%' }}>类型 (Type)</th>
-                    <th scope="col" style={{ width: '15%' }}>是否必填</th>
-                    <th scope="col" style={{ width: '40%' }}>说明</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activeVariant.props.map((prop) => (
-                    <tr key={prop.name}>
-                      <td data-label="属性名"><span className="code-badge">{prop.name}</span></td>
-                      <td data-label="类型 (Type)"><span className="code-badge code-badge--type">{prop.type}</span></td>
-                      <td data-label="是否必填">
-                        {prop.required ? <span className="badge-required">必填</span> : <span className="badge-optional">可选</span>}
-                      </td>
-                      <td data-label="说明">{prop.description}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
-
-        {activeVariant.events.length > 0 && (
-          <section id={activeVariant.props.length === 0 ? 'api' : undefined} className="spec-table-container" aria-label="事件规范">
-            <div className="spec-table-header">
-              <h2 id="events-spec-heading">Events 事件规范</h2>
-            </div>
-
-            <div className="table-wrapper" tabIndex={0} role="region" aria-labelledby="events-spec-heading">
-              <table className="spec-table">
-                <thead>
-                  <tr>
-                    <th scope="col" style={{ width: '25%' }}>事件名称</th>
-                    <th scope="col" style={{ width: '30%' }}>载荷类型 (Payload)</th>
-                    <th scope="col" style={{ width: '45%' }}>说明</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {activeVariant.events.map((evt) => (
-                    <tr key={evt.name}>
-                      <td data-label="事件名称"><span className="code-badge">{evt.name}</span></td>
-                      <td data-label="载荷类型 (Payload)"><span className="code-badge code-badge--payload">{evt.payload}</span></td>
-                      <td data-label="说明">{evt.description}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </section>
-        )}
-
-        <EchartsCompatibility componentId={component.id} variant={activeVariant} />
-      </div>
+      <ComponentDetailSections componentId={component.id} variant={activeVariant} description={component.description} />
     </div>
   );
 }
