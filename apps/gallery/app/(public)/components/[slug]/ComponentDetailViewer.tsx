@@ -7,6 +7,8 @@ import { ComponentDetailSections } from './ComponentDetailSections';
 import type { ComponentCatalogItem, ComponentVariantMeta } from '../../../lib/types';
 import { ComponentPreview } from './ComponentPreview';
 import { DependencySidebar } from './EchartsCompatibility';
+import { openPlaygroundWindow } from '../../../playground/playground-client';
+import { isEligibleForCodePlayground } from '../../../playground/playground-contracts';
 
 export function ComponentDetailViewer({
   component,
@@ -25,6 +27,16 @@ export function ComponentDetailViewer({
 
   const frameworkShort = activeVariant.framework === 'vue' ? 'Vue' : 'React';
   const packageLabel = `${activeVariant.packageName}@${activeVariant.packageVersion}`;
+  const canOpenPlayground = isEligibleForCodePlayground({
+    availability: activeVariant.availability,
+    reportSource: activeVariant.reportSource,
+    framework: activeVariant.framework,
+    packageName: activeVariant.packageName,
+    packageVersion: activeVariant.packageVersion,
+    exportPath: activeVariant.exportPath,
+    exportName: activeVariant.exportName,
+    codePlayground: activeVariant.codePlayground,
+  });
 
   return (
     <div>
@@ -86,6 +98,17 @@ export function ComponentDetailViewer({
             <code>{activeVariant.installCommand}</code>
           </div>
           <CopyButton text={activeVariant.installCommand} label="复制安装命令" variant="primary" />
+          {canOpenPlayground && (
+            <button
+              type="button"
+              className="ghost-btn"
+              style={{ width: '100%', marginBlockStart: 10 }}
+              data-testid="open-online-playground-btn"
+              onClick={() => openPlaygroundWindow(activeVariant.variantReleaseId)}
+            >
+              在线调试 ↗
+            </button>
+          )}
 
           <DependencySidebar variant={activeVariant} />
         </aside>

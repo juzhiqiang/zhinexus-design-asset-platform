@@ -22,3 +22,7 @@ export const loadCompanySession = (): Promise<UserSession | null> => client.load
 export const getStoredSession = (): UserSession | null => client.getStoredSession();
 export const saveSession = (token: string): UserSession | null => client.saveSession(token);
 export const clearSession = (): void => client.clearSession();
+export const getAuthHeaders = (session?: Pick<UserSession, 'token'> | null): Record<string, string> =>
+  client.getAuthHeaders(session);
+export const getAuthCredentials = (session?: Pick<UserSession, 'token'> | null): RequestCredentials =>
+  client.getAuthCredentials(session);

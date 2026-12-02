@@ -1,4 +1,5 @@
 import { validateApiMessage, type ApiMessages, type Framework } from '@company/contracts';
+import { isEligibleForCodePlayground } from '../playground/playground-contracts';
 import { releaseUsage } from './release-usage';
 import type { ComponentCatalogItem, ComponentVariantMeta } from './types.js';
 
@@ -247,6 +248,27 @@ export async function getComponentDetail(
       ? `${detail.package.name}/${cleanSubpath}`
       : detail.package.name;
 
+    const rawVariant = detail.variant as Record<string, unknown>;
+    const rawDetail = detail as Record<string, unknown>;
+    const channel: 'cli' | 'web' | undefined = rawDetail.channel === 'cli' || rawDetail.channel === 'web'
+      ? rawDetail.channel
+      : rawVariant.channel === 'cli' || rawVariant.channel === 'web'
+        ? rawVariant.channel
+        : undefined;
+    const playgroundCheck = {
+      availability: detail.availability,
+      reportSource: detail.reportSource,
+      channel,
+      framework: detail.variant.framework,
+      packageName: detail.package.name,
+      packageVersion: detail.package.version,
+      packageSha256: detail.package.tarball.sha256,
+      exportPath: detail.variant.exportPath,
+      exportName: detail.variant.exportName,
+      codePlayground: rawVariant.codePlayground,
+    };
+    const codePlayground = isEligibleForCodePlayground(playgroundCheck) ? playgroundCheck.codePlayground : undefined;
+
     variants.push({
       variantReleaseId: detail.variantReleaseId,
       variantId: detail.variant.variantId,
@@ -265,6 +287,7 @@ export async function getComponentDetail(
       reportSource: detail.reportSource,
       baselineStatus: detail.baselineStatus,
       indexStatus: detail.indexStatus,
+      ...(codePlayground ? { codePlayground } : {}),
       ...result.usage,
     });
   }

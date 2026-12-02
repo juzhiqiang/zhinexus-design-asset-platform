@@ -1,4 +1,5 @@
 import type { CompatibilityRecord, Framework } from '@company/contracts';
+import type { CodePlaygroundV1 } from '../playground/playground-contracts';
 
 export type ComponentPropSpec = {
   name: string;
@@ -36,6 +37,7 @@ export type ComponentVariantMeta = {
   reportSource?: 'local-automatic' | 'manual-upload' | 'none';
   baselineStatus?: 'unconfirmed' | 'accepted' | 'incompatible';
   indexStatus?: 'pending' | 'indexed' | 'failed';
+  codePlayground?: CodePlaygroundV1;
   props: ComponentPropSpec[];
   events: ComponentEventSpec[];
 };

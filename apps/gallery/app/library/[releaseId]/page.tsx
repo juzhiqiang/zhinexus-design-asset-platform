@@ -20,6 +20,8 @@ import {
 import type { ComponentVariantMeta } from '../../lib/types';
 import { ComponentPreview } from '../../(public)/components/[slug]/ComponentPreview';
 import { DependencySidebar, type CompatibilityLoadState } from '../../(public)/components/[slug]/EchartsCompatibility';
+import { openPlaygroundWindow } from '../../playground/playground-client';
+import { isEligibleForCodePlayground } from '../../playground/playground-contracts';
 
 type DetailPayload = {
   release: ApiMessages['variantReleaseResponse'];
@@ -284,6 +286,27 @@ export default function LibraryReleaseDetailPage({
     : release.package.name;
   const packageLabel = `${release.package.name}@${release.package.version}`;
 
+  const rawRelease = release as Record<string, unknown>;
+  const rawVariant = release.variant as Record<string, unknown>;
+  const releaseChannel: 'cli' | 'web' | undefined = rawRelease.channel === 'cli' || rawRelease.channel === 'web'
+    ? rawRelease.channel
+    : rawVariant.channel === 'cli' || rawVariant.channel === 'web'
+      ? rawVariant.channel
+      : undefined;
+  const playgroundCheck = {
+    availability: release.availability,
+    reportSource: release.reportSource,
+    channel: releaseChannel,
+    framework: release.variant.framework,
+    packageName: release.package.name,
+    packageVersion: release.package.version,
+    packageSha256: release.package.tarball.sha256,
+    exportPath: release.variant.exportPath,
+    exportName: release.variant.exportName,
+    codePlayground: rawVariant.codePlayground,
+  };
+  const codePlayground = isEligibleForCodePlayground(playgroundCheck) ? playgroundCheck.codePlayground : undefined;
+
   const variantMeta: ComponentVariantMeta = {
     variantReleaseId: release.variantReleaseId,
     variantId: release.variant.variantId,
@@ -302,6 +325,7 @@ export default function LibraryReleaseDetailPage({
     reportSource: release.reportSource,
     baselineStatus: release.baselineStatus,
     indexStatus: release.indexStatus,
+    ...(codePlayground ? { codePlayground } : {}),
     ...view.data.usage,
   };
 
@@ -378,6 +402,17 @@ export default function LibraryReleaseDetailPage({
             <code>{variantMeta.installCommand}</code>
           </div>
           <CopyButton text={variantMeta.installCommand} label="复制安装命令" variant="primary" />
+          {variantMeta.codePlayground && (
+            <button
+              type="button"
+              className="ghost-btn"
+              style={{ width: '100%', marginBlockStart: 10 }}
+              data-testid="open-online-playground-btn"
+              onClick={() => openPlaygroundWindow(variantMeta.variantReleaseId)}
+            >
+              在线调试 ↗
+            </button>
+          )}
 
           <DependencySidebar variant={variantMeta} />
         </aside>
