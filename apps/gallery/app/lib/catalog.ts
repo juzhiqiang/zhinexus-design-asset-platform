@@ -1,5 +1,9 @@
 import { validateApiMessage, type ApiMessages, type Framework } from '@company/contracts';
-import { isEligibleForCodePlayground } from '../playground/playground-contracts';
+import {
+  isEligibleForCodePlayground,
+  parseVariantReleaseWithPlayground,
+  type VariantReleaseWithPlayground,
+} from '../playground/playground-contracts';
 import { releaseUsage } from './release-usage';
 import type { ComponentCatalogItem, ComponentVariantMeta } from './types.js';
 
@@ -103,8 +107,17 @@ async function fetchPublicText(path: string, options: CatalogRequestOptions): Pr
   }
 }
 
-function fetchPublicVariantRelease(id: string, options: CatalogRequestOptions) {
-  return fetchPublicMessage(`/v1/variant-releases/${encodeURIComponent(id)}`, 'variantReleaseResponse', options);
+async function fetchPublicVariantRelease(
+  id: string,
+  options: CatalogRequestOptions,
+): Promise<VariantReleaseWithPlayground | null> {
+  const text = await fetchPublicText(`/v1/variant-releases/${encodeURIComponent(id)}`, options);
+  if (!text) return null;
+  try {
+    return parseVariantReleaseWithPlayground(JSON.parse(text));
+  } catch {
+    return null;
+  }
 }
 
 export function localReportEnvironments(release: ApiMessages['variantReleaseResponse'], reports: ApiMessages['variantReportsResponse']['reports'] | null): ComponentVariantMeta['localReports'] {

@@ -1,4 +1,4 @@
-import type { ArtifactRef, Framework } from '@company/contracts';
+import { validateApiMessage, type ApiMessages, type ArtifactRef, type Framework } from '@company/contracts';
 
 /**
  * Wave 0 本地契约适配层（与 docs/superpowers/specs/2026-12-02-online-code-playground-design.md
@@ -185,6 +185,69 @@ export function isValidCodePlaygroundDescriptor(
   }
 
   return true;
+}
+
+export type VariantReleaseWithPlayground = ApiMessages['variantReleaseResponse'] & {
+  channel?: 'cli' | 'web';
+  variant: ApiMessages['variantReleaseResponse']['variant'] & {
+    codePlayground?: CodePlaygroundV1;
+  };
+};
+
+/**
+ * 兼容 Wave 0（@company/contracts 尚未合并 codePlayground 字段前）与 Wave 2（合并后）：
+ * 优先直接执行 `@company/contracts` 的 `validateApiMessage('variantReleaseResponse', raw)`；
+ * 若当前 contracts 仍为旧 Schema 且仅因 `channel` / `variant.codePlayground` 触发 strict 拒绝，
+ * 则剥离这两个字段校验主结构，同时对 `codePlayground` 独立执行严格校验，绝不放行其他未知字段。
+ */
+export function parseVariantReleaseWithPlayground(raw: unknown): VariantReleaseWithPlayground | null {
+  const direct = validateApiMessage('variantReleaseResponse', raw);
+  if (direct.ok) {
+    const rawRec = raw as Record<string, unknown>;
+    const rawVariant = rawRec.variant as Record<string, unknown>;
+    const channel = rawRec.channel === 'cli' || rawRec.channel === 'web' ? rawRec.channel : undefined;
+    const rawCp = rawVariant?.codePlayground;
+    if (rawCp !== undefined && !isValidCodePlaygroundDescriptor(rawCp)) {
+      return { ...direct.value, ...(channel ? { channel } : {}) };
+    }
+    return {
+      ...direct.value,
+      ...(channel ? { channel } : {}),
+      variant: {
+        ...direct.value.variant,
+        ...(rawCp !== undefined ? { codePlayground: rawCp as CodePlaygroundV1 } : {}),
+      },
+    };
+  }
+
+  if (!isRecord(raw) || !isRecord(raw.variant)) return null;
+  const hasChannel = 'channel' in raw;
+  const hasCodePlayground = 'codePlayground' in raw.variant;
+  if (!hasChannel && !hasCodePlayground) return null;
+
+  const channel = raw.channel === 'cli' || raw.channel === 'web' ? raw.channel : undefined;
+  if (hasChannel && !channel) return null;
+
+  const { channel: _discardChannel, ...baseRest } = raw;
+  const { codePlayground: rawCodePlayground, ...variantRest } = raw.variant;
+  const baseCheck = validateApiMessage('variantReleaseResponse', {
+    ...baseRest,
+    variant: variantRest,
+  });
+  if (!baseCheck.ok) return null;
+
+  const validCp = rawCodePlayground !== undefined && isValidCodePlaygroundDescriptor(rawCodePlayground)
+    ? rawCodePlayground
+    : undefined;
+
+  return {
+    ...baseCheck.value,
+    ...(channel ? { channel } : {}),
+    variant: {
+      ...baseCheck.value.variant,
+      ...(validCp ? { codePlayground: validCp } : {}),
+    },
+  };
 }
 
 export function isEligibleForCodePlayground(input: {

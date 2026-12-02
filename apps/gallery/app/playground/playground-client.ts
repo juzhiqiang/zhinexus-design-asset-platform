@@ -1,11 +1,12 @@
-import { validateApiMessage, type ApiMessages, type Framework } from '@company/contracts';
 import { getAuthCredentials, getAuthHeaders, getStoredSession, loadCompanySession, type UserSession } from '../lib/auth';
 import { getDisplayEnhancement } from '../lib/catalog';
 import { validateGalleryPreviewGrant, type PreviewAccessMode, type PreviewGrant } from '../lib/preview-validation';
 import {
   isEligibleForCodePlayground,
+  parseVariantReleaseWithPlayground,
   type CodePlaygroundV1,
 } from './playground-contracts';
+import type { Framework } from '@company/contracts';
 
 const DEFAULT_API_ORIGIN = (process.env.NEXT_PUBLIC_PLATFORM_API_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
 
@@ -199,11 +200,10 @@ export async function loadPlaygroundAsset(
     return { status: 'error', message: '无法连接到平台目录服务，请确认 API 服务可用后重试。' };
   }
 
-  const parsed = validateApiMessage('variantReleaseResponse', rawDetail);
-  if (!parsed.ok) {
+  const detail = parseVariantReleaseWithPlayground(rawDetail);
+  if (!detail) {
     return { status: 'error', message: '发布详情数据结构未通过契约校验。' };
   }
-  const detail: ApiMessages['variantReleaseResponse'] = parsed.value;
   const extra = readCodePlaygroundField(rawDetail);
 
   const candidate = {

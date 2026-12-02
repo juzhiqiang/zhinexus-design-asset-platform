@@ -1,4 +1,8 @@
 import { validateApiMessage, type ApiMessages, type Framework } from '@company/contracts';
+import {
+  parseVariantReleaseWithPlayground,
+  type VariantReleaseWithPlayground,
+} from '../playground/playground-contracts';
 
 const DEFAULT_API_ORIGIN = (process.env.NEXT_PUBLIC_PLATFORM_API_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
 
@@ -67,7 +71,7 @@ export async function fetchMyVariantRelease(
   releaseId: string,
   session: AuthTokenHolder,
   options: LibraryClientOptions = {},
-): Promise<LibraryResult<ApiMessages['variantReleaseResponse']>> {
+): Promise<LibraryResult<VariantReleaseWithPlayground>> {
   const apiUrl = (options.apiUrl ?? DEFAULT_API_ORIGIN).replace(/\/$/, '');
   const fetcher = options.fetcher ?? fetch;
   try {
@@ -76,11 +80,11 @@ export async function fetchMyVariantRelease(
       buildInit(session, 'application/json', options.signal),
     );
     if (!res.ok) return classifyHttpError(res.status);
-    const parsed = validateApiMessage('variantReleaseResponse', await res.json());
-    if (!parsed.ok || parsed.value.variantReleaseId !== releaseId) {
+    const parsed = parseVariantReleaseWithPlayground(await res.json());
+    if (!parsed || parsed.variantReleaseId !== releaseId) {
       return { status: 'error', message: '组件发布详情不符合契约。' };
     }
-    return { status: 'ok', data: parsed.value };
+    return { status: 'ok', data: parsed };
   } catch {
     return { status: 'error', message: '无法读取已授权组件详情。' };
   }
