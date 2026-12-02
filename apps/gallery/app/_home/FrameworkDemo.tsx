@@ -15,7 +15,7 @@ export function FrameworkDemo() {
   const example = examples[selected]!;
 
   return (
-    <div className="home-code-stage">
+    <div className="home-code-stage" data-home-reveal data-home-scroll-card>
       <div className="home-code-editor">
         <div className="home-code-toolbar">
           <div role="tablist" aria-label="框架接入示例">

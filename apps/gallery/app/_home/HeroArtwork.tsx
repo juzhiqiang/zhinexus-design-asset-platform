@@ -43,7 +43,9 @@ export function HeroArtwork() {
           <circle cx="478" cy="324" r="2" fill="#A8BDF8" />
         </svg>
         <div className="home-ring-plane">
-          <img className="home-hero-ring" src="/home/titanium-ring.webp" width={818} height={724} alt="" fetchPriority="high" />
+          <div className="home-ring-tilt">
+            <img className="home-hero-ring" src="/home/titanium-ring.webp" width={818} height={724} alt="" fetchPriority="high" />
+          </div>
         </div>
       </div>
     </div>

@@ -233,3 +233,45 @@ test('mobile decor follows each workflow step without requiring motion to read i
   await expect(last.getByRole('heading', { name: '本地验证' })).toBeInViewport();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390);
 });
+
+test('homepage supports flowing ambient gradient, starfield particles, 3D ring parallax, and card scroll reveals', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await page.goto(`${galleryOrigin}/`);
+
+  // 1. Flowing ambient background layers
+  const ambient = page.locator('.home-stage > .home-ambient');
+  const ambientAnimations = await ambient.evaluate((el) => [
+    getComputedStyle(el, '::before').animationName,
+    getComputedStyle(el, '::after').animationName,
+  ]);
+  expect(ambientAnimations).toEqual(['home-ambient-flow-a', 'home-ambient-flow-b']);
+
+  // 2. Floating starfield & data-stream particles
+  const particle = page.locator('.home-particle').first();
+  const stream = page.locator('.home-stream').first();
+  await expect(particle).toHaveCSS('animation-name', 'home-particle-drift');
+  await expect(particle).toHaveCSS('animation-play-state', 'running');
+  await expect(stream).toHaveCSS('animation-name', 'home-stream-rise');
+
+  // 3. Hero ring 3D mouse parallax
+  const lead = page.locator('.home-lead');
+  const tilt = page.locator('.home-ring-tilt');
+  const box = (await lead.boundingBox())!;
+  await page.mouse.move(box.x + box.width * 0.85, box.y + box.height * 0.2);
+  await expect.poll(() => tilt.evaluate((el) => (el as HTMLElement).style.transform)).toContain('rotateY(');
+  await page.mouse.move(box.x + box.width * 0.1, box.y + box.height + 80);
+  await expect.poll(() => tilt.evaluate((el) => (el as HTMLElement).style.transform)).toBe('');
+
+  // 4. Card & chart scroll reveal stays visible after reveal and reduced-motion toggle
+  const capabilityCard = page.locator('.home-capability').first();
+  await capabilityCard.scrollIntoViewIfNeeded();
+  await expect(capabilityCard).toHaveAttribute('data-home-revealed', '');
+  await expect(capabilityCard).toHaveCSS('opacity', '1');
+
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await expect(particle).toHaveCSS('animation-name', 'none');
+  await expect(capabilityCard).toHaveCSS('opacity', '1');
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await expect(capabilityCard).toHaveCSS('opacity', '1');
+});

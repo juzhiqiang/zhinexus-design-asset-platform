@@ -1,6 +1,8 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HeroArtwork } from '../_home/HeroArtwork';
+import { HomeParallax } from '../_home/HomeParallax';
+import { HomeParticles } from '../_home/HomeParticles';
 import { HomeReveals } from '../_home/HomeReveals';
 import { HomeSections } from '../_home/HomeSections';
 import { IntroFrame } from '../_home/IntroFrame';
@@ -25,6 +27,7 @@ export default function PublicIntroPage() {
         <HomeReveals />
         <div className="home-stage">
           <span className="home-ambient" data-home-scene aria-hidden="true" />
+          <HomeParticles />
           <div className="home-shell">
             <section className="home-lead" data-home-reveal data-home-scene aria-labelledby="home-title">
               <div className="home-lead-copy">
@@ -36,6 +39,7 @@ export default function PublicIntroPage() {
                   <Link href="/guide" className="home-secondary">查看指南 <span aria-hidden="true">→</span></Link>
                 </div>
               </div>
+              <HomeParallax />
               <HeroArtwork />
             </section>
             <section className="home-showcase" aria-labelledby="showcase-title">
@@ -44,7 +48,7 @@ export default function PublicIntroPage() {
                 <span>Vue 3 <span aria-hidden="true">/</span> React 19</span>
               </div>
               <div className="home-charts">
-                <figure>
+                <figure data-home-reveal data-home-scroll-card>
                   <div className="home-art" data-home-reveal data-home-scene role="img" aria-label="冰蓝色趋势曲线与对照线。示意趋势指数：74.8。">
                     <TrendWindow />
                     <span className="home-chart-glass" aria-hidden="true" />
@@ -56,7 +60,7 @@ export default function PublicIntroPage() {
                   </div>
                   <figcaption><h3>趋势与洞察</h3><p>观察时间序列的变化与对照。</p></figcaption>
                 </figure>
-                <figure>
+                <figure data-home-reveal data-home-scroll-card>
                   <div className="home-art home-art-structure" data-home-reveal data-home-scene role="img" aria-label="八根高低不同的紫蓝色立体柱，右侧柱体最高。">
                     <StructureWindow />
                     <span className="home-chart-glass" aria-hidden="true" />
