@@ -500,7 +500,8 @@ export async function prepareReleaseBundle(
 
         const fixture = JSON.parse(await fs.promises.readFile(path.join(repoRoot, 'examples', 'fixtures', component + '.json'), 'utf8'));
         const material = await buildCodePlaygroundMaterial({consumer: consumerDir, bundleDir, frozen: frozenFramework, framework, variantId,
-          exportPath: './' + component, exportName: COMPONENT_EXPORT[component].exportName, props: {data: fixture.states.default.data}});
+          exportPath: './' + component, exportName: COMPONENT_EXPORT[component].exportName,
+          props: {data: fixture.states.default.data, ...(framework === 'react' ? {style: {height: '100%', width: '100%'}} : {})}});
         codePlaygrounds.set(variantId, material.descriptor);
         extraArtifacts.push(...material.files);
         const reportId = `report-${variantId}`;

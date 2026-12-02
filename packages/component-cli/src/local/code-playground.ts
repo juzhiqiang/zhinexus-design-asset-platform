@@ -12,7 +12,7 @@ export function sampleSource(framework: Framework, specifier: string, exportName
   if (!/^(?:@[a-z0-9._-]+\/)?[a-z0-9][a-z0-9._-]*(?:\/[a-zA-Z0-9_-]+)*$/.test(specifier) || !/^[A-Za-z_$][A-Za-z0-9_$]*$/.test(exportName)) throw Error('Invalid frozen export');
   const declaration = 'import { ' + exportName + ' as Example } from ' + JSON.stringify(specifier) + ';';
   const values = 'const props = ' + JSON.stringify(props,null,2).replaceAll('<','\\u003c') + ';';
-  return framework === 'vue' ? ['<script setup lang="ts">',declaration,values,'</script>','<template><div style="height: 360px"><Example v-bind="props" style="height: 100%; width: 100%" /></div></template>',''].join('\n') : [declaration,values,'export default function App() {','  return <div style={{ height: 360 }}><Example {...props} style={{ height: "100%", width: "100%" }} /></div>;','}',''].join('\n');
+  return framework === 'vue' ? ['<script setup lang="ts">',declaration,values,'</script>','<template><div style="height: 360px"><Example v-bind="props" style="height: 100%; width: 100%" /></div></template>',''].join('\n') : [declaration,values,'export default function App() {','  return <div style={{ height: 360 }}><Example {...props} /></div>;','}',''].join('\n');
 }
 
 type Input = { consumer: string; bundleDir: string; frozen: FrozenArtifact; framework: Framework; variantId: string; exportName: string; exportPath: string; props: Record<string,unknown> };

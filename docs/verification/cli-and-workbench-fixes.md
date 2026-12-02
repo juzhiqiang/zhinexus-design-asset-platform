@@ -436,3 +436,19 @@ Windows，全局 pnpm 12.18.0，仓库已有 Node v26.13.0（系统 Node v24.6.0
 | `vitest run` 发布相关单元测试 6 文件 + `tests/integration/cli-bundle.test.ts` | 7 文件 63/63 通过 |
 
 `main` 新增的画廊改动与本修复文件不重叠，未重跑全量 `vitest run` 与 `test:t10`。
+
+### 2026-12-02 在线调试入口与普通 React 示例复制修复
+
+基线 `0a0f5cc3`，修复分支 `fix/playground-copyable-example`。用户反馈组件详情找不到编辑预览入口。
+
+- 真实本地公开目录只有 `juz-local-test-react@0.0.1`，该版本发布于 2026-11-27。数据库的原始 variant metadata 不含 `codePlayground`，`playground_materials_registered` 为 false；详情 API 和本地 Chromium 均确认没有在线调试入口。其他三个已登记实现同样没有材料。入口代码存在于公开和公司组件详情页，位于「复制安装命令」下方，符合原设计的旧版本隐藏规则。
+- 在原项目之外复制候选目录，将组件版本设为 `0.0.2`。现有示例为 `adapter: auto`，新版 CLI 可以生成源码与 Runner。首次复制真实示例到干净消费者，严格 TypeScript 报 `TS2322: Property 'style' does not exist on type 'DemoProps'`。
+- RED：扩展 `tests/integration/workbench-freeze.test.ts`，真实冻结普通 React 包，在新消费者安装 tarball 并原样复制示例，确认上述 TS2322 失败。
+- GREEN：移除通用 React 示例强加的组件 `style`；保留 360px 外层容器，内置 SDK 在生成入口显式提供其支持的宽高属性。对应回归通过，Vue 生成路径未改动。
+- `pnpm exec vitest run tests/unit/project-cli.test.ts tests/unit/workbench-project.test.ts tests/unit/code-playground.test.ts tests/contracts/code-playground.test.ts tests/integration/workbench-freeze.test.ts tests/integration/project-publish.test.ts`：6 文件、68 项通过。
+- `pnpm --filter @company/component-cli build`、`pnpm --filter @company/component-cli typecheck`、`pnpm --filter @company/contracts build`、`pnpm verify:workspace`、`pnpm verify:docs`、`pnpm verify:release`、`git diff --check` 均通过。验证使用本机已有 Node 26.13.0 与 pnpm 12.18.0；最初 Node 24.6.0 的依赖安装因 Nest schematics 引擎要求失败，切换已有工具链后按原锁文件完成安装，未降级依赖。
+- 修复后的 CLI 0.1.11 通过 `package --framework react --bundle-dir .component-releases/0.0.2-playground-fixed` 准备新的独立候选。完整材料二次摘要校验通过，包含一份 TSX 源码、7 个 Runner 文件、默认和空数据两张截图。组件 tarball SHA-256：`f3348161181da77dce739d3fc0fa10363c3d0f70272427ad4c6a50678a973fa1`。
+- 干净消费者安装该候选 tarball，复制冻结的 `source.txt` 为 `App.tsx`，`pnpm run typecheck` 与 `pnpm run build` 均通过。Chromium 检查生产构建显示 `Hello juz`、`42`、`[12,24,36]`，容器高 360px。该验证是本地候选消费，不能代替平台正式发布后的编辑页验收。
+- 独立只读审查未发现阻断问题，确认七个 React SDK 组件均支持显式尺寸参数。原始架构 SHA-256 仍为 `E59BB77EDE1497D349FCC5EAE49BF892E1C92572F4777535FF13B89E1A371723`。
+
+边界：没有修改原组件项目、已有发布材料、数据库或资产权限。新候选尚未上传到现有注册表，当前画廊仍展示缺少调试材料的 `0.0.1`。需用户确认向当前本地平台发布 `0.0.2` 后，才能验收实际目录入口、新窗口和手动运行链路；本轮未重跑全仓测试、SDK 全量重新冻结或生产环境验收，未 push/tag。
