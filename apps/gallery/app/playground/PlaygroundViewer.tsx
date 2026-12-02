@@ -4,6 +4,8 @@ import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import Link from 'next/link';
 import { companyLoginUrl } from '../lib/auth';
 import { ipPreviewMode } from '../lib/preview-validation';
+import { CodeEditor, type CodeEditorHandle } from './CodeEditor';
+import { createPlaygroundCompilerClient, type PlaygroundCompilerClient } from './compiler-client';
 import {
   loadPlaygroundAsset,
   type PlaygroundLoadedAsset,
@@ -40,6 +42,64 @@ function PlaygroundWorkspace({ asset }: { asset: PlaygroundLoadedAsset }) {
   const [copyStatus, setCopyStatus] = useState<{ text: string; visible: boolean }>({ text: '', visible: false });
   const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastAnnouncementRef = useRef('');
+  const editorRef = useRef<CodeEditorHandle | null>(null);
+  const compilerRef = useRef<PlaygroundCompilerClient | null>(null);
+  const seqRef = useRef(0);
+  const draftSourceRef = useRef(state.draftSource);
+  draftSourceRef.current = state.draftSource;
+
+  useEffect(() => {
+    const client = createPlaygroundCompilerClient();
+    compilerRef.current = client;
+    return () => {
+      client.dispose();
+      compilerRef.current = null;
+    };
+  }, []);
+
+  // Short debounced diagnosis on draft edits; NEVER mounts or updates preview iframe.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      const client = compilerRef.current;
+      if (!client) return;
+      const requestId = `diag-${++seqRef.current}`;
+      dispatch({ type: 'DIAGNOSTICS_REQUESTED', requestId });
+      void client.diagnose({
+        requestId,
+        language: asset.descriptor.language,
+        fileName: asset.descriptor.fileName,
+        source: state.draftSource,
+        allowedImports: asset.descriptor.allowedImports,
+      }).then((res) => {
+        if (!res.stale) {
+          dispatch({ type: 'DIAGNOSTICS_RECEIVED', requestId: res.requestId, diagnostics: res.diagnostics });
+        }
+      });
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [asset.descriptor.allowedImports, asset.descriptor.fileName, asset.descriptor.language, state.draftSource]);
+
+  const handleRun = useCallback(() => {
+    const client = compilerRef.current;
+    if (!client) return;
+    const sourceToCompile = draftSourceRef.current;
+    const requestId = `run-${++seqRef.current}`;
+    dispatch({ type: 'RUN_STARTED', requestId, source: sourceToCompile });
+    void client.compile({
+      requestId,
+      language: asset.descriptor.language,
+      fileName: asset.descriptor.fileName,
+      source: sourceToCompile,
+      allowedImports: asset.descriptor.allowedImports,
+    }).then((res) => {
+      if (res.stale) return;
+      if (!res.ok) {
+        dispatch({ type: 'RUN_COMPILE_FAILED', requestId: res.requestId, diagnostics: res.diagnostics });
+        return;
+      }
+      dispatch({ type: 'RUN_SUCCEEDED', requestId: res.requestId, diagnostics: res.diagnostics });
+    });
+  }, [asset.descriptor.allowedImports, asset.descriptor.fileName, asset.descriptor.language]);
 
   useEffect(() => () => {
     if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
@@ -120,7 +180,7 @@ function PlaygroundWorkspace({ asset }: { asset: PlaygroundLoadedAsset }) {
             type="button"
             className="pg-btn pg-btn--primary"
             disabled={state.runStatus === 'running'}
-            onClick={() => dispatch({ type: 'RUN_STARTED', requestId: `run-${Date.now()}` })}
+            onClick={handleRun}
             data-testid="playground-run-btn"
           >
             {state.runStatus === 'running' ? '运行中…' : '运行'}
@@ -137,15 +197,15 @@ function PlaygroundWorkspace({ asset }: { asset: PlaygroundLoadedAsset }) {
             </span>
           </div>
 
-          <div className="pg-editor-host" data-testid="playground-editor-host">
-            <textarea
-              className="pg-editor-fallback"
-              aria-label={`编辑 ${asset.descriptor.fileName}`}
-              value={state.draftSource}
-              onChange={(event) => dispatch({ type: 'SOURCE_CHANGED', source: event.target.value })}
-              spellCheck={false}
-            />
-          </div>
+          <CodeEditor
+            ref={editorRef}
+            value={state.draftSource}
+            language={asset.descriptor.language}
+            fileName={asset.descriptor.fileName}
+            diagnostics={state.diagnostics}
+            onChange={(next) => dispatch({ type: 'SOURCE_CHANGED', source: next })}
+            onRunShortcut={handleRun}
+          />
 
           <section className="pg-bottom-panel" aria-label="代码诊断列表" data-testid="playground-diagnostics">
             <div className="pg-panel-head">
@@ -161,7 +221,11 @@ function PlaygroundWorkspace({ asset }: { asset: PlaygroundLoadedAsset }) {
                 <ul className="pg-diag-list">
                   {state.diagnostics.map((diag, idx) => (
                     <li key={`${diag.code}-${diag.start.line}-${diag.start.column}-${idx}`}>
-                      <button type="button" className="pg-diag-item">
+                      <button
+                        type="button"
+                        className="pg-diag-item"
+                        onClick={() => editorRef.current?.focusLocation(diag.start.line, diag.start.column)}
+                      >
                         <span className={`pg-diag-sev pg-diag-sev--${diag.severity}`}>
                           {diag.severity === 'error' ? '错误' : '警告'}
                         </span>
