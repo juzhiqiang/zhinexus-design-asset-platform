@@ -499,3 +499,5 @@ Windows，全局 pnpm 12.18.0，仓库已有 Node v26.13.0（系统 Node v24.6.0
 - `pnpm verify:workspace`、`pnpm verify:docs`、`git diff --check` 均退出 0；架构文档 SHA-256 与上节一致。没有变更公共契约、CLI 冻结产物、API 或 Preview Gateway。
 
 验证使用本机 Node 26.13.0、pnpm 12.18.0 与已安装 Playwright Chromium。未重跑全仓测试、三存储发布或生产 HTTPS / 独立预览域验收；本次不需要重新发布组件包。
+
+补充：通过 `pnpm --filter @company/gallery exec next dev --hostname 127.0.0.1 --port 5385` 启动独立开发环境，将同一浏览器套件的 `GALLERY_TEST_ORIGIN` 改为 `http://127.0.0.1:5385` 后，6 项同样通过，覆盖开发模式中的首次执行计数。功能提交为 `d6bde7f4`，版本提交 `dbe6150d` 将平台升至 0.2.39、画廊升至 0.1.19，`pnpm verify:workspace` 与 `pnpm verify:release` 均退出 0。
