@@ -1,7 +1,8 @@
 import { readFile } from 'node:fs/promises';
-import { expect, it } from 'vitest';
+import { expect, it, vi } from 'vitest';
 import { parse } from 'yaml';
 import { productionPreflight, validateDeployment } from '../../scripts/verify-deployment.js';
+import { environmentOptions } from '../../apps/api/dist/platform.js';
 
 const template = parse(await readFile('infra/compose.production.yaml', 'utf8'), { merge: true });
 const digest = `sha256:${'a'.repeat(64)}`;
@@ -68,6 +69,35 @@ it.each([undefined, '', 'keycloak'])('preserves external OIDC with identity mode
   expect(report.exitCode).toBe(0);
   expect(report.missingVariables).toEqual([]);
   expect(report.pendingAcceptance).toContain('company-oidc-login-revocation');
+});
+
+it.each([undefined, '', 'keycloak'])('rejects accidentally enabling managed Keycloak through the local-only template (%s)', mode => {
+  for (const issuer of ['https://identity.example.com/realms/company', '   ']) {
+    const env = { ...environment(), PLATFORM_IDENTITY_MODE: mode, PLATFORM_SELF_MANAGED_ISSUER: issuer };
+    expect(productionPreflight(template, env).exitCode).toBe(1);
+    expect(validateDeployment(template, env)).toContain('PLATFORM_SELF_MANAGED_ISSUER requires local mode in this deployment template');
+    expect(JSON.stringify(productionPreflight(template, env).environment.errors)).not.toContain(issuer);
+  }
+});
+
+it.each(['api', 'worker'])('accepted external and local configurations also parse after Compose expansion for %s', service => {
+  for (const env of [environment(), { ...environment(), PLATFORM_IDENTITY_MODE: '' }, localEnvironment()]) {
+    expect(productionPreflight(template, env).exitCode).toBe(0);
+    try {
+      for (const key of Object.keys(process.env).filter(key => key.startsWith('PLATFORM_'))) vi.stubEnv(key, undefined);
+      for (const [key, value] of Object.entries(template.services[service].environment)) {
+        const expanded = String(value).replace(/\$\{([A-Z][A-Z0-9_]*):([-?])([^}]*)\}/g, (_match, variable, operator, fallback) => {
+          if (env[variable]) return env[variable];
+          if (operator === '?') throw new Error('Missing test environment variable ' + variable);
+          return fallback;
+        });
+        vi.stubEnv(key, expanded);
+      }
+      const options = environmentOptions();
+      if (env.PLATFORM_IDENTITY_MODE === 'local') expect(options.localIdentity?.issuer).toBe(env.PLATFORM_SELF_MANAGED_ISSUER);
+      else { expect(options.localIdentity).toBeUndefined(); expect(options.managedAccounts).toBeUndefined(); }
+    } finally { vi.unstubAllEnvs(); }
+  }
 });
 
 it.each(['LOCAL', 'oidc', ' local ', ' '])('rejects unsupported identity mode %s', mode => {

@@ -19,7 +19,8 @@ x-api-env: &api-env
   PLATFORM_S3_REGION: ${PLATFORM_S3_REGION:-us-east-1}
   PLATFORM_S3_ACCESS_KEY: ${PLATFORM_S3_ACCESS_KEY:?Inject API storage identity}
   PLATFORM_S3_SECRET_KEY: ${PLATFORM_S3_SECRET_KEY:?Inject API storage credential}
-  # Local mode is opt-in; verify-deployment requires its settings only when selected.
+  # Local mode is opt-in; external OIDC must leave SELF_MANAGED_ISSUER empty.
+  # This template does not inject the managed Keycloak adapter's administration credentials.
   PLATFORM_IDENTITY_MODE: ${PLATFORM_IDENTITY_MODE:-keycloak}
   PLATFORM_SELF_MANAGED_ISSUER: ${PLATFORM_SELF_MANAGED_ISSUER:-}
   PLATFORM_IDENTITY_AUDIENCE: ${PLATFORM_IDENTITY_AUDIENCE:-}

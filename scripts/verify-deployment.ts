@@ -99,6 +99,7 @@ export function validateDeployment(input: unknown, env?: Record<string,string|un
     for (const key of requiredVariables(config, env)) if (!env[key]?.trim()) errors.push(`Missing ${key}`);
     if (!['keycloak', 'local'].includes(identityMode(env))) errors.push('Invalid PLATFORM_IDENTITY_MODE');
     if (identityMode(env) === 'local') errors.push(...validateLocalIdentity(env));
+    else if (env.PLATFORM_SELF_MANAGED_ISSUER) errors.push('PLATFORM_SELF_MANAGED_ISSUER requires local mode in this deployment template');
     for (const key of ['PLATFORM_API_IMAGE','PLATFORM_PREVIEW_IMAGE','PLATFORM_MINIO_IMAGE']) if (!pinned(env[key])) errors.push(`Invalid ${key} digest`);
     try {
       const value = env.PLATFORM_ADMIN_ORIGIN ?? '';
