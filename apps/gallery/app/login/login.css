@@ -14,7 +14,7 @@
   min-block-size: 100svh;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(155deg var(--in-oklab), #060b16 0%, #0a1426 48%, #071019 100%);
+  background: linear-gradient(180deg var(--in-oklab), #090c10 0%, #0b0e12 46%, #0c0e10 100%);
   overflow-x: clip;
 }
 
@@ -24,12 +24,13 @@
   z-index: -4;
   pointer-events: none;
   background-image:
-    linear-gradient(rgba(255, 255, 255, 0.032) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(255, 255, 255, 0.032) 1px, transparent 1px);
+    linear-gradient(rgba(255, 255, 255, 0.024) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.024) 1px, transparent 1px);
   background-size: 56px 56px;
-  mask-image: radial-gradient(ellipse 84% 78% at 54% 48%, #000 24%, transparent 86%);
+  mask-image: radial-gradient(ellipse 84% 78% at 54% 48%, #000 20%, transparent 84%);
 }
 
+/* Cool titanium-silver, smoked slate, and restrained Zhinexus mint ambient field behind the glass. */
 .gallery-login-orbs {
   position: absolute;
   inset: 0;
@@ -41,65 +42,66 @@
 .gallery-login-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(64px);
+  filter: blur(72px);
 }
 
 .gallery-login-orb-cobalt {
   inset: 2% auto auto 46%;
   inline-size: clamp(380px, 44vw, 640px);
   block-size: clamp(320px, 38vw, 540px);
-  background: radial-gradient(circle var(--in-oklab), rgba(56, 124, 236, 0.42) 0%, rgba(30, 70, 158, 0.16) 54%, transparent 74%);
+  background: radial-gradient(circle var(--in-oklab), rgba(146, 174, 204, 0.24) 0%, rgba(76, 102, 134, 0.1) 54%, transparent 74%);
 }
 
 .gallery-login-orb-mint {
   inset: auto 2% 4% auto;
   inline-size: clamp(340px, 38vw, 540px);
   block-size: clamp(300px, 34vw, 480px);
-  background: radial-gradient(circle var(--in-oklab), rgba(88, 220, 200, 0.36) 0%, rgba(34, 128, 140, 0.14) 54%, transparent 74%);
+  background: radial-gradient(circle var(--in-oklab), rgba(130, 214, 187, 0.22) 0%, rgba(56, 118, 104, 0.09) 54%, transparent 74%);
 }
 
 .gallery-login-orb-prism {
   inset: 22% auto auto 4%;
   inline-size: clamp(340px, 38vw, 540px);
   block-size: clamp(300px, 34vw, 480px);
-  background: radial-gradient(circle var(--in-oklab), rgba(132, 112, 246, 0.34) 0%, rgba(46, 122, 188, 0.16) 52%, transparent 74%);
+  background: radial-gradient(circle var(--in-oklab), rgba(132, 148, 196, 0.18) 0%, rgba(62, 86, 114, 0.09) 52%, transparent 74%);
 }
 
 .gallery-login-orb-glacier {
   inset: 42% auto auto 52%;
   inline-size: clamp(280px, 30vw, 440px);
   block-size: clamp(240px, 26vw, 380px);
-  background: radial-gradient(circle var(--in-oklab), rgba(132, 238, 229, 0.24) 0%, rgba(72, 136, 245, 0.12) 55%, transparent 74%);
+  background: radial-gradient(circle var(--in-oklab), rgba(188, 214, 224, 0.14) 0%, rgba(130, 214, 187, 0.08) 55%, transparent 74%);
 }
 
-/* Luminous floating bokeh particles & rising light filaments. */
+/* Quiet depth particles & micro light streams matching the gallery homepage rhythm. */
 .gallery-login-particles {
   position: absolute;
   inset: 0;
   z-index: -2;
   overflow: clip;
   pointer-events: none;
+  opacity: 0.72;
 }
 
 .gallery-login-particle {
   position: absolute;
   border-radius: 50%;
-  opacity: 0.4;
+  opacity: 0.3;
 }
 
 .gallery-login-particle-cyan {
-  background: #a4ecff;
-  box-shadow: 0 0 10px rgba(132, 232, 255, 0.78);
+  background: #c2dce8;
+  box-shadow: 0 0 8px rgba(194, 220, 232, 0.55);
 }
 
 .gallery-login-particle-mint {
-  background: #84eee5;
-  box-shadow: 0 0 10px rgba(132, 238, 229, 0.78);
+  background: #82d6bb;
+  box-shadow: 0 0 8px rgba(130, 214, 187, 0.55);
 }
 
 .gallery-login-particle-violet {
-  background: #d0beff;
-  box-shadow: 0 0 10px rgba(182, 158, 255, 0.78);
+  background: #b7c5ff;
+  box-shadow: 0 0 8px rgba(183, 197, 255, 0.5);
 }
 
 .gallery-login-stream {
@@ -110,18 +112,17 @@
 }
 
 .gallery-login-stream-cyan {
-  background: linear-gradient(180deg, rgba(164, 236, 255, 0.9), transparent);
+  background: linear-gradient(180deg, rgba(206, 226, 238, 0.65), transparent);
 }
 
 .gallery-login-stream-mint {
-  background: linear-gradient(180deg, rgba(132, 238, 229, 0.9), transparent);
+  background: linear-gradient(180deg, rgba(130, 214, 187, 0.7), transparent);
 }
 
 .gallery-login-stream-violet {
-  background: linear-gradient(180deg, rgba(208, 190, 255, 0.9), transparent);
+  background: linear-gradient(180deg, rgba(183, 197, 255, 0.6), transparent);
 }
 
-/* Crisp luminous silk ribbons, floating optical orbs, and racing light filaments behind the glass. */
 .gallery-login-waves {
   position: absolute;
   inset: 0;
@@ -132,83 +133,78 @@
 }
 
 .gallery-login-filament-pulse {
-  stroke-dasharray: 13 87;
+  stroke-dasharray: 12 88;
   stroke-dashoffset: 100;
   opacity: 0;
 }
 
+/* Full-bleed translucent graphite header bar aligned to SiteHeader (80px height, 1440px container). */
 .gallery-login-bar {
   width: 100%;
-  max-inline-size: 1320px;
-  margin-inline: auto;
-  padding: clamp(20px, 3.2vh, 32px) clamp(20px, 4.5vw, 56px) 0;
+  background: rgba(16, 19, 21, 0.68);
+  backdrop-filter: blur(16px) saturate(150%);
+  -webkit-backdrop-filter: blur(16px) saturate(150%);
+  border-block-end: 1px solid rgba(255, 255, 255, 0.07);
 }
 
-/* Floating Liquid Glass brand capsule. */
+.gallery-login-bar-inner {
+  max-inline-size: var(--gallery-container);
+  margin-inline: auto;
+  padding-inline: var(--gallery-gutter);
+  min-block-size: var(--gallery-nav-height);
+  display: flex;
+  align-items: center;
+}
+
 .gallery-login-home {
-  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 10px;
-  min-block-size: 42px;
-  padding: 6px 18px 6px 13px;
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.28);
-  color: #f6faff;
-  background: linear-gradient(170deg var(--in-oklab), rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 54%, rgba(180, 235, 255, 0.08) 100%);
-  backdrop-filter: blur(14px) saturate(210%) brightness(1.1);
-  -webkit-backdrop-filter: blur(14px) saturate(210%) brightness(1.1);
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.56),
-    inset 0 -1px 0 rgba(164, 242, 234, 0.24),
-    0 12px 28px -12px rgba(0, 6, 18, 0.62);
-  transition: border-color 0.18s ease, background-color 0.18s ease, transform 0.12s ease-out;
+  min-block-size: 40px;
+  color: var(--gallery-text-primary);
+  transition: opacity 0.16s ease;
 }
 
 .gallery-login-home:hover {
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.44);
-  background: linear-gradient(170deg var(--in-oklab), rgba(255, 255, 255, 0.22) 0%, rgba(255, 255, 255, 0.07) 54%, rgba(180, 235, 255, 0.12) 100%);
-}
-
-.gallery-login-home:active {
-  transform: scale(0.97);
+  color: var(--gallery-text-primary);
+  opacity: 0.88;
 }
 
 .gallery-login-wordmark {
   font-family: var(--gallery-font-display);
-  font-size: 18px;
+  font-size: 24px;
   font-weight: 650;
-  letter-spacing: -0.035em;
+  letter-spacing: -0.04em;
   line-height: 1;
 }
 
 .gallery-login-sep {
   inline-size: 1px;
-  block-size: 13px;
-  background: rgba(255, 255, 255, 0.28);
+  block-size: 15px;
+  margin-inline: 4px;
+  background: rgba(255, 255, 255, 0.16);
 }
 
 .gallery-login-scope {
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
-  color: rgba(226, 237, 250, 0.86);
-  letter-spacing: 0.02em;
+  color: var(--gallery-text-muted);
+  letter-spacing: 0.01em;
 }
 
 .gallery-login-stage {
   flex: 1;
   width: 100%;
-  max-inline-size: 1320px;
+  max-inline-size: var(--gallery-container);
   margin-inline: auto;
-  padding: clamp(24px, 4.5vh, 52px) clamp(16px, 4.5vw, 56px) clamp(40px, 6.5vh, 72px);
+  padding: clamp(28px, 5vh, 60px) var(--gallery-gutter) clamp(44px, 7vh, 76px);
   display: grid;
   place-items: center;
 }
 
 .gallery-login-grid {
   width: 100%;
-  max-inline-size: 1220px;
+  max-inline-size: 1200px;
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(460px, 540px);
   gap: clamp(36px, 5.5vw, 92px);
@@ -233,12 +229,12 @@
 
 .gallery-login-aura {
   position: absolute;
-  inset: 6% 8%;
+  inset: 8% 10%;
   border-radius: 50%;
   background:
-    radial-gradient(ellipse at 38% 44% var(--in-oklab), rgba(62, 160, 224, 0.38), transparent 56%),
-    radial-gradient(ellipse at 68% 60% var(--in-oklab), rgba(132, 114, 236, 0.32), transparent 58%);
-  filter: blur(28px);
+    radial-gradient(ellipse at 38% 44% var(--in-oklab), rgba(112, 168, 178, 0.24), transparent 56%),
+    radial-gradient(ellipse at 68% 60% var(--in-oklab), rgba(132, 146, 206, 0.2), transparent 58%);
+  filter: blur(30px);
   pointer-events: none;
 }
 
@@ -261,7 +257,7 @@
   inline-size: min(68%, 340px);
   block-size: auto;
   transform: rotateX(2deg) rotateY(-6deg);
-  filter: drop-shadow(0 28px 44px rgba(2, 6, 16, 0.65));
+  filter: drop-shadow(0 28px 44px rgba(0, 4, 10, 0.7));
 }
 
 .gallery-login-meta {
@@ -273,18 +269,18 @@
   font-size: 11px;
   font-weight: 500;
   letter-spacing: 0.2em;
-  color: rgba(190, 210, 235, 0.72);
+  color: var(--gallery-text-faint);
 }
 
 .gallery-login-meta-dot {
   inline-size: 4px;
   block-size: 4px;
   border-radius: 50%;
-  background: #84eee5;
-  box-shadow: 0 0 8px rgba(132, 238, 229, 0.7);
+  background: var(--gallery-accent);
+  box-shadow: 0 0 8px rgba(130, 214, 187, 0.55);
 }
 
-/* ---------- True Apple Liquid Glass Lens ---------- */
+/* ---------- Titanium-Graphite Liquid Glass Monolith ---------- */
 
 .gallery-login-filter-defs {
   position: absolute;
@@ -300,42 +296,42 @@
   isolation: isolate;
   width: 100%;
   padding: clamp(32px, 4.2vw, 52px);
-  border-radius: 34px;
+  border-radius: 20px;
   overflow: hidden;
-  /* Crystal-clear optical glass tint with subtle center legibility depth. */
+  /* Smoked obsidian-crystal optical tint aligned with #0c0e10 graphite gallery. */
   background:
-    radial-gradient(85% 75% at 50% 56%, rgba(7, 13, 24, 0.28) 0%, transparent 100%),
+    radial-gradient(88% 76% at 50% 56%, rgba(12, 14, 16, 0.36) 0%, transparent 100%),
     linear-gradient(
       155deg var(--in-oklab),
-      rgba(255, 255, 255, 0.15) 0%,
-      rgba(210, 238, 255, 0.05) 34%,
-      rgba(10, 18, 32, 0.26) 68%,
-      rgba(155, 235, 228, 0.085) 100%
+      rgba(255, 255, 255, 0.115) 0%,
+      rgba(216, 232, 238, 0.04) 36%,
+      rgba(16, 19, 23, 0.34) 70%,
+      rgba(130, 214, 187, 0.06) 100%
     );
   box-shadow:
-    0 38px 90px -20px rgba(0, 5, 16, 0.78),
-    0 14px 36px -12px rgba(4, 16, 36, 0.56),
-    0 0 0 0.5px rgba(255, 255, 255, 0.14);
+    0 36px 84px -20px rgba(0, 0, 0, 0.78),
+    0 12px 32px -12px rgba(0, 0, 0, 0.52),
+    0 0 0 0.5px rgba(255, 255, 255, 0.1);
 }
 
-/* Optical refraction backdrop: low blur + balanced saturation + convex SVG edge displacement in Chromium. */
+/* Optical refraction backdrop: clear low-blur lens + convex SVG bevel refraction in Chromium. */
 .gallery-login-panel-lens {
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
   z-index: 0;
-  backdrop-filter: blur(14px) saturate(185%) contrast(1.06) brightness(1.06);
-  -webkit-backdrop-filter: blur(14px) saturate(185%) contrast(1.06) brightness(1.06);
+  backdrop-filter: blur(14px) saturate(150%) contrast(1.05) brightness(1.04);
+  -webkit-backdrop-filter: blur(14px) saturate(150%) contrast(1.05) brightness(1.04);
 }
 
 @supports (backdrop-filter: url(#a) blur(1px)) {
   .gallery-login-panel-lens {
-    backdrop-filter: var(--lg-refract-filter) blur(10px) saturate(190%) contrast(1.07) brightness(1.07);
+    backdrop-filter: var(--lg-refract-filter) blur(10px) saturate(155%) contrast(1.06) brightness(1.05);
   }
 }
 
-/* Thick convex water-droplet inner caustic curvature + chromatic bounce. */
+/* Subtle smoked-quartz inner caustic bevel & metallic top catchlight. */
 .gallery-login-panel-caustic {
   position: absolute;
   inset: 0;
@@ -343,33 +339,33 @@
   pointer-events: none;
   z-index: 1;
   box-shadow:
-    inset 0 2px 2px rgba(255, 255, 255, 0.68),
-    inset 0 -2px 4px rgba(138, 240, 228, 0.34),
-    inset 2px 0 4px rgba(255, 255, 255, 0.26),
-    inset -2px 0 5px rgba(154, 198, 255, 0.28),
-    inset 0 18px 34px -22px rgba(255, 255, 255, 0.34),
-    inset 0 -22px 40px -26px rgba(120, 230, 220, 0.26);
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.54),
+    inset 0 -1.5px 3px rgba(130, 214, 187, 0.22),
+    inset 1.5px 0 3px rgba(255, 255, 255, 0.18),
+    inset -1.5px 0 4px rgba(186, 206, 224, 0.16),
+    inset 0 18px 34px -24px rgba(255, 255, 255, 0.24),
+    inset 0 -20px 36px -26px rgba(130, 214, 187, 0.14);
 }
 
-/* Razor-sharp prismatic Fresnel specular edge ring that reacts to cursor light angle. */
+/* Precision titanium-silver Fresnel rim with restrained cursor-tracked specular glint. */
 .gallery-login-panel-rim {
   position: absolute;
   inset: 0;
   border-radius: inherit;
-  padding: 1.5px;
+  padding: 1.25px;
   pointer-events: none;
   z-index: 2;
   background:
-    radial-gradient(240px circle at var(--lg-x) var(--lg-y), rgba(255, 255, 255, 0.96), rgba(168, 246, 240, 0.45) 36%, transparent 68%),
+    radial-gradient(240px circle at var(--lg-x) var(--lg-y), rgba(255, 255, 255, 0.88), rgba(130, 214, 187, 0.34) 38%, transparent 68%),
     conic-gradient(
       from 215deg at 50% 50%,
-      rgba(255, 255, 255, 0.82) 0deg,
-      rgba(170, 236, 255, 0.42) 52deg,
-      rgba(255, 255, 255, 0.1) 118deg,
-      rgba(148, 178, 255, 0.34) 174deg,
-      rgba(220, 255, 246, 0.68) 225deg,
-      rgba(255, 255, 255, 0.14) 288deg,
-      rgba(255, 255, 255, 0.82) 360deg
+      rgba(255, 255, 255, 0.66) 0deg,
+      rgba(196, 218, 232, 0.28) 54deg,
+      rgba(255, 255, 255, 0.08) 122deg,
+      rgba(164, 186, 214, 0.22) 178deg,
+      rgba(130, 214, 187, 0.42) 226deg,
+      rgba(255, 255, 255, 0.1) 292deg,
+      rgba(255, 255, 255, 0.66) 360deg
     );
   -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite: xor;
@@ -377,7 +373,7 @@
   mask-composite: exclude;
 }
 
-/* Glossy curved glass meniscus reflection across the top dome + interactive caustic bloom + periodic sheen sweep. */
+/* Curved liquid meniscus sheen + quiet diagonal sweep. */
 .gallery-login-panel-sheen {
   position: absolute;
   inset: 0;
@@ -386,10 +382,10 @@
   pointer-events: none;
   z-index: 2;
   background:
-    radial-gradient(115% 44% at 50% -8%, rgba(255, 255, 255, 0.32) 0%, rgba(230, 248, 255, 0.08) 44%, transparent 68%),
-    linear-gradient(125deg var(--in-oklab), rgba(255, 255, 255, 0.1) 0%, transparent 28%, transparent 74%, rgba(168, 244, 234, 0.09) 100%),
-    radial-gradient(280px circle at var(--lg-x) var(--lg-y), rgba(255, 255, 255, 0.16), transparent 60%);
-  opacity: 0.84;
+    radial-gradient(112% 40% at 50% -10%, rgba(255, 255, 255, 0.22) 0%, rgba(232, 244, 246, 0.05) 44%, transparent 66%),
+    linear-gradient(128deg var(--in-oklab), rgba(255, 255, 255, 0.07) 0%, transparent 28%, transparent 74%, rgba(130, 214, 187, 0.06) 100%),
+    radial-gradient(260px circle at var(--lg-x) var(--lg-y), rgba(255, 255, 255, 0.12), transparent 60%);
+  opacity: 0.8;
   transition: opacity 0.24s ease;
 }
 
@@ -399,10 +395,10 @@
   inset: -40% -70%;
   background: linear-gradient(
     112deg,
-    transparent 42%,
-    rgba(255, 255, 255, 0.14) 49%,
-    rgba(210, 252, 246, 0.08) 52%,
-    transparent 58%
+    transparent 43%,
+    rgba(255, 255, 255, 0.1) 49%,
+    rgba(130, 214, 187, 0.05) 52%,
+    transparent 57%
   );
   transform: translate3d(-45%, 0, 0);
   opacity: 0;
@@ -429,15 +425,15 @@
   font-weight: 650;
   letter-spacing: -0.028em;
   line-height: 1.24;
-  color: #ffffff;
-  text-shadow: 0 2px 18px rgba(0, 8, 24, 0.42);
+  color: var(--gallery-text-primary);
+  text-shadow: 0 2px 16px rgba(0, 0, 0, 0.4);
 }
 
 .gallery-login-lead {
   margin: 0;
   font-size: 15px;
   line-height: 1.6;
-  color: rgba(232, 242, 255, 0.82);
+  color: var(--gallery-text-secondary);
   text-wrap: pretty;
 }
 
@@ -449,7 +445,7 @@
   gap: 10px;
   padding-block: 40px;
   font-size: 14px;
-  color: rgba(232, 242, 255, 0.88);
+  color: var(--gallery-text-secondary);
 }
 
 .gallery-login [role="status"]::before {
@@ -457,8 +453,8 @@
   inline-size: 7px;
   block-size: 7px;
   border-radius: 50%;
-  background: #84eee5;
-  box-shadow: 0 0 12px rgba(132, 238, 229, 0.85);
+  background: var(--gallery-accent);
+  box-shadow: 0 0 10px rgba(130, 214, 187, 0.72);
 }
 
 .gallery-login-form {
@@ -476,67 +472,66 @@
   font-size: 13.5px;
   font-weight: 550;
   line-height: 1.4;
-  color: rgba(242, 248, 255, 0.92);
-  letter-spacing: 0.015em;
-  text-shadow: 0 1px 8px rgba(0, 8, 20, 0.35);
+  color: rgba(242, 244, 243, 0.9);
+  letter-spacing: 0.01em;
 }
 
-/* Carved smoked-crystal input wells: translucent enough to feel glassy, dark enough for crisp WCAG contrast. */
+/* Precision 10px-radius smoked-crystal inputs aligned with gallery geometry. */
 .gallery-login input:not([type="hidden"]) {
   min-width: 0;
   width: 100%;
-  min-height: 52px;
-  padding: 13px 18px;
+  min-height: 50px;
+  padding: 12px 16px;
   font: 15px/1.4 var(--gallery-font-body);
-  color: #ffffff;
-  background: rgba(5, 11, 22, 0.36);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  border-radius: 16px;
+  color: var(--gallery-text-primary);
+  background: rgba(10, 12, 15, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: var(--gallery-radius-sm);
   box-shadow:
-    inset 0 2px 4px rgba(0, 6, 18, 0.44),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.28),
-    0 1px 0 rgba(255, 255, 255, 0.08);
+    inset 0 1.5px 3px rgba(0, 0, 0, 0.45),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.16),
+    0 1px 0 rgba(255, 255, 255, 0.05);
   transition: border-color 0.16s ease, background-color 0.16s ease, box-shadow 0.16s ease;
 }
 
 .gallery-login input:not([type="hidden"])::placeholder {
-  color: rgba(200, 218, 240, 0.56);
+  color: rgba(163, 168, 174, 0.62);
 }
 
 .gallery-login input:not([type="hidden"]):hover {
-  border-color: rgba(255, 255, 255, 0.38);
-  background: rgba(7, 15, 29, 0.46);
+  border-color: rgba(255, 255, 255, 0.26);
+  background: rgba(13, 16, 20, 0.68);
 }
 
 .gallery-login input:not([type="hidden"]):focus {
-  border-color: rgba(176, 248, 236, 0.88);
-  background: rgba(6, 14, 28, 0.56);
+  border-color: rgba(130, 214, 187, 0.82);
+  background: rgba(12, 15, 19, 0.78);
   box-shadow:
-    inset 0 2px 4px rgba(0, 6, 18, 0.38),
-    inset 0 -1px 0 rgba(190, 252, 242, 0.55),
-    0 0 0 3.5px rgba(132, 238, 229, 0.24);
+    inset 0 1.5px 3px rgba(0, 0, 0, 0.36),
+    inset 0 -1px 0 rgba(130, 214, 187, 0.36),
+    0 0 0 3px rgba(130, 214, 187, 0.18);
 }
 
 .gallery-login input:not([type="hidden"]):focus-visible {
-  outline: 2px solid #96f2e4;
+  outline: 2px solid var(--gallery-accent);
   outline-offset: 2px;
 }
 
 .gallery-login input:not([type="hidden"])[aria-invalid="true"] {
-  border-color: rgba(255, 180, 185, 0.78);
+  border-color: rgba(255, 180, 185, 0.72);
 }
 
 .gallery-login input:not([type="hidden"]):is(:autofill, :-webkit-autofill) {
   box-shadow:
-    inset 0 0 0 2px rgba(168, 244, 232, 0.56),
-    inset 0 0 0 100vmax #0c1728;
-  border-color: rgba(168, 244, 232, 0.56);
-  -webkit-text-fill-color: #ffffff;
-  caret-color: #ffffff;
+    inset 0 0 0 2px rgba(130, 214, 187, 0.48),
+    inset 0 0 0 100vmax #101418;
+  border-color: rgba(130, 214, 187, 0.48);
+  -webkit-text-fill-color: var(--gallery-text-primary);
+  caret-color: var(--gallery-text-primary);
 }
 
 .gallery-login input:not([type="hidden"]):is(:autofill, :-webkit-autofill):focus-visible {
-  outline: 2px solid #96f2e4;
+  outline: 2px solid var(--gallery-accent);
   outline-offset: 3px;
 }
 
@@ -551,7 +546,7 @@
   text-shadow: 0 1px 10px rgba(0, 0, 0, 0.55);
 }
 
-/* Liquid Glass capsule CTA with curved specular dome highlight and immediate pointer-down response. */
+/* Precision 10px-radius liquid-glass mint button harmonizing with Zhinexus accent #82d6bb. */
 .gallery-login-submit,
 .gallery-login-start {
   position: relative;
@@ -559,54 +554,53 @@
   align-items: center;
   justify-content: center;
   inline-size: 100%;
-  min-block-size: 52px;
+  min-block-size: 50px;
   margin-block-start: 6px;
-  padding: 13px 22px;
-  border: 1px solid rgba(235, 255, 252, 0.72);
-  border-radius: 999px;
+  padding: 12px 20px;
+  border: 1px solid rgba(196, 246, 232, 0.56);
+  border-radius: var(--gallery-radius-sm);
   font: 600 15.5px/1.2 var(--gallery-font-body);
-  letter-spacing: 0.02em;
+  letter-spacing: 0.015em;
   text-align: center;
-  color: #041418;
+  color: #081214;
   background:
-    radial-gradient(120% 72% at 50% -18%, rgba(255, 255, 255, 0.78) 0%, rgba(255, 255, 255, 0.14) 52%, transparent 56%),
-    linear-gradient(180deg var(--in-oklab), rgba(186, 250, 238, 0.92) 0%, rgba(126, 224, 200, 0.86) 100%);
+    radial-gradient(120% 68% at 50% -20%, rgba(255, 255, 255, 0.58) 0%, rgba(255, 255, 255, 0.08) 52%, transparent 56%),
+    linear-gradient(180deg var(--in-oklab), #9ae2ca 0%, #78ccb1 100%);
   box-shadow:
-    inset 0 2px 1px rgba(255, 255, 255, 0.92),
-    inset 0 -2px 5px rgba(14, 96, 92, 0.32),
-    0 14px 30px -12px rgba(120, 232, 212, 0.56),
-    0 2px 6px rgba(0, 10, 24, 0.32);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.78),
+    inset 0 -1.5px 4px rgba(18, 86, 74, 0.28),
+    0 10px 24px -12px rgba(130, 214, 187, 0.44),
+    0 2px 6px rgba(0, 0, 0, 0.3);
   cursor: pointer;
   transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1), filter 0.16s ease, box-shadow 0.16s ease;
 }
 
 .gallery-login-submit:hover,
 .gallery-login-start:hover {
-  color: #041418;
+  color: #081214;
   filter: brightness(1.06);
   transform: translateY(-1px);
   box-shadow:
-    inset 0 2px 1px rgba(255, 255, 255, 0.98),
-    inset 0 -2px 5px rgba(14, 96, 92, 0.28),
-    0 18px 34px -12px rgba(126, 238, 220, 0.68),
-    0 4px 10px rgba(0, 10, 24, 0.36);
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.88),
+    inset 0 -1.5px 4px rgba(18, 86, 74, 0.24),
+    0 14px 28px -12px rgba(130, 214, 187, 0.54),
+    0 4px 10px rgba(0, 0, 0, 0.36);
 }
 
 .gallery-login-submit:active,
 .gallery-login-start:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
   transition: transform 100ms ease-out;
   filter: brightness(0.97);
 }
 
 .gallery-login-help {
-  margin: 28px 0 0;
-  padding-block-start: 22px;
-  border-block-start: 1px solid rgba(255, 255, 255, 0.16);
+  margin: 26px 0 0;
+  padding-block-start: 20px;
+  border-block-start: 1px solid rgba(255, 255, 255, 0.1);
   font-size: 13.5px;
   line-height: 1.5;
-  color: rgba(232, 242, 255, 0.84);
-  text-shadow: 0 1px 10px rgba(0, 8, 22, 0.55);
+  color: var(--gallery-text-muted);
   text-align: center;
 }
 
@@ -620,76 +614,76 @@
   margin: 0;
 }
 
-/* ---------- GPU-Composited Dynamic Background & Optical Motion ---------- */
+/* ---------- Restrained GPU-Composited Optical Motion ---------- */
 
 @media (prefers-reduced-motion: no-preference) {
   .gallery-login-orb-cobalt {
-    animation: gallery-login-orb-a 16s ease-in-out infinite;
+    animation: gallery-login-orb-a 22s ease-in-out infinite;
   }
 
   .gallery-login-orb-mint {
-    animation: gallery-login-orb-b 20s ease-in-out -5s infinite;
+    animation: gallery-login-orb-b 26s ease-in-out -6s infinite;
   }
 
   .gallery-login-orb-prism {
-    animation: gallery-login-orb-c 22s ease-in-out -9s infinite;
+    animation: gallery-login-orb-c 28s ease-in-out -10s infinite;
   }
 
   .gallery-login-orb-glacier {
-    animation: gallery-login-orb-d 14s ease-in-out -3s infinite;
+    animation: gallery-login-orb-d 20s ease-in-out -4s infinite;
   }
 
   .gallery-login-wave-drift {
-    animation: gallery-login-wave-flow 18s ease-in-out infinite;
+    animation: gallery-login-wave-flow 24s ease-in-out infinite;
   }
 
   .gallery-login-sphere-a {
-    animation: gallery-login-sphere-float-a 15s ease-in-out infinite;
+    animation: gallery-login-sphere-float-a 20s ease-in-out infinite;
   }
 
   .gallery-login-sphere-b {
-    animation: gallery-login-sphere-float-b 19s ease-in-out -6s infinite;
+    animation: gallery-login-sphere-float-b 24s ease-in-out -7s infinite;
   }
 
   .gallery-login-filament-pulse {
-    opacity: 0.92;
-    animation: gallery-login-filament-race 6.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    opacity: 0.78;
+    animation: gallery-login-filament-race 8.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
   }
 
   .gallery-login-filament-pulse-alt {
-    animation-duration: 8.2s;
-    animation-delay: -3.2s;
+    animation-duration: 10.5s;
+    animation-delay: -4s;
   }
 
   .gallery-login-comet {
-    opacity: 1;
-    animation: gallery-login-orbit 9.5s linear -2s infinite;
+    opacity: 0.92;
+    animation: gallery-login-orbit 11s linear -2s infinite;
   }
 
   .gallery-login-comet-alt {
-    animation-duration: 12.5s;
-    animation-delay: -5s;
+    animation-duration: 14.5s;
+    animation-delay: -5.5s;
     animation-direction: reverse;
   }
 
   .gallery-login-aura {
-    animation: gallery-login-aura-breathe 10s ease-in-out infinite alternate;
+    animation: gallery-login-aura-breathe 12s ease-in-out infinite alternate;
   }
 
   .gallery-login-particle {
-    animation: gallery-login-particle-drift 14s ease-in-out infinite;
+    animation: gallery-login-particle-drift 18s ease-in-out infinite;
   }
 
   .gallery-login-stream {
-    animation: gallery-login-stream-rise 10s linear infinite;
+    animation: gallery-login-stream-rise 13s linear infinite;
   }
 
   .gallery-login-ring {
-    animation: gallery-login-float 9s ease-in-out infinite;
+    animation: gallery-login-float 10s ease-in-out infinite;
   }
 
   .gallery-login-panel-sheen::after {
-    animation: gallery-login-sheen-sweep 11s ease-in-out -2s infinite;
+    animation: gallery-login-sheen-sweep 13s ease-in-out -3s infinite;
   }
 
   .gallery-login [role="status"]::before {
@@ -699,44 +693,44 @@
 
 @keyframes gallery-login-orb-a {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  33% { transform: translate3d(-44px, 32px, 0) scale(1.08); }
-  66% { transform: translate3d(34px, -22px, 0) scale(0.95); }
+  33% { transform: translate3d(-28px, 22px, 0) scale(1.05); }
+  66% { transform: translate3d(24px, -16px, 0) scale(0.96); }
 }
 
 @keyframes gallery-login-orb-b {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(-52px, -38px, 0) scale(1.1); }
+  50% { transform: translate3d(-34px, -24px, 0) scale(1.06); }
 }
 
 @keyframes gallery-login-orb-c {
   0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
-  50% { transform: translate3d(58px, -28px, 0) scale(1.08); }
+  50% { transform: translate3d(38px, -18px, 0) scale(1.05); }
 }
 
 @keyframes gallery-login-orb-d {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(0.96); opacity: 0.72; }
-  50% { transform: translate3d(-38px, -46px, 0) scale(1.14); opacity: 1; }
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.97); opacity: 0.68; }
+  50% { transform: translate3d(-26px, -30px, 0) scale(1.08); opacity: 0.94; }
 }
 
 @keyframes gallery-login-wave-flow {
   0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(-24px, 16px, 0); }
+  50% { transform: translate3d(-16px, 12px, 0); }
 }
 
 @keyframes gallery-login-sphere-float-a {
   0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(-32px, 28px, 0); }
+  50% { transform: translate3d(-22px, 18px, 0); }
 }
 
 @keyframes gallery-login-sphere-float-b {
   0%, 100% { transform: translate3d(0, 0, 0); }
-  50% { transform: translate3d(38px, -24px, 0); }
+  50% { transform: translate3d(26px, -16px, 0); }
 }
 
 @keyframes gallery-login-filament-race {
   0% { stroke-dashoffset: 112; opacity: 0; }
-  12% { opacity: 0.95; }
-  85% { opacity: 0.95; }
+  12% { opacity: 0.82; }
+  85% { opacity: 0.82; }
   100% { stroke-dashoffset: -14; opacity: 0; }
 }
 
@@ -746,32 +740,32 @@
 }
 
 @keyframes gallery-login-aura-breathe {
-  0% { transform: scale(0.96); opacity: 0.8; }
-  100% { transform: scale(1.06); opacity: 1; }
+  0% { transform: scale(0.97); opacity: 0.78; }
+  100% { transform: scale(1.04); opacity: 0.96; }
 }
 
 @keyframes gallery-login-particle-drift {
-  0%, 100% { transform: translate3d(0, 0, 0) scale(0.9); opacity: 0.22; }
-  50% { transform: translate3d(10px, -26px, 0) scale(1.2); opacity: 0.78; }
+  0%, 100% { transform: translate3d(0, 0, 0) scale(0.92); opacity: 0.18; }
+  50% { transform: translate3d(8px, -20px, 0) scale(1.14); opacity: 0.62; }
 }
 
 @keyframes gallery-login-stream-rise {
-  0% { transform: translate3d(0, 72px, 0); opacity: 0; }
-  20% { opacity: 0.52; }
-  75% { opacity: 0.34; }
-  100% { transform: translate3d(0, -140px, 0); opacity: 0; }
+  0% { transform: translate3d(0, 64px, 0); opacity: 0; }
+  20% { opacity: 0.4; }
+  75% { opacity: 0.24; }
+  100% { transform: translate3d(0, -120px, 0); opacity: 0; }
 }
 
 @keyframes gallery-login-sheen-sweep {
-  0%, 62% { transform: translate3d(-48%, 0, 0); opacity: 0; }
-  72% { opacity: 1; }
-  92% { transform: translate3d(52%, 0, 0); opacity: 0.85; }
+  0%, 66% { transform: translate3d(-48%, 0, 0); opacity: 0; }
+  75% { opacity: 1; }
+  93% { transform: translate3d(52%, 0, 0); opacity: 0.75; }
   100% { transform: translate3d(60%, 0, 0); opacity: 0; }
 }
 
 @keyframes gallery-login-float {
   0%, 100% { transform: translateY(0) rotateX(2deg) rotateY(-6deg); }
-  50% { transform: translateY(-9px) rotateX(-8deg) rotateY(10deg); }
+  50% { transform: translateY(-7px) rotateX(-6deg) rotateY(8deg); }
 }
 
 @keyframes gallery-login-pulse {
@@ -792,7 +786,7 @@
 
   .gallery-login-stage {
     align-content: start;
-    padding-block-start: clamp(24px, 6vh, 48px);
+    padding-block-start: clamp(28px, 6vh, 52px);
   }
 
   .gallery-login-orb-cobalt {
@@ -809,13 +803,13 @@
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  .gallery-login-home,
+  .gallery-login-bar,
   .gallery-login-panel {
-    background: #121824;
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: var(--gallery-surface);
+    border: 1px solid var(--gallery-border);
   }
 
-  .gallery-login-home,
+  .gallery-login-bar,
   .gallery-login-panel-lens {
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
@@ -828,14 +822,14 @@
 }
 
 @media (prefers-contrast: more) {
-  .gallery-login-home,
+  .gallery-login-bar,
   .gallery-login-panel {
-    background: #0f1520;
+    background: #121518;
     border: 1px solid rgba(255, 255, 255, 0.42);
   }
 
   .gallery-login input:not([type="hidden"]) {
-    background: #080d16;
+    background: #0a0c0e;
     border-color: rgba(255, 255, 255, 0.48);
   }
 }
@@ -848,7 +842,6 @@
     transition: none;
   }
 
-  .gallery-login-home:active,
   .gallery-login-submit:hover,
   .gallery-login-start:hover,
   .gallery-login-submit:active,
@@ -858,7 +851,7 @@
 }
 
 @media (forced-colors: active) {
-  .gallery-login-home,
+  .gallery-login-bar,
   .gallery-login-panel,
   .gallery-login input:not([type="hidden"]),
   .gallery-login-submit,

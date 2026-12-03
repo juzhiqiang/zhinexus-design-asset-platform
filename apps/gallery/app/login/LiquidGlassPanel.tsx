@@ -23,9 +23,9 @@ function buildConvexLensMapDataUri(): string {
     '<stop offset="100%" stop-color="rgb(128,11,128)"/>',
     '</linearGradient>',
     '</defs>',
-    '<rect width="200" height="200" rx="22" fill="rgb(128,128,128)"/>',
-    '<rect width="200" height="200" rx="22" fill="url(#gx)" style="mix-blend-mode:normal" opacity="0.9"/>',
-    '<rect width="200" height="200" rx="22" fill="url(#gy)" style="mix-blend-mode:overlay" opacity="0.9"/>',
+    '<rect width="200" height="200" rx="14" fill="rgb(128,128,128)"/>',
+    '<rect width="200" height="200" rx="14" fill="url(#gx)" style="mix-blend-mode:normal" opacity="0.88"/>',
+    '<rect width="200" height="200" rx="14" fill="url(#gy)" style="mix-blend-mode:overlay" opacity="0.88"/>',
     '</svg>',
   ].join('');
   return `data:image/svg+xml,${encodeURIComponent(svg)}`;
@@ -78,8 +78,8 @@ export function LiquidGlassPanel({ children }: { children: ReactNode }) {
         <defs>
           <filter id={filterId} x="0%" y="0%" width="100%" height="100%" colorInterpolationFilters="sRGB">
             <feImage href={LENS_MAP_URI} x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="lensMap" />
-            <feDisplacementMap in="SourceGraphic" in2="lensMap" scale="26" xChannelSelector="R" yChannelSelector="G" result="refracted" />
-            <feGaussianBlur in="refracted" stdDeviation="2.4" result="softGlass" />
+            <feDisplacementMap in="SourceGraphic" in2="lensMap" scale="22" xChannelSelector="R" yChannelSelector="G" result="refracted" />
+            <feGaussianBlur in="refracted" stdDeviation="2" result="softGlass" />
           </filter>
         </defs>
       </svg>
