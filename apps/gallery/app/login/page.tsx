@@ -1,5 +1,6 @@
 import { ZhinexusMark } from '../_home/icons';
 import { companyLoginUrl, platformApiOrigin } from '../lib/auth';
+import { LiquidGlassPanel } from './LiquidGlassPanel';
 import { LoginSessionGuard } from './LoginSessionGuard';
 import './login.css';
 
@@ -32,6 +33,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
   return (
     <main className="gallery-login">
       <div className="gallery-login-ambient" aria-hidden="true" />
+      <div className="gallery-login-orbs" aria-hidden="true">
+        <span className="gallery-login-orb gallery-login-orb-cobalt" />
+        <span className="gallery-login-orb gallery-login-orb-mint" />
+        <span className="gallery-login-orb gallery-login-orb-prism" />
+      </div>
       <header className="gallery-login-bar">
         <a className="gallery-login-home" href="/">
           <ZhinexusMark size={24} />
@@ -64,7 +70,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
               <span>VUE 3 / REACT 19</span>
             </p>
           </div>
-          <section className="gallery-login-panel" aria-labelledby="login-heading">
+          <LiquidGlassPanel>
             <div className="gallery-login-head">
               <h1 id="login-heading">登录组件画廊</h1>
               <p className="gallery-login-lead">使用平台账号登录，查看你有权限访问的组件。</p>
@@ -101,7 +107,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                 </div>
               )}
             </LoginSessionGuard>
-          </section>
+          </LiquidGlassPanel>
         </div>
       </div>
     </main>
