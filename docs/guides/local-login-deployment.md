@@ -23,6 +23,8 @@ Gallery 登录页必须保留 `Referrer-Policy: strict-origin`，使浏览器的
 
 默认 `PLATFORM_IDENTITY_MODE=keycloak`，未设置或空值也使用该默认模式；这不要求外部 OIDC 部署补齐 local 变量。仅当显式选择 `local` 时，预检要求下面六个身份变量都有非空值，即使运行时代码对部分字段存在默认值也必须显式登记。身份模式拼写错误会拒绝。
 
+当前生产模板的托管身份参数仅支持 local。使用普通外部 OIDC 时，只配置 `PLATFORM_OIDC_*` 和接入配置，须留空 `PLATFORM_SELF_MANAGED_ISSUER`；否则预检拒绝。非空的 self-managed issuer 会让运行时启用托管 Keycloak 账号适配器，而当前模板未透传该适配器的管理端地址、客户端和 Secret；不要将它当作外部 OIDC issuer 的别名。其他完整托管 Keycloak 部署的运行时能力不变。
+
 以下仅为无凭据示例；在受控部署环境中替换域名、客户端标识、回调端口和 CIDR。数据库、存储、发布 Token、镜像及 Secret 文件继续按生产模板注入，不写入仓库。
 
 ```text
@@ -83,6 +85,8 @@ API / worker 所在网络须把 `api.example.com` 解析到可信服务入口的
 | 其他 identity 路径 / 方法 | 默认拒绝，包括 `/identity/login`、`/identity/password`、`GET /identity/authorize` 与子路径变体 |
 
 入口限制依据真实连接来源，不信任客户端提供的转发头。Admin 页面和管理 API 继续只对内网 / VPN 开放；CLI 浏览器登录及 token 交换需在相应可信网络内完成。源站端口不得绕过 TLS 入口直接暴露。公开登录不授予管理权限或全部私有资产权限。
+
+两份入口模板在 API server 级覆盖 `X-Platform-Login-Scope`：公网非可信来源固定为 `web`，经来源 ACL 允许的内部连接为 `internal`。生产 API 的 CLI 授权分支在验密、首登改密和发码之前要求精确 `internal`；Web 分支仍须完整验证登录尝试，标记不能绕过 Cookie / Origin / nonce / PKCE。该标记只是受控入口的内部信息，不能由客户端决定；源站防火墙必须只允许受控入口，其他反向代理若替换模板也须执行相同覆盖策略。API 与两份网关模板须同批部署，否则 CLI 授权会按默认拒绝处理。
 
 ## 预检与上线验收
 

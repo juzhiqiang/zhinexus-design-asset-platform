@@ -1142,3 +1142,63 @@ Windows，全局 pnpm 12.18.0；系统 Node v24.6.0 无法安装当前依赖，�
 - `pnpm verify:workspace`、`pnpm verify:docs`、`pnpm verify:release`、`git diff --check` 通过。原始架构 SHA-256 保持 `E59BB77EDE1497D349FCC5EAE49BF892E1C92572F4777535FF13B89E1A371723`。
 
 未通过与边界：曾运行全仓 `pnpm test`，T10 161 通过、7 跳过；Vitest 的 CLI 自动下载 Chromium 安装用例在 240 秒超时，未得完整聚合结果后中断，因此不声称全仓测试通过。T17 的 14 项失败定位为独立工作树缺少固定浏览器目录；设置 `T17_MATRIX_PLAYWRIGHT_BROWSERS_PATH` 指向现有本机 Playwright 缓存后，单独复跑 `tests/acceptance/t17-matrix/browser.test.ts` 22 项全部通过。主工作区开发服务验证有两项依赖请求序号的用例受 StrictMode 双执行影响、一次顶栏热更新旧链接，最终本次交付以独立生产构建的 35 项通过为准。iframe load 仅表示文档加载，不证明组件业务异步渲染全部完成。未执行 push、tag、生产部署或组件重新发布。
+
+## 2026-12-03 账号密码登录上线适配
+
+本记录追加于上次登录与加载验收之后。基线 `b41aa8e8`（平台 0.2.42），独立分支 `codex/fix-local-login-deployment`。用户授权实现现有账号密码的上线体验，公司 SSO 留待后续。没有修改公共契约、数据库模型、组件产物或原始架构文件。
+
+### 实现与问题复现
+
+- `555be980`：生产 Compose 向 API / worker 透传 local 身份参数；预检核对同站 HTTPS、issuer、JWKS、audience、客户端、固定回调及 outbound，一致性错误只报告变量名与固定文本。部署子任务测试 RED 为 50 失败 / 26 通过，完成后 76/76 通过。
+- `93718552`：画廊公开登录页、首登换密与错误反馈；网页登录授权在检查密码前校验持久化尝试、唯一 attempt Cookie、目标 Origin、nonce、PKCE、当前 generation 及有效期。Admin / CLI 保持内网登录入口；公网精确开放 authorize / discovery / JWKS，token 仅可信服务网络可达。
+- 真实 HTTPS 验收先复现生产新库 JWKS 503，定位到签名密钥仅在开发初始化；改为启用 local 身份时初始化。随后复现 callback 401，定位到网络层覆盖 `application/x-www-form-urlencoded` 为 JSON；保留显式 Content-Type 后授权码交换成功。
+- Chromium 原生跨源 POST 实测：登录页面的 `no-referrer` 会产生 `Origin: null`；采用 `strict-origin` 保留可校验来源并去掉查询串，授权响应仍为 `no-referrer`。页面动态渲染、禁索引、禁止共享缓存和嵌套框架；不在 URL、入口日志中传密码。
+- `08114bfd`：独立升版至平台 0.2.43、Gallery 0.1.23、API 0.1.19，并同步 CHANGELOG。
+
+### 实际验证
+
+Windows，Node v26.13.0、pnpm 12.18.0、Docker 29.8.2。沿用仓库已有工具链和本机 Playwright 缓存，无新增 PowerShell 启动入口。除浏览器安装专项外，浏览器缓存通过 `PLAYWRIGHT_BROWSERS_PATH` 显式指定。命令均在本任务隔离工作树执行。
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm install --frozen-lockfile` | 通过，无依赖和锁文件变更 |
+| `pnpm exec vitest run tests/integration/access-network.test.ts tests/unit/admin-login-page.test.ts tests/unit/local-web-authorization.test.ts tests/unit/local-identity.test.ts tests/gallery/login-page.test.ts tests/infra/gallery-admin-ingress.test.ts --reporter=dot --silent` | 6 文件、89 项通过；其中实际 Docker Nginx 入口 15 项，无 Docker 跳过 |
+| `pnpm exec vitest run tests/unit/deployment.test.ts tests/unit/production-preflight.test.ts tests/gallery/login-page.test.ts --reporter=dot --silent` | 整合后 3 文件、84 项通过 |
+| `pnpm exec vitest run --config tests/platform/vitest.config.ts tests/platform/local-development.test.ts tests/platform/cli-login-methods.test.ts tests/platform/gallery-admin-browser-session.test.ts --reporter=dot --silent` | 3 文件、8 项通过；隔离 PostgreSQL / MinIO、真实 HTTP、CLI 与外部 OIDC 浏览器回归 |
+| `pnpm --filter @company/gallery build`；`pnpm exec vitest run --config tests/acceptance/local-login.config.ts --reporter=dot --silent` | 构建时设 `NEXT_PUBLIC_PLATFORM_API_URL=https://api.platform.test:19443`；1 个完整场景通过，使用真实生产 Next、API、PostgreSQL 和 Nginx HTTPS |
+| `pnpm exec turbo run build --force` | 11 项成功、0 缓存命中；曾用 `pnpm build --force` 因脚本重复 cache 参数被拒绝，后改用此命令 |
+| `pnpm typecheck` | 通过，包含根与 Gallery 测试类型检查 |
+| `pnpm verify:workspace`、`pnpm verify:docs`、`pnpm verify:release`、`git diff --check` | 通过 |
+| `pnpm verify:deployment` | 模板通过，`environmentValidated: false`、`productionAcceptance: false` |
+| `pnpm preflight:production` | 未提供目标环境，按预期报告 `exitCode: 2`；不表示生产预检通过 |
+
+HTTPS 场景覆盖登录入口、错密提示、首次换密、回到画廊显示姓名、刷新保持登录、退出后匿名、API host-only Secure HttpOnly Cookie 不出现在 Gallery、登录查询参数和密码不进入 Nginx access log、390px 无横向溢出及无页面异常。主代理检查桌面与移动截图；截图和运行日志仅保存在忽略目录 `test-results/`。初次测试使用隔离端口 19443 / 19473，后续审查补修另加 19444 作为不可信浏览器入口；测试清理自身容器与临时证书，未关闭用户 3000 / 5173–5177 开发服务。
+
+全仓 `pnpm test --reporter=dot --silent` 实际退出 1：T10 161 通过、7 跳过；Vitest 218 文件中 210 通过、7 失败、1 跳过，3,014 项通过、29 失败、3 跳过（676.19 秒）。失败均在未改动的 T16/T17 验收：工作树缺少 `.tools` 固定 Node / pnpm，或未设置 T17 固定浏览器目录；另一次 owned directory 清理拒绝是工具链校验提前失败后的伴随错误。没有修改测试断言。
+
+将主工作区已有 Node v26.13.0 与原生 pnpm 12.18.0 复制到本任务的忽略目录 `.tools`，令本次进程 PATH 优先使用它们，设置 `PLAYWRIGHT_BROWSERS_PATH` 和 `T17_MATRIX_PLAYWRIGHT_BROWSERS_PATH` 指向同一本机浏览器缓存，再运行：
+
+```powershell
+pnpm exec vitest run tests/integration/project-install-isolation.test.ts tests/integration/project-install-toolchain.test.ts tests/acceptance/t17-host/chain-failure.test.ts tests/acceptance/t17-host/chain.test.ts tests/acceptance/t17-host/runner.test.ts tests/acceptance/t17-matrix/browser.test.ts tests/acceptance/t17-matrix/product-executor.test.ts --reporter=dot --silent
+```
+
+复跑 7 文件、138 项全部通过（27.66 秒）。因此本轮全量运行的失败项已全部在正确环境复验通过，但没有重新完整运行一次 `pnpm test`，不记作该命令退出 0。原全量测试中的 CLI 新安装 Chromium 用例本轮未失败。原始日志与复跑日志分别保留为 `test-results/local-login-full-test.log`、`test-results/local-login-toolchain-retest.log`。
+
+### 独立审查补修
+
+独立只读审查在初版发现两项问题：P1，公开 `/identity/authorize` 可通过选择 CLI client / JSON Accept 绕过 Web 尝试绑定并进入 CLI 验密、首登改密与发码；P2，默认外部 OIDC 模式若误带 self-managed issuer，Compose 会启用缺少管理凭据的 Keycloak 适配器，旧预检却通过。主代理复核后补失败测试，3 文件出现 8 项预期失败、116 通过，再作以下最小修复：
+
+- 两份 Nginx 在 API server 级按真实来源 ACL 覆盖内部 `X-Platform-Login-Scope`，公网不可信来源固定 `web`；生产 CLI 授权在验密前要求精确 `internal`。缺失、未知及重复合并值均拒绝，开发例外沿用已有 `platform.development`，Web 仍经过全部尝试校验。客户端 Accept / Origin / 转发头不决定此权限；源站仍须只能由受控入口访问。
+- 生产模板预检拒绝 keycloak 模式下非空 `PLATFORM_SELF_MANAGED_ISSUER`（包括纯空白）；普通外部 OIDC 使用自身 `PLATFORM_OIDC_*` 配置。新增真实 `environmentOptions()` 回归，在隔离宿主变量后展开 Compose，逐项验证 API / worker 的合法 local 与普通外部 OIDC；未扩大本模板至托管 Keycloak 管理。
+- 对上述 6 文件登录/入口测试追加 deployment / production-preflight 重跑：8 文件、179 项通过，含真实 Docker Nginx 的伪造头覆盖以及可信/开发 CLI 首登发码。`pnpm build:services`、Gallery 生产构建与 `pnpm typecheck` 通过。
+- HTTPS 验收增强为可信服务入口 19443、不可信浏览器入口 19444、生产 Gallery 19473，保持浏览器可见 API origin 一致。实测携带正确临时密码、新密码、伪造 internal 头与 Admin Origin 的公网 CLI 请求返回 403，数据库口令摘要及 must_change 不变，授权码表仍为 0 行；随后完整网页登录、换密、姓名、刷新与退出通过。最终命令 `pnpm exec vitest run --config tests/acceptance/local-login.config.ts --reporter=dot --silent`：1 项通过，9.10 秒。首次增强运行在测试代理清理阶段超时，已显式释放 APIRequestContext 并关闭 CONNECT 双侧 socket 后复跑；未以超时结果宣称通过。最终日志 `test-results/local-login-review-https-final.log`。
+
+补修独立复审确认 P1/P2 均关闭，无新增阻断；审查者只读核对最终补丁及 HTTPS 日志，未冒充自行重跑测试。补修后真实平台 HTTP / CLI / 外部 OIDC 的同一 3 文件回归再次 8/8 通过（11.81 秒）。最终 `pnpm typecheck`、workspace / docs / release 检查与 `git diff --check` 通过；曾因测试的 CONNECT 入站连接实际为 Duplex 而出现 TS2740，已将资源集合改为两端共用的 Duplex 类型后重跑类型检查通过。
+
+补修提交 `8f31c2b3` 限制生产 CLI 授权并增强真实公网验收，`f1411469` 拦截生产模板不完整身份配置。该分支尚未发布，补修归入同一 0.2.43 发布周期，未再次递增版本。文档最终同步提交与完整提交列表可由分支 Git 历史核对。
+
+### 未覆盖边界
+
+目标预发布服务器、真实域名、证书和网络尚未提供；没有运行远端部署、目标 DNS/TLS 或跨公网/VPN/服务网络验收。上述临时证书验收的浏览器允许测试证书，服务端仍通过指定测试 CA 校验证书；不证明目标证书链可用。数据库中活动 OIDC revision、实际账号迁移、目标环境停用/撤权、告警与恢复演练仍按部署指南逐项验证。公司 SSO 未实施，本次不改变私有资产 ACL 或在线调试的执行边界。
+
+未执行主分支合并、push、tag 或组件重新发布。原始架构 SHA-256 保持 `E59BB77EDE1497D349FCC5EAE49BF892E1C92572F4777535FF13B89E1A371723`。

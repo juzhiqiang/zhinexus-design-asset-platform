@@ -7,8 +7,10 @@
 - 画廊使用自己的 `/login` 页面；后台及 CLI 浏览器登录仍使用内网后台 `/login`。
 - 保持现有 OIDC code + PKCE、数据库登录尝试、host-only HttpOnly Cookie 与固定成功回跳。失败回跳根据服务端保存的尝试选择入口，不接受客户端指定返回地址。
 - 浏览器账号授权校验登录尝试、Cookie、nonce、PKCE 与入口 Origin；失效尝试要求重新开始。CLI 使用原有精确注册的 loopback 回调。
+- 生产 CLI 授权还须由可信网关按连接来源写入内部登录作用域；公网请求不能通过 Accept / Origin 选择 CLI 分支。API 源站只接受受控入口连接，网关覆盖客户端的同名头。
 - 公网只放行 `POST /identity/authorize`、`GET /identity/.well-known/openid-configuration` 和 `GET /identity/jwks`；`POST /identity/token` 仅可信服务网络可达。其余 identity 路径继续默认拒绝。
 - 生产 local 模式下 Gallery、Admin、API 使用同站 HTTPS 子域，API 的内部 DNS 和可信网络使服务端能经过 HTTPS 获取 discovery/JWKS/token。
+- 当前 Compose 的托管身份透传仅支持 local；普通外部 OIDC 不设置 `PLATFORM_SELF_MANAGED_ISSUER`，误带该字段须被预检拒绝，避免启用缺少管理凭据的 Keycloak 适配器。
 - 不新增服务，不实现公司 SSO，不改变公共协议，不执行组件代码，不修改原始架构文档。
 - 目标预发布服务器未提供；本次交付仓库修改与本机隔离 HTTPS 验收，不声称实际远端部署。
 
@@ -40,8 +42,8 @@
 - 主代理负责 Task 1、网关与最终 HTTPS 验收；如并行，部署配置/预检在独立 worktree 中完成，禁止修改公共版本与锁文件。
 - Task 1 与 Task 2 共用上述固定路径与同站 HTTPS 配置；不新增 contracts 协议。
 - Task 1：画廊页面、目标路由、失败返回与尝试绑定已实现，RED → GREEN；单测、真实开发 HTTP、CLI 回归通过。
-- Task 2：网关 15 项真实 Docker Nginx 检查通过；生产配置与预检在独立分支实施，整合结果另记。
-- Task 3：生产 Next + Nginx + HTTPS + PostgreSQL 的完整登录场景已通过，桌面与 390px 移动布局已截图检查；整体验证与独立审查进行中。
+- Task 2：网关 15 项真实 Docker Nginx 检查通过；生产配置与预检已整合为 `555be980`，合并后部署、预检与登录页 84 项测试通过。模板检查通过，未提供目标环境时生产预检报告 `exitCode: 2`、`productionAcceptance: false`。
+- Task 3：本机实现与交付验收完成。生产 Next + 可信/不可信 Nginx + HTTPS + PostgreSQL 完整场景通过，桌面与 390px 移动布局已截图检查；独立审查发现的 P1/P2 已修复并复审关闭。相关 179 项、真实平台 8 项、构建和类型检查通过。全仓初跑的 29 项工具路径失败在补齐环境后逐文件复跑全部通过（7 文件、138 项），未将初跑退出 1 改记为全仓通过。详细命令、结果与未覆盖边界见[验证记录](../verification/admin-and-gallery-fixes.md#2026-12-03-账号密码登录上线适配)。目标服务器部署仍待环境输入。
 - `test-driven-development` 技能文件不可用；按本仓库 AGENTS 的 RED → GREEN 流程执行。
 - 验收发现并复现两项生产缺陷：启动未初始化签名公钥导致 discovery 后续 JWKS 503；授权码表单被网络层覆盖为 JSON Content-Type 导致 callback 401。均在原职责模块做最小修复，并增加真实 HTTPS 回归。
 - 登录页 Referrer-Policy 定为 `strict-origin`：浏览器实测 `no-referrer` 会把原生 POST Origin 置为 null；仅发送 origin 可同时保留来源校验并避免查询参数泄露。

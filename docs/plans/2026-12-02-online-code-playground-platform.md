@@ -68,3 +68,9 @@
 - 验收仍开放：真实 HTTPS 登录、首次改密、错误密码、停用与撤权、刷新和退出，以及画廊、后台和 CLI 的权限一致性须在目标环境验证。公司统一登录另行验证，不阻塞当前平台账号模式的预发布准备。
 
 本次仅更新范围文档，`pnpm verify:docs` 与 `git diff --check` 通过；未修改登录实现或网关配置，未部署服务。原始架构文档 SHA-256 保持 `E59BB77EDE1497D349FCC5EAE49BF892E1C92572F4777535FF13B89E1A371723`。
+
+## 2026-12-03 账号密码上线适配实施
+
+后续用户授权实施后，在独立分支 `codex/fix-local-login-deployment` 完成画廊 `/login`、登录尝试和浏览器绑定、公网精确身份路由及 local 生产配置预检。平台版本 0.2.43、Gallery 0.1.23、API 0.1.19。本机生产 Gallery、真实 API / PostgreSQL 与 Docker Nginx HTTPS 已验证错密、首次换密、显示姓名、刷新会话与退出；同时修复新库未初始化签名公钥和 token 表单被覆盖为 JSON 的生产缺陷。
+
+实施计划见[账号密码上线适配](2026-12-03-local-login-deployment.md)，部署参数与网络条件见[生产 local 登录部署](../guides/local-login-deployment.md)。目标服务器和域名尚未提供，未合入主分支、未推送或部署到远端；公司统一登录仍保留为后续范围。
