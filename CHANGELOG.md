@@ -1,5 +1,11 @@
 # 更新日志
 
+## [0.2.47] - 2026-12-03
+
+### 新增
+
+- 画廊 0.1.27 将公开画廊登录页升级为苹果风格液态玻璃（Liquid Glass）材质：背景光场透射折射、菲涅尔高光棱镜边框、桌面端随光标移动的镜面高光追踪、悬浮玻璃胶囊顶栏与即时按压反馈，同时补齐 `prefers-reduced-transparency`、`prefers-contrast`、`prefers-reduced-motion` 与 `forced-colors` 降级保护。
+
 ## [0.2.46] - 2026-12-03
 
 ### 新增
