@@ -1,4 +1,5 @@
 import { companyLoginUrl, platformApiOrigin } from '../lib/auth';
+import { LoginSessionGuard } from './LoginSessionGuard';
 import './login.css';
 
 export const dynamic = 'force-dynamic';
@@ -32,20 +33,21 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
       <section className="gallery-login-panel" aria-labelledby="login-heading">
         <h1 id="login-heading">登录组件画廊</h1>
         <p>使用平台账号登录，查看你有权限访问的组件。</p>
+        <LoginSessionGuard>
         {valid ? (
           <>
-            {reason ? <p id="login-error" role="alert">{messages[reason] ?? messages['invalid-request']}</p> : null}
             <form method="post" action={`${api.origin}/identity/authorize`}>
               {['client_id', 'redirect_uri', 'state', 'code_challenge', 'nonce'].map(name => <input key={name} type="hidden" name={name} value={field(name)} />)}
               <input type="hidden" name="scope" value="openid" />
               <label htmlFor="username">用户名</label>
-              <input id="username" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} defaultValue={username} maxLength={64} required />
+              <input id="username" name="username" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} defaultValue={username} maxLength={64} aria-describedby={reason ? 'login-error' : undefined} aria-invalid={reason === 'credentials' || undefined} required />
               <label htmlFor="password">{firstLogin ? '临时密码' : '密码'}</label>
-              <input id="password" name="password" type="password" autoComplete="current-password" aria-describedby={reason ? 'login-error' : undefined} required />
+              <input id="password" name="password" type="password" autoComplete="current-password" aria-describedby={reason ? 'login-error' : undefined} aria-invalid={reason === 'credentials' || undefined} required />
               {firstLogin ? <>
                 <label htmlFor="new-password">新密码</label>
                 <input id="new-password" name="new_password" type="password" autoComplete="new-password" minLength={12} aria-describedby="login-error" required />
               </> : null}
+              {reason ? <p id="login-error" role="alert">{messages[reason] ?? messages['invalid-request']}</p> : null}
               <button type="submit">{firstLogin ? '设置密码并登录' : '登录'}</button>
             </form>
             <p className="gallery-login-help">忘记密码？请联系平台管理员重置。</p>
@@ -56,6 +58,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <a className="gallery-login-start" href={companyLoginUrl}>{Object.keys(params).length ? '重新登录' : '开始登录'}</a>
           </>
         )}
+        </LoginSessionGuard>
       </section>
     </main>
   );

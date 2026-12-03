@@ -19,6 +19,14 @@ it('shows password errors and first-login replacement without echoing secrets', 
   expect(output).toContain('autoComplete="new-password"');
   expect(output).not.toContain('do-not-echo');
 });
+it('places credential feedback inside the form after the password and before submit', async () => {
+  const output = await html({ ...query, reason: 'credentials' });
+  const form = output.slice(output.indexOf('<form'), output.indexOf('</form>'));
+  expect(form).toContain('id="login-error"');
+  expect(form.indexOf('id="login-error"')).toBeGreaterThan(form.indexOf('id="password"'));
+  expect(form.indexOf('id="login-error"')).toBeLessThan(form.indexOf('<button'));
+  expect(form).toContain('aria-invalid="true"');
+});
 it.each([
   { ...query, redirect_uri: 'https://evil.example.com/callback' },
   { ...query, redirect_uri: 'http://127.0.0.1:18923/callback', nonce: '' },

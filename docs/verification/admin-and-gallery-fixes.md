@@ -1260,3 +1260,28 @@ HTTPS Chromium 实际执行返回历史页、重提旧表单、点击重新登�
 - 验收后关闭本次创建的 19573 / 19577 进程；在默认环境重新执行 Gallery 构建恢复本机构建配置，两端 typecheck 与根 `tsc --noEmit` 通过，保留原 3000 / 5173 / 5177 开发服务。
 
 独立复审确认生产测试的 P2 问题已关闭，未发现新增重要问题；复审者只读检查补丁及 `git diff HEAD --check`，上述测试由主代理实际运行。最终 workspace / docs 检查与暂存、未暂存差异格式检查通过。该补修在主目录形成独立修复提交，平台按 PATCH 升至 0.2.44，画廊 0.1.24、后台 0.0.18；未推送或部署远端。
+
+## 2026-12-03 画廊行内错误与已登录返回
+
+基线 `bf23b4dc`，主目录 main 开始时干净。用户要求画廊错误改为原表单小红字；已登录后返回登录页直接进入登录后的页面。此前页面只有服务端表单，没有进入/历史恢复时的会话核验。
+
+实现范围限于画廊：错误移到密码区域之后、提交按钮之前，取消背景与边框，使用 13px 红字并保留 alert / 输入关联。新增登录页会话检查，在首次进入和 `pageshow.persisted` 时直接请求现有 session API；只有新鲜成功响应且符合认证 payload 才以 `location.replace('/library')` 导航，不采用本地历史登录标记或共用客户端的离线回退结果。检查期间隐藏表单，匿名、401、服务异常保留登录入口；请求 5 秒超时，离页及重检时取消旧请求。不修改 contracts、API、Cookie、一次性授权或其他入口。
+
+RED：`pnpm exec playwright test -c tests/browser login-feedback.spec.ts -g gallery --workers=1 --reporter=line --timeout=12000` 实际 4 项预期失败、3 项通过：旧样式仍有色块、有效会话不跳转、恢复事件不重检、未隐藏检查中的表单。`pnpm exec vitest run tests/gallery/login-page.test.ts --reporter=dot --silent` 实际 1 失败 / 8 通过，旧错误提示在 form 外。随后做最小实现。
+
+GREEN（Node v24.6.0 / pnpm 12.18.0，Playwright 使用本机浏览器缓存）：
+
+| 命令 | 实际结果 |
+| --- | --- |
+| `pnpm exec playwright test -c tests/browser login-feedback.spec.ts --workers=1 --reporter=line --timeout=15000` | 开发页面 12/12 通过，5.5 秒；含现有 5 项后台反馈回归 |
+| `pnpm exec vitest run tests/gallery/login-page.test.ts tests/admin/login-page.test.ts --reporter=dot --silent` | 2 文件、27 项通过；验证原生表单、错误位置和输入状态关联 |
+| `pnpm --filter @company/gallery build`（临时设置 HTTPS 测试 API origin） | 真实 Next 生产构建通过，无 Turbo 命中 |
+| `pnpm exec vitest run --config tests/acceptance/local-login.config.ts --reporter=dot --silent` | 1 项完整真实 HTTPS 登录验收通过，10.52 秒 |
+| `pnpm exec playwright test -c tests/browser login-feedback.spec.ts --workers=1 --reporter=line --timeout=15000 --output=test-results/login-feedback-production` | 在独立 19573 / 19577 端口的两端 `next start` 生产页面上 12/12 通过，3.7 秒；通过 `GALLERY_TEST_ORIGIN` / `ADMIN_TEST_ORIGIN` 指向隔离地址 |
+| `pnpm --filter @company/gallery typecheck`、根与 `tests/gallery` 的 `tsc --noEmit` | 均通过 |
+
+真实 HTTPS 浏览器实测错密小红字、用户名保留、密码清空、首次换密、登录后返回旧页面、直接重访旧表单/已消费回调均自动进入公司组件；退出后重提旧表单仍拒绝，重新发起后可登录，再退出后直接访问登录页可停留。原账户姓名、Cookie 隔离、日志过滤与公开 CLI 拒绝断言保留。移动截图 `test-results/local-login-inline-error.png` 已检查。
+
+通用浏览器测试的会话/错误响应使用桩，覆盖服务端匿名/401/503覆盖本地旧状态、替换历史记录、检查期间不显示错误和模拟 `pageshow.persisted`；真实 HTTPS 测试实际执行 `goBack`，不声称强制触发了浏览器 BFCache。未实测 Firefox、WebKit、屏幕阅读器或目标远端环境，也未运行全仓套件。关闭仅本轮 19573 / 19577 测试进程后，在默认环境重新构建 Gallery，保留用户原开发服务。
+
+独立静态审查未发现阻断问题，确认新鲜会话响应、固定目标、请求取消与提示关联符合本轮需求；未另写超时、畸形 payload、请求交错完成的直接浏览器用例。最终 `pnpm verify:workspace`、`pnpm verify:docs`、`git diff --check` 通过；原始架构 SHA-256 仍为 `E59BB77EDE1497D349FCC5EAE49BF892E1C92572F4777535FF13B89E1A371723`。本轮独立修复后平台 PATCH 升至 0.2.45、画廊 0.1.25，其余包不变；未推送或部署远端。

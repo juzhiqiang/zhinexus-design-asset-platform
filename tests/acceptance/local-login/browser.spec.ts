@@ -105,6 +105,8 @@ it('logs into the production Gallery through real HTTPS Nginx, persists the name
     expect(loginPage!.headers()['cache-control']).toContain('no-store');
     expect(loginPage!.headers()['referrer-policy']).toBe('strict-origin');
     expect(loginPage!.headers()['content-security-policy']).toContain("frame-ancestors 'none'");
+    await browserExpect(page.getByLabel('用户名', { exact: true })).toBeVisible();
+    const oldLoginUrl = page.url();
     await mkdir('test-results', { recursive: true });
     await page.screenshot({ path: 'test-results/local-login-desktop.png', fullPage: true });
     await page.setViewportSize({ width: 390, height: 844 });
@@ -115,13 +117,16 @@ it('logs into the production Gallery through real HTTPS Nginx, persists the name
     const submitted = page.waitForRequest(request => request.url() === apiOrigin + '/identity/authorize');
     await page.getByRole('button', { name: '登录', exact: true }).click();
     expect(await (await submitted).headerValue('origin')).toBe(galleryOrigin);
-    const credentialError = page.locator('main').getByRole('alert');
+    const credentialError = page.locator('form').getByRole('alert');
     await browserExpect(credentialError).toHaveText('用户名或密码不正确，请重试。');
     await browserExpect(credentialError).toBeVisible();
-    await browserExpect(credentialError).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
-    await browserExpect(credentialError).toHaveCSS('border-top-style', 'solid');
+    await browserExpect(credentialError).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await browserExpect(credentialError).toHaveCSS('border-top-style', 'none');
+    await browserExpect(credentialError).toHaveCSS('font-size', '13px');
+    await browserExpect(credentialError).toHaveCSS('color', 'rgb(255, 180, 185)');
     await browserExpect(page.getByLabel('用户名', { exact: true })).toHaveValue(username);
     await browserExpect(page.getByLabel('密码', { exact: true })).toHaveValue('');
+    await page.screenshot({ path: 'test-results/local-login-inline-error.png', fullPage: true });
     expect(new URL(page.url()).origin).toBe(galleryOrigin);
     await page.getByLabel('密码', { exact: true }).fill(temporaryPassword);
     await page.getByRole('button', { name: '登录', exact: true }).click();
@@ -138,20 +143,33 @@ it('logs into the production Gallery through real HTTPS Nginx, persists the name
     await browserExpect(page.getByTestId('header-user-name')).toHaveText('预发布测试成员');
     expect((await context.cookies(apiOrigin)).find(cookie => cookie.name === '__Host-platform')).toMatchObject({ domain: 'api.platform.test', secure: true, httpOnly: true, path: '/' });
     expect((await context.cookies(galleryOrigin)).some(cookie => cookie.name === '__Host-platform')).toBe(false);
-    // Real back navigation restores a stale form, which must offer a fresh login attempt.
+    // A valid session skips login when returning to a stale form or consumed callback.
     await page.goBack();
-    await page.waitForURL(galleryOrigin + '/login?**');
-    const oldState = new URL(page.url()).searchParams.get('state');
-    await page.locator('input[name="username"]').fill(username);
-    await page.locator('input[name="password"]').fill(password);
-    if (await page.locator('input[name="new_password"]').count()) await page.locator('input[name="new_password"]').fill('UnusedReplacement!2026');
-    await page.locator('form button[type="submit"]').click();
+    await browserExpect(page).toHaveURL(galleryOrigin + '/library');
+    await browserExpect(page.getByTestId('header-user-name')).toHaveText('预发布测试成员');
+    await page.goto(oldLoginUrl);
+    await browserExpect(page).toHaveURL(galleryOrigin + '/library');
+    await page.goto(callbackResponse.url());
+    await browserExpect(page).toHaveURL(galleryOrigin + '/library');
+    await browserExpect(page.getByTestId('header-user-name')).toHaveText('预发布测试成员');
+    await page.getByTestId('header-user-trigger').click();
+    const [firstLogout] = await Promise.all([
+      page.waitForResponse(response => response.url() === apiOrigin + '/v1/auth/oidc/logout'),
+      page.getByTestId('header-account-panel').getByRole('button', { name: '退出登录' }).click(),
+    ]);
+    expect(firstLogout.status()).toBe(200);
+    await browserExpect(page.getByTestId('library-unauthenticated')).toBeVisible();
+    // Without a valid session the old form must still be rejected, then allow a fresh login.
+    await page.goto(oldLoginUrl);
+    await page.getByLabel('用户名', { exact: true }).fill(username);
+    await page.getByLabel('密码', { exact: true }).fill(password);
+    await page.getByRole('button', { name: '登录', exact: true }).click();
     await page.waitForURL(galleryOrigin + '/login?reason=invalid-request');
     await browserExpect(page.locator('main').getByRole('alert')).toContainText('已过期');
     await browserExpect(page.locator('main').getByRole('alert')).not.toContainText('密码不正确');
     await page.getByRole('link', { name: '重新登录', exact: true }).click();
     await page.waitForURL(galleryOrigin + '/login?**');
-    expect(new URL(page.url()).searchParams.get('state')).not.toBe(oldState);
+    expect(new URL(page.url()).searchParams.get('state')).not.toBe(new URL(oldLoginUrl).searchParams.get('state'));
     await page.getByLabel('用户名', { exact: true }).fill(username);
     await page.getByLabel('密码', { exact: true }).fill(password);
     const repeatedCallback = page.waitForResponse(response => response.url().startsWith(apiOrigin + '/v1/auth/oidc/callback?'));
@@ -162,9 +180,7 @@ it('logs into the production Gallery through real HTTPS Nginx, persists the name
     await browserExpect(page.getByTestId('header-user-name')).toHaveText('预发布测试成员');
     // Revisiting the consumed callback must not display a raw UNAUTHENTICATED document.
     await page.goto(repeatedResponse.url());
-    await page.waitForURL(galleryOrigin + '/login?reason=invalid-request');
-    await browserExpect(page.locator('main').getByRole('alert')).toContainText('已过期');
-    await page.goto(galleryOrigin + '/library');
+    await browserExpect(page).toHaveURL(galleryOrigin + '/library');
     await browserExpect(page.getByTestId('header-user-name')).toHaveText('预发布测试成员');
     await page.getByTestId('header-user-trigger').click();
     const [logout] = await Promise.all([
@@ -176,6 +192,9 @@ it('logs into the production Gallery through real HTTPS Nginx, persists the name
     await page.reload();
     await browserExpect(page.locator('header').getByRole('link', { name: '登录', exact: true })).toBeVisible();
     expect((await context.cookies(apiOrigin)).some(cookie => cookie.name === '__Host-platform')).toBe(false);
+    await page.goto(galleryOrigin + '/login');
+    await browserExpect(page.getByRole('link', { name: '开始登录', exact: true })).toBeVisible();
+    await browserExpect(page).toHaveURL(galleryOrigin + '/login');
     expect(errors).toEqual([]);
     const log = containers.map(name => execFileSync('docker', ['exec', name, 'cat', '/var/log/nginx/api-access.log', '/var/log/nginx/gallery-access.log'], { encoding: 'utf8', windowsHide: true })).join('\n');
     expect(log).not.toMatch(/state=|code=|password=|AcceptanceTemp|AcceptanceChanged/);
