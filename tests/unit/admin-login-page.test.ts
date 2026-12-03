@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { CompanyOidc } from '../../apps/api/dist/access/oidc.js';
 import { PlatformError } from '../../apps/api/dist/errors.js';
 import { LocalIdentityController } from '../../apps/api/dist/identity/local/controller.js';
@@ -45,6 +45,46 @@ const firstLoginStore = {
 };
 /** Only the failure path is exercised here, so the signing key is never reached. */
 const keys = { active: async () => ({ kid: 'kid', key: {} }) };
+
+it.each([
+  ['application/json', 'https://evil.example.com', undefined],
+  ['application/json', ADMIN_ORIGIN, 'web'],
+  [undefined, undefined, 'web'],
+  [BROWSER_ACCEPT, ADMIN_ORIGIN, 'web'],
+  ['application/json', ADMIN_ORIGIN, 'unknown'],
+  ['application/json', ADMIN_ORIGIN, 'internal, internal'],
+] as const)('rejects public CLI authorization before reading credentials (%#)', async (accept, origin, loginScope) => {
+  const loginCandidate = vi.fn(async () => candidate);
+  const credential = vi.fn(firstLoginStore.credential);
+  const putCredential = vi.fn();
+  const putAuthorizationCode = vi.fn();
+  const service = new LocalIdentityService({ loginCandidate, credential, putCredential, putAuthorizationCode } as never, keys as never, options);
+  const controller = new LocalIdentityController({ localIdentity: service, adminOrigin: ADMIN_ORIGIN } as never);
+  const redirect = vi.fn();
+  const result = controller.authorize({ ...submission, client_id: options.cliClientId,
+    redirect_uri: options.cliRedirectUris[0], new_password: 'replacement-pass-123' }, { redirect }, accept, undefined, origin, loginScope);
+  if (accept === BROWSER_ACCEPT) {
+    await result;
+    expect(new URL(redirect.mock.calls[0]![1]).searchParams.get('reason')).toBe('invalid-request');
+  } else await expect(result).rejects.toMatchObject({ code: 'FORBIDDEN' });
+  expect(loginCandidate).not.toHaveBeenCalled();
+  expect(credential).not.toHaveBeenCalled();
+  expect(putCredential).not.toHaveBeenCalled();
+  expect(putAuthorizationCode).not.toHaveBeenCalled();
+});
+
+it.each([false, true])('keeps trusted CLI credentials reachable (development=%s)', async development => {
+  const putAuthorizationCode = vi.fn(), putCredential = vi.fn();
+  const service = new LocalIdentityService({ ...firstLoginStore, putCredential, putAuthorizationCode } as never, keys as never, options);
+  const controller = new LocalIdentityController({ localIdentity: service, adminOrigin: ADMIN_ORIGIN, development } as never);
+  const redirect = vi.fn();
+  await controller.authorize({ ...submission, client_id: options.cliClientId, redirect_uri: options.cliRedirectUris[0], new_password: 'replacement-pass-123' },
+    { redirect }, BROWSER_ACCEPT, undefined, ADMIN_ORIGIN, development ? undefined : 'internal');
+  expect(redirect.mock.calls[0]![0]).toBe(303);
+  expect(new URL(redirect.mock.calls[0]![1]).searchParams.get('code')).toMatch(/^[A-Za-z0-9_-]{43}$/);
+  expect(putCredential).toHaveBeenCalledOnce();
+  expect(putAuthorizationCode).toHaveBeenCalledOnce();
+});
 
 async function authorizeAs(store: unknown, accept: string | undefined, extra: Record<string, unknown> = {}) {
   const service = new LocalIdentityService(store as never, keys as never, options);

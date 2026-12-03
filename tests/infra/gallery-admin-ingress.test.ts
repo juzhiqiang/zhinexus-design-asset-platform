@@ -248,6 +248,19 @@ describe('画廊 / 管理端入口的真实代理行为', () => {
   const spoof = { 'x-forwarded-for': '203.0.113.7', forwarded: 'for=203.0.113.7', 'x-real-ip': '203.0.113.7' };
   const json = { 'content-type': 'application/json' };
 
+  it.skipIf(!docker)('登录作用域只由入口连接来源写入，客户端无法伪造内网 CLI 权限', async () => {
+    for (const [trust, listener, scope] of [
+      ['untrusted', 'public443', 'web'], ['trusted', 'public443', 'internal'], ['trusted', 'internal8443', 'internal'],
+    ] as const) {
+      expect(await call(trust, listener, API_HOST, '/identity/authorize', { method: 'POST',
+        headers: { ...json, ...spoof, 'x-platform-login-scope': scope === 'web' ? 'internal' : 'web', accept: 'application/json' },
+        body: JSON.stringify({ client_id: 'zhinexus-cli' }) })).toBe(200);
+      expect(lastHitFor(API_HOST)!['x-platform-login-scope']).toBe(scope);
+      expect(lastHitFor(API_HOST)!.forwarded).toBeUndefined();
+      expect(lastHitFor(API_HOST)!['x-forwarded-for']).toMatch(/^172\.\d+\.\d+\.\d+$/);
+    }
+  });
+
   it.skipIf(!docker)('分类管理和发布选项沿用可信网络管理路由且拒绝公网伪造来源', async () => {
     for (const [method, path] of [['GET', '/v1/categories'], ['POST', '/v1/categories'], ['POST', '/v1/categories/general/update'], ['GET', '/v1/publishing/options']] as [string, string][]) {
       const before = hitsFor(API_HOST).length;

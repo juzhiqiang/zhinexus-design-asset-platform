@@ -35,7 +35,7 @@ export class LocalIdentityController {
    */
   @Post('authorize') @HttpCode(303)
   @Header('Cache-Control', 'no-store') @Header('Referrer-Policy', 'no-referrer')
-  async authorize(@Body() body: Record<string, unknown>, @Res() response: { redirect(code: number, url: string): void }, @Headers('accept') accept?: string, @Headers('cookie') cookies?: string, @Headers('origin') origin?: string) {
+  async authorize(@Body() body: Record<string, unknown>, @Res() response: { redirect(code: number, url: string): void }, @Headers('accept') accept?: string, @Headers('cookie') cookies?: string, @Headers('origin') origin?: string, @Headers('x-platform-login-scope') loginScope?: string) {
     let loginOrigin = origin === this.platform.adminOrigin ? this.platform.adminOrigin : this.platform.galleryOrigin ?? this.platform.adminOrigin;
     let validRequest = false;
     try {
@@ -43,7 +43,9 @@ export class LocalIdentityController {
         if (!this.platform.companyOidc) throw new PlatformError('INFRA_UNAVAILABLE');
         loginOrigin = await this.platform.companyOidc.localWebLoginOrigin(body, cookies, origin);
       } else {
-        // CLI forms remain on the internal admin origin; non-browser CLI requests keep PKCE validation.
+        // Both ingress templates overwrite this header from their connection-source ACL.
+        // Production API ports must stay private; Accept and Origin cannot grant CLI access.
+        if (!this.platform.development && loginScope !== 'internal') throw new PlatformError('FORBIDDEN');
         if (isBrowserForm(accept) && origin !== this.platform.adminOrigin) throw new PlatformError('INVALID_SCHEMA');
         loginOrigin = this.platform.adminOrigin;
         this.authorizeForm(body);

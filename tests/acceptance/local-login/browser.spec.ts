@@ -3,7 +3,8 @@ import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { createServer, request as httpRequest } from 'node:http';
-import { connect, type Socket } from 'node:net';
+import { connect } from 'node:net';
+import type { Duplex } from 'node:stream';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { chromium, expect as browserExpect } from '@playwright/test';
@@ -13,7 +14,7 @@ import { hashPassword } from '../../../apps/api/dist/identity/local/password.js'
 import { managedPlatformSubject } from '../../../apps/api/dist/accounts/service.js';
 
 const nginxImage = 'nginx@sha256:124b44bfc9ccd1f3cedf4b592d4d1e8bddb78b51ec2ed5056c52d3692baebc19';
-const port = 19443, nextPort = 19473;
+const port = 19443, publicPort = 19444, nextPort = 19473;
 const apiOrigin = `https://api.platform.test:${port}`, galleryOrigin = `https://gallery.platform.test:${port}`;
 const adminOrigin = `https://admin.platform.test:${port}`, issuer = apiOrigin + '/identity';
 
@@ -21,11 +22,12 @@ it('logs into the production Gallery through real HTTPS Nginx, persists the name
   // Build with NEXT_PUBLIC_PLATFORM_API_URL=https://api.platform.test:19443 before this isolated acceptance.
   const directory = await mkdtemp(join(tmpdir(), 'zh-local-login-'));
   const container = 'zh-local-login-' + randomUUID().slice(0, 8);
-  let containerStarted = false, next: ChildProcess | undefined;
+  const containers: string[] = [];
+  let next: ChildProcess | undefined;
   let h: Awaited<ReturnType<typeof platformHarness>> | undefined;
   let browser: Awaited<ReturnType<typeof chromium.launch>> | undefined;
   let bridge: ReturnType<typeof createServer> | undefined, proxy: ReturnType<typeof createServer> | undefined;
-  const tunnels = new Set<Socket>();
+  const tunnels = new Set<Duplex>();
   try {
     expect(existsSync('apps/gallery/dist/BUILD_ID'), 'Build the production Gallery first').toBe(true);
     const openssl = process.platform === 'win32' ? 'C:/Program Files/Git/usr/bin/openssl.exe' : 'openssl';
@@ -57,20 +59,38 @@ it('logs into the production Gallery through real HTTPS Nginx, persists the name
       .replaceAll('127.0.0.1:5173', 'host.docker.internal:' + nextPort).replaceAll('127.0.0.1:3000', 'host.docker.internal:' + bridgePort)
       .replaceAll('/run/secrets/gallery-fullchain.pem', '/fixtures/cert.pem').replaceAll('/run/secrets/gallery-key.pem', '/fixtures/key.pem')
       .replaceAll('203.0.113.0/24 1;', '172.16.0.0/12 1;');
-    await writeFile(join(directory, 'nginx.conf'), 'events {}\nhttp {\n' + source + '\n}\n');
-    execFileSync('docker', ['run', '-d', '--name', container, '-p', `127.0.0.1:${port}:443`, '--mount', `type=bind,source=${directory},target=/fixtures,readonly`, nginxImage, 'nginx', '-g', 'daemon off;', '-c', '/fixtures/nginx.conf'], { stdio: 'ignore', windowsHide: true });
-    containerStarted = true;
+    for (const [name, listenPort, configSource] of [
+      [container, port, source],
+      [container + '-public', publicPort, source.replaceAll('172.16.0.0/12 1;', '203.0.113.0/24 1;')],
+    ] as const) {
+      await writeFile(join(directory, name + '.conf'), 'events {}\nhttp {\n' + configSource + '\n}\n');
+      execFileSync('docker', ['run', '-d', '--name', name, '-p', `127.0.0.1:${listenPort}:443`, '--mount', `type=bind,source=${directory},target=/fixtures,readonly`, nginxImage, 'nginx', '-g', 'daemon off;', '-c', '/fixtures/' + name + '.conf'], { stdio: 'ignore', windowsHide: true });
+      containers.push(name);
+    }
 
     // Resolve only these test names; never edit hosts files or disable API certificate validation.
     proxy = createServer((_request, response) => { response.statusCode = 403; response.end(); });
     proxy.on('connect', (request, socket, head) => {
       if (!['gallery.platform.test', 'api.platform.test', 'admin.platform.test'].some(host => request.url === `${host}:${port}`)) { socket.destroy(); return; }
-      const upstream = connect(port, '127.0.0.1', () => { socket.write('HTTP/1.1 200 Connection Established\r\n\r\n'); upstream.write(head); socket.pipe(upstream); upstream.pipe(socket); });
-      tunnels.add(upstream); upstream.on('close', () => tunnels.delete(upstream)); upstream.on('error', () => socket.destroy()); socket.on('error', () => upstream.destroy()); socket.on('close', () => upstream.destroy());
+      // Browsers use the untrusted edge; the API's split DNS still reaches the trusted token edge.
+      const upstream = connect(publicPort, '127.0.0.1', () => { socket.write('HTTP/1.1 200 Connection Established\r\n\r\n'); upstream.write(head); socket.pipe(upstream); upstream.pipe(socket); });
+      tunnels.add(upstream); tunnels.add(socket);
+      upstream.on('close', () => { tunnels.delete(upstream); socket.destroy(); });
+      upstream.on('error', () => socket.destroy()); socket.on('error', () => upstream.destroy());
+      socket.on('close', () => { tunnels.delete(socket); upstream.destroy(); });
     });
     await new Promise<void>(done => proxy!.listen(0, '127.0.0.1', done));
     browser = await chromium.launch();
     const context = await browser.newContext({ ignoreHTTPSErrors: true, proxy: { server: `http://127.0.0.1:${(proxy.address() as { port: number }).port}` } });
+    const originalCredential = (await h.db.query('SELECT password_hash,must_change FROM local_credentials WHERE account_id=$1', [accountId])).rows;
+    const cliAttempt = await context.request.post(apiOrigin + '/identity/authorize', { maxRedirects: 0,
+      headers: { accept: 'application/json', origin: adminOrigin, 'x-platform-login-scope': 'internal', 'x-forwarded-for': '172.18.0.1' },
+      form: { client_id: 'cli', redirect_uri: config.cliRedirectUri, state: 's'.repeat(43), code_challenge: 'c'.repeat(43), username, password: temporaryPassword, new_password: password },
+    });
+    expect(cliAttempt.status()).toBe(403);
+    expect((await h.db.query('SELECT password_hash,must_change FROM local_credentials WHERE account_id=$1', [accountId])).rows).toEqual(originalCredential);
+    expect((await h.db.query('SELECT count(*) FROM local_authorization_codes')).rows[0]?.count).toBe('0');
+    await context.request.dispose();
     const page = await context.newPage();
     const errors: string[] = [];
     page.on('pageerror', error => errors.push(error.message));
@@ -123,13 +143,13 @@ it('logs into the production Gallery through real HTTPS Nginx, persists the name
     await browserExpect(page.locator('header').getByRole('link', { name: '登录', exact: true })).toBeVisible();
     expect((await context.cookies(apiOrigin)).some(cookie => cookie.name === '__Host-platform')).toBe(false);
     expect(errors).toEqual([]);
-    const log = execFileSync('docker', ['exec', container, 'cat', '/var/log/nginx/api-access.log', '/var/log/nginx/gallery-access.log'], { encoding: 'utf8', windowsHide: true });
+    const log = containers.map(name => execFileSync('docker', ['exec', name, 'cat', '/var/log/nginx/api-access.log', '/var/log/nginx/gallery-access.log'], { encoding: 'utf8', windowsHide: true })).join('\n');
     expect(log).not.toMatch(/state=|code=|password=|AcceptanceTemp|AcceptanceChanged/);
   } finally {
     await browser?.close();
     for (const socket of tunnels) socket.destroy();
     if (proxy) await new Promise<void>(done => proxy!.close(() => done()));
-    if (containerStarted) execFileSync('docker', ['rm', '--force', container], { stdio: 'ignore', windowsHide: true });
+    for (const name of containers) execFileSync('docker', ['rm', '--force', name], { stdio: 'ignore', windowsHide: true });
     if (next && next.exitCode === null) { const stopped = new Promise<void>(done => next!.once('exit', () => done())); next.kill(); await stopped; }
     if (bridge) { bridge.closeAllConnections(); await new Promise<void>(done => bridge!.close(() => done())); }
     await h?.close();
