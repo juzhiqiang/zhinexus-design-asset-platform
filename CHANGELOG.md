@@ -1,5 +1,13 @@
 # 更新日志
 
+## [0.2.52] - 2026-12-04
+
+### 新增
+
+- 管理 API 0.1.20 与预览网关 0.0.9 新增显式内网明文 HTTP 试用开关 `PLATFORM_LAN_HTTP_TRIAL=true`（默认关闭，不改变生产 HTTPS 校验与 `verify:deployment` 约束），支持按运行时真实 IPv4 启动本地身份与 `ip-port` 沙箱预览，并支持 `PLATFORM_S3_PUBLIC_ENDPOINT` 独立签发外网/局域网预签名上传地址与 `PLATFORM_REGISTRY_TOKEN_FILE` 读取。
+- 画廊 0.1.32 与内网后台 0.0.19 支持通过服务端运行时 `<meta>` 与 Next.js `proxy.ts` 动态注入外部 API 地址、预览模式及 `/login` CSP `form-action`，无需因更换服务器 IP 重新构建前端镜像。
+- 新增 `infra/docker-bundle/` 多阶段 Linux（`linux/amd64`）离线 Docker 打包编排（严格校验后端服务依赖闭包），可导出包含 7 个镜像（`api`、`preview-gateway`、`gallery`、`admin`、`postgres:18.6`、`verdaccio:7.1.0`、源码构建版 `minio`）与自动初始化迁移/建桶/登录令牌的一键离线部署包。
+
 ## [0.2.51] - 2026-12-03
 
 ### 变更
