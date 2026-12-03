@@ -38,6 +38,49 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <span className="gallery-login-orb gallery-login-orb-mint" />
         <span className="gallery-login-orb gallery-login-orb-prism" />
       </div>
+      <svg className="gallery-login-waves" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true" focusable="false">
+        <defs>
+          <filter id="lg-silk-soft" x="-20%" y="-20%" width="140%" height="140%">
+            <feGaussianBlur stdDeviation="14" />
+          </filter>
+          <filter id="lg-sphere-soft" x="-25%" y="-25%" width="150%" height="150%">
+            <feGaussianBlur stdDeviation="20" />
+          </filter>
+          <linearGradient id="lg-wave-a" x1="8%" y1="78%" x2="96%" y2="14%">
+            <stop offset="0%" stopColor="#3B6EF5" stopOpacity="0" />
+            <stop offset="32%" stopColor="#72B6FF" stopOpacity="0.46" />
+            <stop offset="68%" stopColor="#94F2EA" stopOpacity="0.62" />
+            <stop offset="100%" stopColor="#D6CCFF" stopOpacity="0.18" />
+          </linearGradient>
+          <linearGradient id="lg-wave-b" x1="15%" y1="18%" x2="92%" y2="86%">
+            <stop offset="0%" stopColor="#8B7AF8" stopOpacity="0" />
+            <stop offset="42%" stopColor="#7BB3FF" stopOpacity="0.38" />
+            <stop offset="76%" stopColor="#7CEAD0" stopOpacity="0.48" />
+            <stop offset="100%" stopColor="#E6FDF9" stopOpacity="0.08" />
+          </linearGradient>
+          <linearGradient id="lg-ribbon-fill" x1="0%" y1="15%" x2="100%" y2="85%">
+            <stop offset="0%" stopColor="#264EA8" stopOpacity="0.16" />
+            <stop offset="45%" stopColor="#398FA6" stopOpacity="0.32" />
+            <stop offset="78%" stopColor="#66D9C8" stopOpacity="0.28" />
+            <stop offset="100%" stopColor="#5D59B8" stopOpacity="0.18" />
+          </linearGradient>
+          <radialGradient id="lg-glass-sphere" cx="35%" cy="30%" r="65%">
+            <stop offset="0%" stopColor="#E8FCFF" stopOpacity="0.58" />
+            <stop offset="38%" stopColor="#6EC8DC" stopOpacity="0.34" />
+            <stop offset="74%" stopColor="#3864C8" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="#162244" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        {/* Organic silk-light ribbon and luminous glass orbs flowing smoothly behind the Liquid Glass panel */}
+        <path d="M-120 710C220 540 500 685 830 435C1065 258 1265 188 1560 245L1560 445C1270 398 1055 478 825 635C540 828 210 785 -120 890Z" fill="url(#lg-ribbon-fill)" filter="url(#lg-silk-soft)" />
+        <circle cx="1155" cy="240" r="168" fill="url(#lg-glass-sphere)" filter="url(#lg-sphere-soft)" />
+        <circle cx="840" cy="665" r="134" fill="url(#lg-glass-sphere)" opacity="0.68" filter="url(#lg-sphere-soft)" />
+        {/* Crisp luminous optical filaments that visibly refract across the glass bevel */}
+        <path d="M-60 660C250 510 530 676 840 422C1070 232 1270 166 1510 224" stroke="url(#lg-wave-a)" strokeWidth="1.8" />
+        <path d="M-40 730C280 590 570 738 880 486C1105 304 1280 250 1510 314" stroke="url(#lg-wave-a)" strokeWidth="1.1" strokeOpacity="0.62" />
+        <path d="M120 120C440 280 690 210 960 460C1150 636 1300 704 1520 650" stroke="url(#lg-wave-b)" strokeWidth="1.6" />
+        <path d="M180 60C490 230 740 165 1010 420C1190 590 1330 645 1520 595" stroke="url(#lg-wave-b)" strokeWidth="0.95" strokeOpacity="0.5" />
+      </svg>
       <header className="gallery-login-bar">
         <a className="gallery-login-home" href="/">
           <ZhinexusMark size={24} />
