@@ -113,15 +113,63 @@ it.each(['admin', 'gallery'] as const)('local %s OIDC completes PKCE with a real
     const sessionInfo = await fetch(h.origin() + '/v1/auth/oidc/session', { headers });
     expect(sessionInfo.status).toBe(200);
     expect(await sessionInfo.json()).toMatchObject({ authenticated: true, username: 'admin', displayName: '本地管理员' });
+    // Browser history can revisit the one-time callback after a successful login.
+    const callbackPath = callback.pathname + callback.search;
+    const replayHeaders = { cookie: cookie.split(';')[0]! + '; ' + session.split(';')[0]!, Accept: 'text/html' };
+    const revisited = await fetch(h.origin() + callbackPath, { redirect: 'manual', headers: replayHeaders });
+    expect(revisited.status).toBe(303);
+    expect(revisited.headers.get('location')).toBe(loginOrigin + '/login?reason=invalid-request');
+    expect(revisited.headers.get('set-cookie')).toBeNull();
+    expect(revisited.headers.get('cache-control')).toBe('no-store');
+    expect(revisited.headers.get('referrer-policy')).toBe('no-referrer');
+    expect((await h.db.query('SELECT event,data FROM audit_events WHERE request_id=$1', [revisited.headers.get('x-request-id')])).rows).toContainEqual({ event: 'AUTH_DENIED', data: { code: 'UNAUTHENTICATED' } });
+    expect((await h.db.query('SELECT count(*) FROM oidc_sessions')).rows[0]?.count).toBe('1');
+    expect((await fetch(h.origin() + '/v1/auth/oidc/session', { headers })).status).toBe(200);
+    const apiReplay = await fetch(h.origin() + callbackPath, { redirect: 'manual', headers: { ...replayHeaders, Accept: 'application/json' } });
+    expect(apiReplay.status).toBe(401);
+    expect(await apiReplay.json()).toMatchObject({ code: 'UNAUTHENTICATED' });
+    // Missing/duplicate cookies and attacker-controlled return URLs cannot choose a redirect.
+    for (const [suffix, browserCookie] of [
+      ['', ''],
+      ['', cookie.split(';')[0]! + '; ' + cookie.split(';')[0]!],
+      ['&state=another&target=admin&redirect_uri=https://evil.example.com', ''],
+    ]) {
+      const invalid = await fetch(h.origin() + callbackPath + suffix, { redirect: 'manual', headers: { Accept: 'text/html', cookie: browserCookie! } });
+      expect(invalid.status).toBe(303);
+      expect(invalid.headers.get('location')).toBe('http://127.0.0.1:5173/login?reason=invalid-request');
+      expect(invalid.headers.get('set-cookie')).toBeNull();
+    }
     expect((await fetch(h.origin() + '/v1/auth/oidc/renew', { method: 'POST', headers: { ...headers, Origin: 'http://127.0.0.1:5177' } })).status).toBe(401);
     expect((await fetch(h.origin() + '/v1/auth/oidc/logout', { method: 'POST', headers })).status).toBe(403);
     expect((await fetch(h.origin() + '/v1/auth/oidc/logout', { method: 'POST', headers: { ...headers, Origin: 'http://127.0.0.1:5177' } })).status).toBe(200);
     expect((await fetch(h.origin() + '/v1/auth/oidc/session', { headers })).status).toBe(401);
+    const loggedOutReplay = await fetch(h.origin() + callbackPath, { redirect: 'manual', headers: replayHeaders });
+    expect(loggedOutReplay.status).toBe(303);
+    expect(loggedOutReplay.headers.get('location')).toBe(loginOrigin + '/login?reason=invalid-request');
+    expect((await h.db.query('SELECT count(*) FROM oidc_sessions')).rows[0]?.count).toBe('0');
     const replay = await fetch(h.origin() + '/identity/authorize', { method: 'POST', redirect: 'manual', headers: { ...formHeaders, Accept: 'text/html' }, body: new URLSearchParams(formBody) });
     expect(replay.headers.get('location')).toBe(loginOrigin + '/login?reason=invalid-request');
     const fresh = await fetch(h.origin() + '/v1/auth/oidc/start?target=' + target, { redirect: 'manual' });
+    const freshCookie = fresh.headers.get('set-cookie')!.split(';')[0]!;
+    const freshParams = new URL(fresh.headers.get('location')!).searchParams;
+    const otherAttemptReplay = await fetch(h.origin() + callbackPath, { redirect: 'manual', headers: { Accept: 'text/html', cookie: freshCookie } });
+    expect(otherAttemptReplay.status).toBe(303);
+    expect(otherAttemptReplay.headers.get('set-cookie')).toBeNull();
+    const recovered = await fetch(h.origin() + '/identity/authorize', { method: 'POST', redirect: 'manual', headers: { ...formHeaders, cookie: freshCookie, Accept: 'text/html' }, body: new URLSearchParams({ ...Object.fromEntries(freshParams), ...credentials }) });
+    expect(recovered.status).toBe(303);
+    const recoveredCallback = new URL(recovered.headers.get('location')!);
+    const recoveredSession = await fetch(h.origin() + recoveredCallback.pathname + recoveredCallback.search, { redirect: 'manual', headers: { cookie: freshCookie, Accept: 'text/html' } });
+    expect(recoveredSession.status).toBe(303);
+    expect(recoveredSession.headers.get('location')).toBe(loginOrigin + (target === 'admin' ? '/upload' : '/library'));
+    expect(recoveredSession.headers.get('set-cookie')).toMatch(/^zhinexus-dev-platform=/);
+    const expiring = await fetch(h.origin() + '/v1/auth/oidc/start?target=' + target, { redirect: 'manual' });
     await h.db.query("UPDATE oidc_attempts SET expires_at=clock_timestamp()-interval '1 second'");
-    const expired = await fetch(h.origin() + '/identity/authorize', { method: 'POST', redirect: 'manual', headers: { ...formHeaders, cookie: fresh.headers.get('set-cookie')!.split(';')[0]! }, body: new URLSearchParams({ ...Object.fromEntries(new URL(fresh.headers.get('location')!).searchParams), ...credentials }) });
+    const expired = await fetch(h.origin() + '/identity/authorize', { method: 'POST', redirect: 'manual', headers: { ...formHeaders, cookie: expiring.headers.get('set-cookie')!.split(';')[0]! }, body: new URLSearchParams({ ...Object.fromEntries(new URL(expiring.headers.get('location')!).searchParams), ...credentials }) });
     expect(expired.status).toBe(400);
+    const expiredCallback = await fetch(h.origin() + '/v1/auth/oidc/callback?' + new URLSearchParams({ state: new URL(expiring.headers.get('location')!).searchParams.get('state')!, code: 'expired' }), {
+      redirect: 'manual', headers: { Accept: 'text/html', cookie: expiring.headers.get('set-cookie')!.split(';')[0]! },
+    });
+    expect(expiredCallback.status).toBe(303);
+    expect(expiredCallback.headers.get('location')).toBe(loginOrigin + '/login?reason=invalid-request');
   } finally { await h.close(); }
 });

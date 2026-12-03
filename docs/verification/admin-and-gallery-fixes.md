@@ -1202,3 +1202,32 @@ pnpm exec vitest run tests/integration/project-install-isolation.test.ts tests/i
 目标预发布服务器、真实域名、证书和网络尚未提供；没有运行远端部署、目标 DNS/TLS 或跨公网/VPN/服务网络验收。上述临时证书验收的浏览器允许测试证书，服务端仍通过指定测试 CA 校验证书；不证明目标证书链可用。数据库中活动 OIDC revision、实际账号迁移、目标环境停用/撤权、告警与恢复演练仍按部署指南逐项验证。公司 SSO 未实施，本次不改变私有资产 ACL 或在线调试的执行边界。
 
 未执行主分支合并、push、tag 或组件重新发布。原始架构 SHA-256 保持 `E59BB77EDE1497D349FCC5EAE49BF892E1C92572F4777535FF13B89E1A371723`。
+
+## 2026-12-03 浏览器返回后再次登录补修
+
+基线 `c3a83d44`，沿用 `codex/fix-local-login-deployment`。用户报告登录成功后返回，再次登录出现 `UNAUTHENTICATED` JSON。检查时主目录仍为 `b41aa8e8`，本分支尚未合并。没有获取或提交用户真实账号凭据，测试使用隔离账号、数据库和服务。
+
+原因：成功回调消耗一次性 `oidc_attempts`，再次访问会按预期拒绝，但控制器没有浏览器失败回跳。主目录旧表单重提也能到达此失败回调；本分支已有的表单绑定会先把旧表单带回失效页。本次补齐回调层，保持拒绝审计与非 HTML 客户端 401；使用 state 与唯一 attempt Cookie 绑定的持久化目标选择固定登录页，不能匹配则回画廊。恢复不消费新尝试、不签发或清除 Cookie、不复活旧授权。
+
+RED：新增 `tests/platform/local-development.test.ts` 的两端回调重访断言后，实际得到 401 而非 303，2 失败 / 2 通过。真实生产 Next + HTTPS Nginx 浏览器测试的“返回旧表单 → 重新登录”已通过，但重访消耗过的 callback 时无法离开错误页，测试在该断言超时（40.00 秒）。随后只修改 API 两个文件恢复浏览器错误导航。
+
+GREEN 实际命令与结果（沿用本工作树 Node v26.13.0 / pnpm 12.18.0 和本机 Playwright 缓存）：
+
+| 命令 | 结果 |
+| --- | --- |
+| `pnpm --filter @company/platform-api build` | 实际 Nest 构建通过，无 Turbo 缓存 |
+| `pnpm exec vitest run --config tests/platform/vitest.config.ts tests/platform/local-development.test.ts tests/platform/cli-login-methods.test.ts tests/platform/gallery-admin-browser-session.test.ts --reporter=dot --silent` | 3 文件、8 项通过，12.08 秒 |
+| `pnpm exec vitest run --config tests/platform/vitest.config.ts tests/platform/access-oidc.test.ts tests/platform/access-cookie.test.ts --reporter=dot --silent` | 2 文件、2 项通过，7.76 秒；外部 OIDC、候选登录、Cookie 与撤权回归 |
+| `pnpm exec vitest run tests/unit/local-web-authorization.test.ts tests/unit/local-identity.test.ts tests/unit/admin-login-page.test.ts tests/unit/oidc-session-probe.test.ts tests/unit/access-generation.test.ts tests/unit/session-client.test.ts tests/gallery/login-page.test.ts --reporter=dot --silent` | 7 文件、88 项通过，11.19 秒 |
+| `pnpm exec vitest run --config tests/acceptance/local-login.config.ts --reporter=dot --silent` | 1 项完整 HTTPS 浏览器验收通过，10.07 秒；沿用同分支未改动的 Gallery 生产构建 |
+| `pnpm exec vitest run --config tests/platform/vitest.config.ts tests/platform/local-development.test.ts --reporter=dot --silent` | 增补审计与新尝试保护后 4/4 通过，8.74 秒 |
+| `pnpm typecheck`、`pnpm exec tsc -p tsconfig.json --noEmit` | 通过；API 编译与类型检查实际执行，未改动包有 Turbo 命中 |
+| `pnpm verify:workspace`、`pnpm verify:docs`、`pnpm verify:release`、`git diff --check` | 通过；文档检查的既有历史链接警告不阻断 |
+
+HTTPS Chromium 实际执行返回历史页、重提旧表单、点击重新登录得到新 state、再次成功显示用户名、重复旧回调回失效页、有效会话仍可进入公司组件、退出与刷新。两端真实 HTTP 还覆盖缺失/重复 attempt Cookie、恶意 return 参数、过期、退出后重放、JSON 401、审计事件、新标签尝试不受旧回调影响及再次登录。增补审计断言时曾误用不存在的 `action` 列而失败，按实际表结构改为 `event` 后重跑通过；未因此修改产品逻辑。
+
+本次没有重新运行全仓 `pnpm test` 或全图强制构建；仅声称以上相关验证通过。测试清理自己创建的临时容器、证书、数据库及桶，保留用户开发服务。原始架构摘要仍为 `E59BB77EDE1497D349FCC5EAE49BF892E1C92572F4777535FF13B89E1A371723`。
+
+独立只读审查核对回调恢复、尝试绑定、JSON 401、拒绝审计与测试，未发现本补丁引入的重要问题。审查者运行 `git diff --check`，未冒充重跑测试。Firefox / WebKit 历史恢复、真实多标签并发、数据库故障和目标生产环境未实测；多尝试隔离由真实 HTTP 测试覆盖。
+
+同一未发布的 0.2.43 周期内追加修复，依据 `rules/testing-release.md` 不重复升版；CHANGELOG 增补对应用户行为。未合并主分支、未 push、未远端部署，当前运行主目录不会因本工作树提交自动更新。

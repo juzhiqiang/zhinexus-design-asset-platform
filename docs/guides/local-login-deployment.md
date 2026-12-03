@@ -19,6 +19,8 @@
 
 Gallery 登录页必须保留 `Referrer-Policy: strict-origin`，使浏览器的原生跨源表单 POST 携带可校验的 Origin。不要在登录页设置 `no-referrer`，否则可能生成 `Origin: null` 并被拒绝；授权响应仍使用 `Referrer-Policy: no-referrer`。登录页面和身份响应禁止共享缓存，入口日志不记录查询串、密码、Cookie、Authorization 或授权码。
 
+成功登录后，浏览器返回旧表单、重复回调或登录尝试过期时，页面提示重新开始登录，不展示 API JSON。回调失败仅根据 state 与唯一 attempt Cookie 匹配的持久化目标选择固定登录页；无法匹配时回画廊（未配置画廊则回后台）。此恢复不签发、延长或清除会话，也不修改其他标签页的新尝试。非 HTML 客户端仍收到 401，拒绝事件继续审计。上线验收须覆盖返回后重试、退出后旧回调以及两端重新登录。
+
 ## 环境变量与一致性
 
 默认 `PLATFORM_IDENTITY_MODE=keycloak`，未设置或空值也使用该默认模式；这不要求外部 OIDC 部署补齐 local 变量。仅当显式选择 `local` 时，预检要求下面六个身份变量都有非空值，即使运行时代码对部分字段存在默认值也必须显式登记。身份模式拼写错误会拒绝。

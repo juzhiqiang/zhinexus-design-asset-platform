@@ -132,6 +132,33 @@ it('logs into the production Gallery through real HTTPS Nginx, persists the name
     await browserExpect(page.getByTestId('header-user-name')).toHaveText('预发布测试成员');
     expect((await context.cookies(apiOrigin)).find(cookie => cookie.name === '__Host-platform')).toMatchObject({ domain: 'api.platform.test', secure: true, httpOnly: true, path: '/' });
     expect((await context.cookies(galleryOrigin)).some(cookie => cookie.name === '__Host-platform')).toBe(false);
+    // Real back navigation restores a stale form, which must offer a fresh login attempt.
+    await page.goBack();
+    await page.waitForURL(galleryOrigin + '/login?**');
+    const oldState = new URL(page.url()).searchParams.get('state');
+    await page.locator('input[name="username"]').fill(username);
+    await page.locator('input[name="password"]').fill(password);
+    if (await page.locator('input[name="new_password"]').count()) await page.locator('input[name="new_password"]').fill('UnusedReplacement!2026');
+    await page.locator('form button[type="submit"]').click();
+    await page.waitForURL(galleryOrigin + '/login?reason=invalid-request');
+    await browserExpect(page.locator('main').getByRole('alert')).toContainText('已过期');
+    await page.getByRole('link', { name: '重新登录', exact: true }).click();
+    await page.waitForURL(galleryOrigin + '/login?**');
+    expect(new URL(page.url()).searchParams.get('state')).not.toBe(oldState);
+    await page.getByLabel('用户名', { exact: true }).fill(username);
+    await page.getByLabel('密码', { exact: true }).fill(password);
+    const repeatedCallback = page.waitForResponse(response => response.url().startsWith(apiOrigin + '/v1/auth/oidc/callback?'));
+    await page.getByRole('button', { name: '登录', exact: true }).click();
+    const repeatedResponse = await repeatedCallback;
+    expect(repeatedResponse.status()).toBe(303);
+    await page.waitForURL(galleryOrigin + '/library');
+    await browserExpect(page.getByTestId('header-user-name')).toHaveText('预发布测试成员');
+    // Revisiting the consumed callback must not display a raw UNAUTHENTICATED document.
+    await page.goto(repeatedResponse.url());
+    await page.waitForURL(galleryOrigin + '/login?reason=invalid-request');
+    await browserExpect(page.locator('main').getByRole('alert')).toContainText('已过期');
+    await page.goto(galleryOrigin + '/library');
+    await browserExpect(page.getByTestId('header-user-name')).toHaveText('预发布测试成员');
     await page.getByTestId('header-user-trigger').click();
     const [logout] = await Promise.all([
       page.waitForResponse(response => response.url() === apiOrigin + '/v1/auth/oidc/logout'),

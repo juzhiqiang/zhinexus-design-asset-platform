@@ -156,6 +156,14 @@ export class CompanyOidc {
       || body.nonce !== attempt.nonce || body.code_challenge !== createHash('sha256').update(attempt.verifier).digest('base64url')) throw new PlatformError('INVALID_SCHEMA');
     return loginOrigin;
   }
+  async callbackFailureLocation(state:unknown,browser:string):Promise<string> {
+    // A consumed/expired attempt may only select a fixed login page, never authenticate again.
+    const attempt = typeof state === 'string' && /^[A-Za-z0-9_-]{43}$/.test(state) && /^[A-Za-z0-9_-]{43}$/.test(browser)
+      ? (await this.db.query('SELECT web_target FROM oidc_attempts WHERE state_hash=$1 AND browser_hash=$2', [digest(state),digest(browser)])).rows[0]
+      : undefined;
+    const origin = attempt?.web_target === 'admin' ? this.settings.adminOrigin : this.settings.galleryOrigin ?? this.settings.adminOrigin;
+    return origin + '/login?reason=invalid-request';
+  }
   async callback(state:string,code:string,browser:string,responseIssuer?:string): Promise<{ location:string; cookie?:string }> {
     if (!/^[A-Za-z0-9_-]{43}$/.test(state) || !/^[A-Za-z0-9_-]{43}$/.test(browser) || !code || code.length > 4096 || /[\u0000-\u001f\u007f]/u.test(code)) throw new AuthFailure('UNAUTHENTICATED');
     const active = await this.settings.current('oidc');

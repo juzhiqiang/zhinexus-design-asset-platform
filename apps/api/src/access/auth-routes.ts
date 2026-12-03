@@ -2,6 +2,8 @@ import { Body, Controller, Get, Headers, HttpCode, Inject, Post, Query, Req, Res
 import { Platform } from '../platform.js';
 import { PlatformError } from '../errors.js';
 import { audit } from '../db/access.js';
+import { AuthFailure } from '../auth/oidc.js';
+import { isBrowserForm } from '../identity/local/login-page.js';
 type Response = { setHeader(name:string,value:string):void; status(code:number):Response; redirect(code:number,url:string):void; json(body:unknown):void };
 const cookie = (header:string | undefined, name:string) => {
   const values = (header ?? '').split(';').map(v => v.trim()).filter(v => v.startsWith(name+'='));
@@ -29,13 +31,20 @@ export class CompanyAuthController {
     response.setHeader('Set-Cookie',result.cookie);response.setHeader('Referrer-Policy','no-referrer');response.redirect(303,result.location);
   }
   @Get('callback')
-  async callback(@Query() query:Record<string,string>,@Headers('cookie') cookies:string | undefined,@Req() request:{requestId:string},@Res() response:Response) {
-    const result = await this.checked('oidc-callback',request.requestId,async()=>{
-      if (Object.keys(query).some(key => !['code','state','iss','session_state'].includes(key)) || Object.values(query).some(value => typeof value !== 'string') || !query.code || !query.state) throw new PlatformError('UNAUTHENTICATED');
-      return this.runtime().callback(query.state,query.code,cookie(cookies,this.runtime().attemptCookieName),query.iss);
-    });
-    response.setHeader('Set-Cookie',result.cookie ?? this.runtime().cookie('attempt','',0));
-    response.setHeader('Referrer-Policy','no-referrer');response.redirect(303,result.location);
+  async callback(@Query() query:Record<string,string>,@Headers('cookie') cookies:string | undefined,@Req() request:{requestId:string},@Res() response:Response,@Headers('accept') accept?:string) {
+    response.setHeader('Referrer-Policy','no-referrer');
+    try {
+      const result = await this.checked('oidc-callback',request.requestId,async()=>{
+        if (Object.keys(query).some(key => !['code','state','iss','session_state'].includes(key)) || Object.values(query).some(value => typeof value !== 'string') || !query.code || !query.state) throw new PlatformError('UNAUTHENTICATED');
+        return this.runtime().callback(query.state,query.code,cookie(cookies,this.runtime().attemptCookieName),query.iss);
+      });
+      response.setHeader('Set-Cookie',result.cookie ?? this.runtime().cookie('attempt','',0));
+      response.redirect(303,result.location);
+    } catch (error) {
+      if (!(error instanceof AuthFailure || error instanceof PlatformError) || error.code !== 'UNAUTHENTICATED' || !isBrowserForm(accept)) throw error;
+      const runtime = this.runtime();
+      response.redirect(303,await runtime.callbackFailureLocation(query.state,cookie(cookies,runtime.attemptCookieName)));
+    }
   }
   @Post('candidate-start') @HttpCode(200)
   candidateStart(@Body() body:unknown,@Headers('authorization') auth:string | undefined,@Req() request:{requestId:string}) {

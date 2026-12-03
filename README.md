@@ -12,6 +12,8 @@ Zhinexus 是企业级图表与组件资产平台，用于集中管理、隔离�
 
 账号密码模式的画廊登录使用画廊自己的 `/login`，预发布与正式部署均走 HTTPS、固定 API 回调和会话 Cookie；后台登录仍在内网。公网模板只开放必要身份接口，生产配置与验收方法见[双入口部署](docs/guides/gallery-admin-deployment.md)与[登录上线计划](docs/plans/2026-12-03-local-login-deployment.md)。公司统一登录可后续通过现有 OIDC 接入，当前不自动迁移或合并账号。
 
+登录后返回旧表单或重复访问登录回调时，会显示登录失效提示，可从页面重新发起登录；旧授权不会再次生效，已有有效会话不受影响。
+
 > **核心原则 — 服务端零执行**：所有组件构建、依赖安装、示例运行、自动截图与视觉回归都在开发者本机执行；`apps/api` 与 `apps/preview-gateway` 只校验、存储和分发已冻结的预构建产物。
 
 ![Zhinexus 公开画廊首页](docs/assets/readme/gallery-home.png)
