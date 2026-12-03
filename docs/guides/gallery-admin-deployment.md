@@ -16,7 +16,7 @@
 
 ## 共用 API origin
 
-例如画廊为 https://assets.example.com，管理端为 https://admin.assets.example.com，两端均在构建时设置 `NEXT_PUBLIC_PLATFORM_API_URL=https://api.assets.example.com`。优先使用同站点 HTTPS 域名，并验收真实浏览器 Cookie 策略。
+例如画廊为 https://assets.example.com，管理端为 https://admin.assets.example.com，两端均在构建时设置 `NEXT_PUBLIC_PLATFORM_API_URL=https://api.assets.example.com`。生产 local 账号模式要求画廊、后台和 API 使用同站点 HTTPS 子域，保证原生表单提交携带 SameSite=Lax 的登录尝试 Cookie；仍须验收目标浏览器 Cookie 策略。
 
 API 注入精确 origin，不含路径、通配符或尾斜杠：
 
@@ -40,7 +40,11 @@ API 已实现两端精确 CORS/CSRF 检查。登录分别用 `?target=gallery` �
 
 替换两模板的主机名、TLS路径、可信CIDR、listener和upstream。loopback upstream仅适合同机进程；Docker入口应通过私有edge网络使用真实服务地址。3000、3001、5173、5177及存储源端口均不得直接对公网开放。预览继续按独立注册域名或已授权IP分HTTPS端口模式隔离。
 
-API入口请求体上限8MiB，与Nest的8mb JSON上限配套。保留身份端点限速；日志不记查询串、Cookie和Authorization。/identity/在公网边缘模板仍默认拒绝（`location /identity/ { return 404; }`）：本地身份服务（`PLATFORM_IDENTITY_MODE=local`）不在该模板的分拆范围内，把它搬到公网边缘需要单独一轮入口评审与测试。管理端登录页 `${PLATFORM_ADMIN_ORIGIN}/login` 把凭据 POST 到同一 API origin 的 `/identity/authorize`，因此只有在浏览器到该 origin 的 `/identity/` 可达的部署形态（例如自管栈的 API 直接跑在宿主上）才能完成本地模式登录；公网边缘形态下这一步会拿到 404，与登录页上线前一致。
+API入口请求体上限8MiB，与Nest的8mb JSON上限配套。账号密码模式下，画廊用户进入 `${PLATFORM_GALLERY_ORIGIN}/login`，后台及 CLI 浏览器登录仍使用内网 `${PLATFORM_ADMIN_ORIGIN}/login`；表单提交到统一 API origin。
+
+公网身份白名单：`POST /identity/authorize`（16KiB、共享身份限速、禁止查询参数）、`GET /identity/.well-known/openid-configuration`、`GET /identity/jwks`。`POST /identity/token` 只允许可信内网/服务网络来源，服务端 OIDC outbound 的 DNS/CIDR/CA 必须与入口实际一致；可用分流 DNS 让相同 API hostname 从服务网络进入内部入口。`/identity/login`、`/identity/password` 及未知路径继续默认拒绝，管理端 hostname 不发布到公网。
+
+API 在校验密码前验证登录尝试的有效期、代次、浏览器 Cookie、精确 Origin、nonce 和 PKCE。错密及首次换密返回原入口，失效链接要求重新登录。登录页禁止缓存与索引，`Referrer-Policy: strict-origin` 只发送来源，不发送授权查询参数；不要改成 `no-referrer`，否则原生跨源 POST 的 Origin 会变成 `null`。授权响应使用 `no-referrer`。网关日志不记查询串、Cookie、Authorization 或请求体。
 
 ## 构建与启动
 
@@ -70,9 +74,11 @@ pnpm --filter @company/admin preview
 ```powershell
 pnpm verify:workspace
 pnpm verify:deployment
-pnpm -PnpmArgs @('exec','vitest','run','tests/infra/gallery-admin-ingress.test.ts')
+pnpm exec vitest run tests/infra/gallery-admin-ingress.test.ts
 ```
 
 实际Docker Nginx配置和行为13项通过：两个nginx -t、可信/不可信网络、伪造请求头、默认拒绝、OIDC参数、2MiB接受与9MiB拒绝。最终证据见[集成验证记录](../verification/gallery-admin-split.md#2026-11-24-gallery-admin-splitmd)。Claude 早期审查作为同汇编内的[安全边界审查小节](../verification/gallery-admin-split.md#gallery-admin-security-reviewmd)保留为历史基线。
+
+2026-12-03 登录上线适配另外新增真实 Nginx + 生产 Next Gallery + API + PostgreSQL 的 HTTPS 浏览器验收。构建时设置 `NEXT_PUBLIC_PLATFORM_API_URL=https://api.platform.test:19443`，执行 `pnpm --filter @company/gallery build` 后运行 `pnpm exec vitest run --config tests/acceptance/local-login.config.ts`。测试占用 19443/19473，生成临时证书和隔离存储，结束仅清理自己的资源；不要覆盖正在服务的正式构建。此命令只验收本机模拟入口，目标服务器验收仍需单独执行。
 
 上线仍需在真实公网和VPN验证DNS/TLS、共享会话/退出、资产授权、管理拒绝、源站不可达、公司IdP回调及预览隔离。本机签名OIDC测试不替代公司IdP验收。

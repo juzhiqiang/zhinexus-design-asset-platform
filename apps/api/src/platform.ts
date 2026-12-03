@@ -190,8 +190,9 @@ export class Platform {
   async initialize(): Promise<void> {
     if (this.developmentAdmin) {
       await bootstrapDevelopment(this.db!, this.developmentAdmin);
-      await new LocalSigningKeys(this.db!).active();
     }
+    // Discovery is fetched before the first login; production must already publish its public key.
+    if (this.localIdentity) await new LocalSigningKeys(this.db!).active();
     await this.requireAccessConfiguration();
   }
   get sessionCookieName(): string { return this.development ? 'zhinexus-dev-platform' : '__Host-platform'; }

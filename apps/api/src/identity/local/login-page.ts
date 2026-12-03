@@ -1,8 +1,8 @@
 import { PlatformError } from '../../errors.js';
 
 /**
- * The admin login page lives in `apps/admin/app/login`, but the round trip that returns a browser
- * to it belongs to the identity service: `POST /identity/authorize` is a native form submission,
+ * Gallery and admin own their login pages, but the round trip that returns a browser
+ * belongs to the identity service: `POST /identity/authorize` is a native form submission,
  * so a failure cannot be answered with a JSON error page the way an API client can. This module
  * builds that return URL and nothing else — it never renders, and it never talks to the database.
  */
@@ -58,7 +58,7 @@ const redirectUri = (value: unknown, development: boolean, cli: boolean): string
  * The username is echoed because a mistyped password is the common failure and retyping the
  * username buys nothing. It is normalised exactly as the service normalises it before lookup.
  */
-export function loginFailureUrl(adminOrigin: string, submission: Record<string, unknown>, reason: LoginFailureReason, development = false): string {
+export function loginFailureUrl(loginOrigin: string, submission: Record<string, unknown>, reason: LoginFailureReason, development = false): string {
   const field = (key: string, pattern: RegExp): string => {
     const value = submission[key];
     return typeof value === 'string' && pattern.test(value) ? value : '';
@@ -77,7 +77,7 @@ export function loginFailureUrl(adminOrigin: string, submission: Record<string, 
   const username = field('username', USERNAME);
   if (username) params.set('username', username.toLowerCase());
   params.set('reason', reason);
-  const url = new URL('/login', adminOrigin);
+  const url = new URL('/login', loginOrigin);
   url.search = params.toString();
   return url.href;
 }

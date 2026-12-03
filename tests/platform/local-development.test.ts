@@ -72,15 +72,32 @@ it.each(['admin', 'gallery'] as const)('local %s OIDC completes PKCE with a real
     const start = await fetch(h.origin() + '/v1/auth/oidc/start?target=' + target, { redirect: 'manual' });
     expect(start.status).toBe(303);
     const url = new URL(start.headers.get('location')!);
-    expect(url.origin + url.pathname).toBe('http://127.0.0.1:5177/login');
+    const loginOrigin = target === 'admin' ? 'http://127.0.0.1:5177' : 'http://127.0.0.1:5173';
+    expect(url.origin + url.pathname).toBe(loginOrigin + '/login');
     const cookie = start.headers.get('set-cookie')!;
     expect(cookie).toMatch(/^zhinexus-dev-oidc=/);
     expect(cookie).not.toContain('Secure');
-    const rejected = await fetch(h.origin() + '/identity/authorize', { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded', Accept: 'text/html' }, body: new URLSearchParams({ ...Object.fromEntries(url.searchParams), username: 'admin', password: 'wrong-password' }) });
+    const formHeaders = { 'Content-Type': 'application/x-www-form-urlencoded', cookie: cookie.split(';')[0]!, Origin: loginOrigin };
+    const formBody = { ...Object.fromEntries(url.searchParams), ...credentials };
+    for (const [headers, body] of [
+      [{ ...formHeaders, cookie: '' }, formBody],
+      [{ ...formHeaders, cookie: 'zhinexus-dev-oidc=' + 'x'.repeat(43) }, formBody],
+      [{ ...formHeaders, Origin: 'https://evil.example.com' }, formBody],
+      [formHeaders, { ...formBody, nonce: 'x'.repeat(43) }],
+      [formHeaders, { ...formBody, nonce: '' }],
+      [formHeaders, { ...formBody, code_challenge: 'x'.repeat(43) }],
+    ] as const) {
+      const invalid = await fetch(h.origin() + '/identity/authorize', { method: 'POST', redirect: 'manual', headers, body: new URLSearchParams(body) });
+      expect(invalid.status).toBe(400);
+    }
+    expect((await h.db.query('SELECT count(*) FROM local_authorization_codes')).rows[0]?.count).toBe('0');
+    const rejected = await fetch(h.origin() + '/identity/authorize', { method: 'POST', redirect: 'manual', headers: { ...formHeaders, Accept: 'text/html' }, body: new URLSearchParams({ ...Object.fromEntries(url.searchParams), username: 'admin', password: 'wrong-password' }) });
     expect(rejected.status).toBe(303);
     const retry = new URL(rejected.headers.get('location')!);
+    expect(retry.origin + retry.pathname).toBe(loginOrigin + '/login');
+    expect(retry.searchParams.get('reason')).toBe('credentials');
     expect(retry.searchParams.get('redirect_uri')).toBe('http://127.0.0.1:3000/v1/auth/oidc/callback');
-    const authorization = await fetch(h.origin() + '/identity/authorize', { method: 'POST', redirect: 'manual', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ ...Object.fromEntries(url.searchParams), ...credentials }) });
+    const authorization = await fetch(h.origin() + '/identity/authorize', { method: 'POST', redirect: 'manual', headers: formHeaders, body: new URLSearchParams({ ...Object.fromEntries(url.searchParams), ...credentials }) });
     expect(authorization.status).toBe(303);
     const callback = new URL(authorization.headers.get('location')!);
     const response = await fetch(h.origin() + callback.pathname + callback.search, { redirect: 'manual', headers: { cookie: cookie.split(';')[0]! } });
@@ -100,5 +117,11 @@ it.each(['admin', 'gallery'] as const)('local %s OIDC completes PKCE with a real
     expect((await fetch(h.origin() + '/v1/auth/oidc/logout', { method: 'POST', headers })).status).toBe(403);
     expect((await fetch(h.origin() + '/v1/auth/oidc/logout', { method: 'POST', headers: { ...headers, Origin: 'http://127.0.0.1:5177' } })).status).toBe(200);
     expect((await fetch(h.origin() + '/v1/auth/oidc/session', { headers })).status).toBe(401);
+    const replay = await fetch(h.origin() + '/identity/authorize', { method: 'POST', redirect: 'manual', headers: { ...formHeaders, Accept: 'text/html' }, body: new URLSearchParams(formBody) });
+    expect(replay.headers.get('location')).toBe(loginOrigin + '/login?reason=invalid-request');
+    const fresh = await fetch(h.origin() + '/v1/auth/oidc/start?target=' + target, { redirect: 'manual' });
+    await h.db.query("UPDATE oidc_attempts SET expires_at=clock_timestamp()-interval '1 second'");
+    const expired = await fetch(h.origin() + '/identity/authorize', { method: 'POST', redirect: 'manual', headers: { ...formHeaders, cookie: fresh.headers.get('set-cookie')!.split(';')[0]! }, body: new URLSearchParams({ ...Object.fromEntries(new URL(fresh.headers.get('location')!).searchParams), ...credentials }) });
+    expect(expired.status).toBe(400);
   } finally { await h.close(); }
 });

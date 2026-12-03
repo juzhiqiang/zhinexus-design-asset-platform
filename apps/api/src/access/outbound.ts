@@ -52,7 +52,7 @@ export class RestrictedHttps {
         ca: this.ca ? [...rootCertificates, this.ca] : undefined, rejectUnauthorized: true,
         checkServerIdentity: (_host, cert) => checkServerIdentity(url.hostname, cert),
         signal: AbortSignal.timeout(5000), maxHeaderSize: 8192,
-        headers: { accept: 'application/json', ...headers, ...(body === undefined ? {} : { 'content-type': 'application/json', 'content-length': Buffer.byteLength(body) }) },
+        headers: { accept: 'application/json', ...(body === undefined ? {} : { 'content-type': 'application/json' }), ...headers, ...(body === undefined ? {} : { 'content-length': Buffer.byteLength(body) }) },
       }, response => {
         const status = response.statusCode ?? 0;
         if (status < 200 || status >= 300) { response.destroy(); reject(new RemoteStatusFailure(status, status === 429 || status >= 500)); return; }

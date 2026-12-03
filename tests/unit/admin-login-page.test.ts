@@ -48,7 +48,7 @@ const keys = { active: async () => ({ kid: 'kid', key: {} }) };
 
 async function authorizeAs(store: unknown, accept: string | undefined, extra: Record<string, unknown> = {}) {
   const service = new LocalIdentityService(store as never, keys as never, options);
-  const controller = new LocalIdentityController({ localIdentity: service, adminOrigin: ADMIN_ORIGIN } as never);
+  const controller = new LocalIdentityController({ localIdentity: service, adminOrigin: ADMIN_ORIGIN, companyOidc: { localWebLoginOrigin: async () => ADMIN_ORIGIN } } as never);
   const redirects: { code: number; url: string }[] = [];
   const response = { redirect: (code: number, url: string) => redirects.push({ code, url }) };
   try {
@@ -178,7 +178,7 @@ describe('授权端点对表单失败的回跳', () => {
   });
 });
 
-describe('网页登录把浏览器送到后台登录页', () => {
+describe('网页登录按持久化目标选择画廊或后台登录页', () => {
   const local = { authorizationEndpoint: `${ISSUER}/authorize`, loginUrl: `${ADMIN_ORIGIN}/login` };
 
   it('本地身份模式下 target=admin 落到登录页，并带上同一组 OIDC 参数', async () => {
@@ -198,7 +198,7 @@ describe('网页登录把浏览器送到后台登录页', () => {
 
   it('本地画廊登录同样经过账号表单，避免停留在 JSON 授权描述页', async () => {
     const result = await oidc(discovery(`${ISSUER}/authorize`), local).start(undefined, undefined, 'gallery');
-    expect(new URL(result.location).origin + new URL(result.location).pathname).toBe(`${ADMIN_ORIGIN}/login`);
+    expect(new URL(result.location).origin + new URL(result.location).pathname).toBe('https://gallery.example.com/login');
   });
 
   it('公司 issuer 的部署与没有本地身份的部署保持原样', async () => {

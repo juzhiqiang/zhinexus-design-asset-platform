@@ -73,6 +73,8 @@ export class LocalIdentityService {
    */
   get authorizationEndpoint(): string { return this.options.issuer.replace(/\/$/, '') + '/authorize'; }
 
+  isWebClient(clientId: unknown): boolean { return clientId === this.options.webClientId; }
+
   discovery(): Record<string, unknown> {
     const base = this.options.issuer.replace(/\/$/, '');
     return {
@@ -93,7 +95,7 @@ export class LocalIdentityService {
 
   /**
    * Describes the authorization request as JSON. No browser is sent here any more: a web login is
-   * redirected to the admin login page (`CompanyOidc.start`), which posts the credentials back to
+   * redirected to its gallery or admin login page (`CompanyOidc.start`), which posts credentials back to
    * `POST /identity/authorize` on this same endpoint. The GET therefore only serves clients that
    * want to validate a request before building a form of their own, and it deliberately accepts
    * nothing and stores nothing.

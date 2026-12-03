@@ -281,7 +281,7 @@ describe('画廊 / 管理端入口的真实代理行为', () => {
       expect(await call('trusted', 'public443', GALLERY_HOST, path), `gallery host ${path}`).toBe(404);
     }
     // Default deny on the API origin, and traversal refused before any upstream hop.
-    for (const path of ['/v1/unknown', '/identity/token', '/identity/.well-known/openid-configuration', '/whatever']) {
+    for (const path of ['/v1/unknown', '/identity/login', '/identity/password', '/identity/unknown', '/whatever']) {
       expect(await call('trusted', 'public443', API_HOST, path), `api host ${path}`).toBe(404);
     }
     for (const path of ['/v1/%2e%2e/components', '/v1//components', '/v1/components/..%2fadmin', '/v1/variant-releases/%2e%2e/admin']) {
@@ -293,6 +293,24 @@ describe('画廊 / 管理端入口的真实代理行为', () => {
     expect(lastHitFor(API_HOST)!['x-forwarded-proto']).toBe('https');
     expect(lastHitFor(GALLERY_HOST)!['x-forwarded-for']).toMatch(/^172\.\d+\.\d+\.\d+$/);
     expect(lastHitFor(GALLERY_HOST)!.forwarded).toBeUndefined();
+  });
+
+  it.skipIf(!docker)('local 身份仅开放精确浏览器授权和公钥，token 只接受可信服务网络', async () => {
+    for (const trust of ['trusted', 'untrusted'] as Trust[]) {
+      expect(await call(trust, 'public443', API_HOST, '/identity/authorize', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'username=test&password=test' })).toBe(200);
+      for (const path of ['/identity/jwks', '/identity/.well-known/openid-configuration']) {
+        expect(await call(trust, 'public443', API_HOST, path)).toBe(200);
+        expect(await call(trust, 'public443', API_HOST, path, { method: 'POST' })).toBe(403);
+        expect(await call(trust, 'public443', API_HOST, path + '?secret=x')).toBe(400);
+      }
+      for (const method of ['GET', 'PUT', 'DELETE', 'OPTIONS']) expect(await call(trust, 'public443', API_HOST, '/identity/authorize', { method })).toBe(403);
+      expect(await call(trust, 'public443', API_HOST, '/identity/authorize?target=admin', { method: 'POST' })).toBe(400);
+      expect(await call(trust, 'public443', API_HOST, '/identity/authorize', { method: 'POST', headers: json, body: 'x'.repeat(17 * 1024) })).toBe(413);
+      for (const path of ['/identity/login', '/identity/password', '/identity/authorize/extra', '/identity/jwks/extra']) expect(await call(trust, 'public443', API_HOST, path, { method: 'POST' })).toBe(404);
+    }
+    expect(await call('trusted', 'public443', API_HOST, '/identity/token', { method: 'POST' })).toBe(200);
+    expect(await call('trusted', 'public443', API_HOST, '/identity/token')).toBe(403);
+    expect(await call('untrusted', 'public443', API_HOST, '/identity/token', { method: 'POST', headers: spoof })).toBe(403);
   });
 
   it.skipIf(!docker)('公开读路径只接受 GET / HEAD / OPTIONS，写方法一律拒绝', async () => {

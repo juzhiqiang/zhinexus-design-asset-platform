@@ -1,6 +1,6 @@
 # Zhinexus 设计资产平台 — 文档索引
 
-本文件是 `docs/` 的总索引与唯一阅读入口。2026-12-02 补充在线示例代码调试 P1 设计、实施计划与平台交付记录后，`docs/` 保留 **54 篇现行与归档文档**（含本索引共 55 篇）：操作指南、工程基线、有效契约、分期用法、核心计划与提案、设计说明、验收材料、在线调试专题以及 13 篇验证汇编。被清理的短期过程计划（2026-11-26～29 共 12 篇）与被替代的过程设计预览目录（`2026-11-30-gemini` 与 `2026-11-30-gemini-glass`）均可通过 Git 历史完整恢复；21 篇 2026-11-26～30 独立验证记录已一字不改归并入两篇新汇编。
+本文件是 `docs/` 的总索引与唯一阅读入口。2026-12-03 补充账号密码上线计划与部署指南后，`docs/` 保留 **56 篇现行与归档文档**（含本索引共 57 篇）：操作指南、工程基线、有效契约、分期用法、核心计划与提案、设计说明、验收材料、在线调试专题以及 13 篇验证汇编。被清理的短期过程计划（2026-11-26～29 共 12 篇）与被替代的过程设计预览目录（`2026-11-30-gemini` 与 `2026-11-30-gemini-glass`）均可通过 Git 历史完整恢复；21 篇 2026-11-26～30 独立验证记录已一字不改归并入两篇新汇编。
 
 ## 目录结构
 
@@ -8,13 +8,13 @@
 docs/
 ├── README.md                     本文件：总索引、事实来源速查、阅读约定
 ├── versions.discovery.json       版本发现证据（status 为 official-discovery-only，勿移动）
-├── guides/                       使用与运维指南（13 篇）——「现在怎么做」
+├── guides/                       使用与运维指南（14 篇）——「现在怎么做」
 ├── foundation/                   工程基线验证（2 篇，AGENTS.md 指定的事实来源）
 ├── specs/                        仍然成立的契约与边界（4 篇）
 ├── phases/
 │   ├── phase2/                   二期用法与评估规范（6 篇）
 │   └── phase3/                   三期本地接入用法（4 篇）
-├── plans/                        核心实施计划与待审提案（6 篇，其中 4 篇 AGENTS.md 登记）
+├── plans/                        核心实施计划与待审提案（7 篇，其中 4 篇 AGENTS.md 登记）
 ├── design/                       .pen 设计稿说明（2 篇，设计稿本体与最新预览在同目录）
 ├── acceptance/                   验收材料（2 篇）
 ├── superpowers/                  专项功能设计与实施计划（2 篇）
@@ -53,7 +53,7 @@ docs/
 
 ## 分类导航
 
-### 指南 `docs/guides/`（13 篇）
+### 指南 `docs/guides/`（14 篇）
 
 | 文件 | 主题 |
 |---|---|
@@ -66,6 +66,7 @@ docs/
 | [echarts-upgrade.md](guides/echarts-upgrade.md) | ECharts 6.1.0 基线、6.0.0 候选 hold 结论与回退 |
 | [operations.md](guides/operations.md) | 生产部署准备、故障恢复、备份演练与指标令牌 |
 | [gallery-admin-deployment.md](guides/gallery-admin-deployment.md) | 公开画廊与内网管理端双入口部署边界 |
+| [local-login-deployment.md](guides/local-login-deployment.md) | 账号密码模式的生产环境配置、预检与 HTTPS 验收 |
 | [preview-ip-port.md](guides/preview-ip-port.md) | 无独立域名时的同 IPv4 分 HTTPS 端口预览模式 |
 | [access-settings.md](guides/access-settings.md) | 公司 OIDC 与预览入口后台配置及凭证过滤 |
 | [self-managed-accounts.md](guides/self-managed-accounts.md) | 自主管理账号栈、本机试用与外部 IdP 未验证边界 |
@@ -83,13 +84,15 @@ docs/
 - [2026-11-22-self-managed-accounts-design.md](specs/2026-11-22-self-managed-accounts-design.md)：自管账号与成员权限后台设计。
 - [2026-11-22-g2-access-settings-design.md](specs/2026-11-22-g2-access-settings-design.md)：公司 OIDC 与预览入口动态配置设计。
 
-### 核心计划与提案 `docs/plans/`（5 篇）
+### 核心计划与提案 `docs/plans/`（7 篇）
 
 - [2026-11-11-component-platform-implementation.md](plans/2026-11-11-component-platform-implementation.md)：总实现计划 T01–T17（`AGENTS.md` 指定为准）。
 - [2026-11-11-three-person-allocation.md](plans/2026-11-11-three-person-allocation.md)：三人分工与并行依赖（`AGENTS.md` 指定为准）。
 - [2026-11-11-bootstrap-execution.md](plans/2026-11-11-bootstrap-execution.md)：迁移前首次初始化范围（`AGENTS.md` 注明仅供历史追溯）。
 - [2026-11-24-gallery-admin-split.md](plans/2026-11-24-gallery-admin-split.md)：公开画廊与内网管理端拆分边界（`AGENTS.md` 指定为准）。
 - [2026-11-30-gallery-information-architecture.md](plans/2026-11-30-gallery-information-architecture.md)：画廊公司/公开目录范围与整站视觉重规划提案（待确认，未改产品代码）。
+- [2026-12-02-online-code-playground-platform.md](plans/2026-12-02-online-code-playground-platform.md)：在线调试平台交付、首次运行及发布记录。
+- [2026-12-03-local-login-deployment.md](plans/2026-12-03-local-login-deployment.md)：账号密码登录上线适配、任务与验收边界。
 
 ### 二期与三期用法 `docs/phases/`（10 篇）
 

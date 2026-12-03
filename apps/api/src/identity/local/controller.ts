@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Headers, HttpCode, Inject, Post, Query, Res } from '@nestjs/common';
+import { Body, Controller, Get, Header, Headers, HttpCode, Inject, Post, Query, Res } from '@nestjs/common';
 import { Platform } from '../../platform.js';
 import { PlatformError } from '../../errors.js';
 import { isBrowserForm, loginFailureReason, loginFailureUrl } from './login-page.js';
@@ -27,15 +27,28 @@ export class LocalIdentityController {
     });
   }
   /**
-   * Accepts the credential form the admin login page submits. The happy path is a redirect to the
+   * Accepts the credential form the gallery or admin login page submits. The happy path redirects to the
    * OIDC callback, exactly like any other authorization endpoint. A rejection cannot be a JSON
    * error page, because the browser is sitting on a form it just posted: a form navigation is sent
    * back to the login page with a closed-set reason instead, and every other client keeps the JSON
    * error it has always received.
    */
   @Post('authorize') @HttpCode(303)
-  async authorize(@Body() body: Record<string, unknown>, @Res() response: { redirect(code: number, url: string): void }, @Headers('accept') accept?: string) {
+  @Header('Cache-Control', 'no-store') @Header('Referrer-Policy', 'no-referrer')
+  async authorize(@Body() body: Record<string, unknown>, @Res() response: { redirect(code: number, url: string): void }, @Headers('accept') accept?: string, @Headers('cookie') cookies?: string, @Headers('origin') origin?: string) {
+    let loginOrigin = origin === this.platform.adminOrigin ? this.platform.adminOrigin : this.platform.galleryOrigin ?? this.platform.adminOrigin;
+    let validRequest = false;
     try {
+      if (this.runtime().isWebClient(body['client_id'])) {
+        if (!this.platform.companyOidc) throw new PlatformError('INFRA_UNAVAILABLE');
+        loginOrigin = await this.platform.companyOidc.localWebLoginOrigin(body, cookies, origin);
+      } else {
+        // CLI forms remain on the internal admin origin; non-browser CLI requests keep PKCE validation.
+        if (isBrowserForm(accept) && origin !== this.platform.adminOrigin) throw new PlatformError('INVALID_SCHEMA');
+        loginOrigin = this.platform.adminOrigin;
+        this.authorizeForm(body);
+      }
+      validRequest = true;
       const grant = await this.runtime().authorize({
         clientId: body['client_id'], redirectUri: body['redirect_uri'], state: body['state'],
         codeChallenge: body['code_challenge'], scope: body['scope'], nonce: body['nonce'],
@@ -46,7 +59,7 @@ export class LocalIdentityController {
       response.redirect(303, url.href);
     } catch (error) {
       if (!(error instanceof PlatformError) || !isBrowserForm(accept)) throw error;
-      response.redirect(303, loginFailureUrl(this.platform.adminOrigin, body, loginFailureReason(error), this.platform.development));
+      response.redirect(303, loginFailureUrl(loginOrigin, validRequest ? body : {}, validRequest ? loginFailureReason(error) : 'invalid-request', this.platform.development));
     }
   }
   /** Direct username/password sign-in without an OIDC redirect roundtrip. */

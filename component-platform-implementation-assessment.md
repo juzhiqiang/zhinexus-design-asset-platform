@@ -6,6 +6,8 @@
 
 用户提出使用成熟后升级为公司统一登录体系。现阶段保留身份认证与平台权限分离的边界，具体采用接入公司身份源还是将现有身份服务扩展给其他系统共用，待后续范围明确；本次不据此扩展为企业身份平台。后续切换身份来源须明确关联原平台权限主体，验证角色、组件归属、历史审计及撤权行为，不按相同用户名自动合并账号。当前登录适配及真实环境验收仍待完成，详见 [在线调试平台计划](docs/plans/2026-12-02-online-code-playground-platform.md)。
 
+实施采用画廊 `/login` 与内网后台 `/login` 分别承载表单，继续共用 API 的持久化 OIDC 尝试和固定回调。公网精确开放浏览器授权、discovery、JWKS，服务端 token 交换仅可信网络可达；不开放整个身份或管理服务。生产 local 模式使用同站 HTTPS 子域，首次初始化签名公钥，表单来源、Cookie、nonce、PKCE 与尝试绑定。本机真实入口验收与目标服务器部署分别记录，执行方案见[账号密码上线适配](docs/plans/2026-12-03-local-login-deployment.md)。
+
 ## 2026-11-27 追加：CLI 发布可靠性修复
 
 用户要求修复上线审查确认的四项缺陷：CLI 分片上传与 ETag 断点、同一上传会话 URL 续签、私有 CA 在后续操作中的连续信任、同版本分发候选防覆盖。兼容新增 `POST /v1/uploads/:id/refresh`（`{ manifestDigest }`，复用 `createUploadResponse`），严格绑定原 owner/client/channel 与当前授权，仅在原会话 TTL 内且 OPEN 时为原对象/分片 ID 续签。客户端保留冻结材料、原幂等键和会话，禁止用新会话或重打包规避失败。计划见 `docs/plans/2026-11-27-cli-release-reliability.md`；原始架构文档不改，生产发布与远程推送不在范围内。

@@ -18,7 +18,7 @@ export class CompanyOidc {
    * authorization endpoint the local identity service publishes with the admin page that renders
    * the credential form. `start` compares the endpoint it is about to send a browser to against
    * the first half, so a deployment whose web login points at a company issuer is untouched.
-   * The form is used for both gallery and admin; web_target fixes the destination after login.
+   * The persisted web_target selects the gallery or admin form and the destination after login.
    */
   constructor(private readonly db:Database, private readonly settings:AccessSettingsService, private readonly fallback:OidcVerifier, resolveAddress?:(hostname:string)=>Promise<{address:string;family:number}[]>, private readonly accounts?:import('../accounts/service.js').ManagedAccountsService, private readonly adminLogin?:{authorizationEndpoint:string;loginUrl:string}, private readonly developmentIdentity?:import('../identity/local/service.js').LocalIdentityService) {
     this.network = new RestrictedHttps(settings.options.outbound,settings.options.ca,resolveAddress);
@@ -134,14 +134,27 @@ export class CompanyOidc {
     const { metadata } = await this.metadata(config);
     const state = randomBytes(32).toString('base64url'), browser = randomBytes(32).toString('base64url'), nonce = randomBytes(32).toString('base64url'), verifier = randomBytes(32).toString('base64url');
     await this.db.query(`INSERT INTO oidc_attempts(state_hash,browser_hash,revision,generation,candidate,verifier,nonce,web_target,expires_at) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,clock_timestamp()+interval '5 minutes')`,[digest(state),digest(browser),candidate ?? active.revision?.id ?? null,active.generation,!!candidate,verifier,nonce,webTarget]);
-    // A browser that must sign in with platform-issued credentials is sent to the admin login page
-    // instead: the local identity service answers a plain GET of its authorization endpoint with a
-    // JSON descriptor, which no browser can act on. The page posts the credentials straight back to
-    // that endpoint, so the redirect target only changes for the human, never for the protocol.
     const adminLogin = this.adminLogin;
-    const url = new URL(adminLogin && metadata.authorization_endpoint === adminLogin.authorizationEndpoint ? adminLogin.loginUrl : metadata.authorization_endpoint);
+    const loginUrl = webTarget === 'gallery' ? this.settings.galleryOrigin + '/login' : adminLogin?.loginUrl;
+    const url = new URL(adminLogin && metadata.authorization_endpoint === adminLogin.authorizationEndpoint ? loginUrl! : metadata.authorization_endpoint);
     url.search = new URLSearchParams({ response_type:'code',client_id:config.webClientId,redirect_uri:config.webRedirectUri,scope:['openid',...(config.scopes ?? [])].join(' '),state,nonce,code_challenge:createHash('sha256').update(verifier).digest('base64url'),code_challenge_method:'S256' }).toString();
     return { location:url.href,cookie:this.cookie('attempt',browser,300) };
+  }
+  /** Validate the browser's local form before checking credentials or issuing an authorization code. */
+  async localWebLoginOrigin(body:Record<string,unknown>, cookies:string | undefined, origin:string | undefined):Promise<string> {
+    const values = (cookies ?? '').split(';').map(value => value.trim()).filter(value => value.startsWith(this.attemptCookieName + '='));
+    const browser = values.length === 1 ? values[0]!.slice(this.attemptCookieName.length + 1) : '';
+    const state = body.state;
+    if (typeof state !== 'string' || !/^[A-Za-z0-9_-]{43}$/.test(state) || !/^[A-Za-z0-9_-]{43}$/.test(browser)) throw new PlatformError('INVALID_SCHEMA');
+    const active = await this.settings.current('oidc');
+    const attempt = (await this.db.query('SELECT * FROM oidc_attempts WHERE state_hash=$1 AND browser_hash=$2 AND generation=$3 AND consumed_at IS NULL AND expires_at>clock_timestamp()', [digest(state),digest(browser),active.generation])).rows[0];
+    if (!attempt || !['gallery','admin'].includes(attempt.web_target)) throw new PlatformError('INVALID_SCHEMA');
+    const config:OidcAccessConfig | undefined = attempt.revision ? (await this.db.query('SELECT config FROM access_revisions WHERE id=$1',[attempt.revision])).rows[0]?.config : this.settings.options.initialOidc;
+    const loginOrigin = attempt.web_target === 'gallery' ? this.settings.galleryOrigin : this.settings.adminOrigin;
+    if (!loginOrigin || !config || this.adminLogin?.authorizationEndpoint !== config.issuer.replace(/\/$/,'') + '/authorize'
+      || origin !== loginOrigin || body.client_id !== config.webClientId || body.redirect_uri !== config.webRedirectUri
+      || body.nonce !== attempt.nonce || body.code_challenge !== createHash('sha256').update(attempt.verifier).digest('base64url')) throw new PlatformError('INVALID_SCHEMA');
+    return loginOrigin;
   }
   async callback(state:string,code:string,browser:string,responseIssuer?:string): Promise<{ location:string; cookie?:string }> {
     if (!/^[A-Za-z0-9_-]{43}$/.test(state) || !/^[A-Za-z0-9_-]{43}$/.test(browser) || !code || code.length > 4096 || /[\u0000-\u001f\u007f]/u.test(code)) throw new AuthFailure('UNAUTHENTICATED');
