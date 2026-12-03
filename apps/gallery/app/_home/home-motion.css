@@ -23,21 +23,21 @@
   inset: -140px -10% auto auto;
   inline-size: min(115%, 1080px);
   block-size: 720px;
-  background: radial-gradient(ellipse at 66% 42%, #2b5cb8, transparent 58%),
-              radial-gradient(ellipse at 32% 62%, #1d7a9e, transparent 56%);
-  opacity: .38;
+  background: radial-gradient(ellipse at 66% 42%, #526778, transparent 58%),
+              radial-gradient(ellipse at 32% 62%, #2f7265, transparent 56%);
+  opacity: .28;
 }
 .home-ambient::after {
   inset: 60px auto auto -12%;
   inline-size: min(96%, 920px);
   block-size: 620px;
-  background: radial-gradient(ellipse at 42% 48%, #5946a8, transparent 58%),
-              radial-gradient(ellipse at 72% 56%, #245b7d, transparent 56%);
-  opacity: .26;
+  background: radial-gradient(ellipse at 42% 48%, #4d557a, transparent 58%),
+              radial-gradient(ellipse at 72% 56%, #34525a, transparent 56%);
+  opacity: .2;
 }
-.home-ambient-quiet { opacity: .42; }
+.home-ambient-quiet { opacity: .38; }
 .home-ambient-quiet::before { inset: 40px auto auto -10%; }
-.home-ambient-quiet::after { inset: 120px -12% auto auto; opacity: .18; }
+.home-ambient-quiet::after { inset: 120px -12% auto auto; opacity: .15; }
 @media (max-width: 760px) {
   .home-ambient { opacity: .65; }
   .home-ambient-quiet { opacity: .32; }
@@ -49,9 +49,9 @@
   position: absolute;
   inset: 1% 4% 0;
   pointer-events: none;
-  background: radial-gradient(ellipse at 34% 45%, #286e9673, transparent 52%),
-              radial-gradient(ellipse at 74% 60%, #6954c975, transparent 53%);
-  opacity: .63;
+  background: radial-gradient(ellipse at 34% 45%, #377c7066, transparent 52%),
+              radial-gradient(ellipse at 74% 60%, #5e669959, transparent 53%);
+  opacity: .56;
 }
 .home-particles {
   position: absolute;
@@ -59,26 +59,26 @@
   overflow: clip;
   z-index: -1;
   pointer-events: none;
-  opacity: .62;
+  opacity: .56;
 }
 .home-particle {
   position: absolute;
   border-radius: 50%;
-  background: #9fe6ff;
-  box-shadow: 0 0 8px #7fd4ff88;
-  opacity: .28;
+  background: #cfdce2;
+  box-shadow: 0 0 8px #c4d8e066;
+  opacity: .26;
 }
-.home-particle-mint { background: #82d6bb; box-shadow: 0 0 8px #82d6bb80; }
-.home-particle-violet { background: #c9b6ff; box-shadow: 0 0 8px #a892ff88; }
+.home-particle-mint { background: #82d6bb; box-shadow: 0 0 8px #82d6bb70; }
+.home-particle-violet { background: #b7c5ff; box-shadow: 0 0 8px #b7c5ff66; }
 .home-stream {
   position: absolute;
   inline-size: 1px;
   border-radius: 1px;
-  background: linear-gradient(180deg, #9fe6ff, transparent);
+  background: linear-gradient(180deg, #cfdce2, transparent);
   opacity: 0;
 }
 .home-stream-mint { background: linear-gradient(180deg, #82d6bb, transparent); }
-.home-stream-violet { background: linear-gradient(180deg, #c9b6ff, transparent); }
+.home-stream-violet { background: linear-gradient(180deg, #b7c5ff, transparent); }
 @media (max-width: 760px) {
   .home-particles { opacity: .42; }
   .home-particle:nth-child(even) { display: none; }
@@ -132,7 +132,7 @@
     content: "";
     position: absolute;
     inset: -16px;
-    border: 1px solid #9edbff70;
+    border: 1px solid #82d6bb55;
     border-radius: 30px;
     pointer-events: none;
     opacity: 0;
@@ -180,7 +180,7 @@
     position: absolute;
     inset: 0;
     opacity: 0;
-    background: linear-gradient(112deg, transparent 34%, #b1e9ff14 42%, #cfefff65 50%, #a9cbff17 57%, transparent 66%);
+    background: linear-gradient(112deg, transparent 34%, #d4ece414 42%, #e8f8f255 50%, #c6d4e017 57%, transparent 66%);
     animation: home-chart-sweep 920ms linear backwards;
   }
   .home-art-structure[data-home-revealed] .home-chart-glass::before { animation-delay: 130ms; }
@@ -207,10 +207,10 @@
     z-index: 1;
     pointer-events: none;
     opacity: 0;
-    background: linear-gradient(90deg, transparent, #83cffa 85%, #e2f8ff);
+    background: linear-gradient(90deg, transparent, #82d6bb 85%, #e6faf3);
     animation: home-track-signal 620ms linear backwards;
   }
-  .home-process li:nth-child(n+3)[data-home-revealed]::after { background: linear-gradient(90deg, transparent, #ae98ff 85%, #f2e6ff); }
+  .home-process li:nth-child(n+3)[data-home-revealed]::after { background: linear-gradient(90deg, transparent, #b7c5ff 85%, #eef1ff); }
   @media (min-width: 761px) {
     .home-process li:nth-child(2) { --home-step-delay: 95ms; }
     .home-process li:nth-child(3) { --home-step-delay: 190ms; }
