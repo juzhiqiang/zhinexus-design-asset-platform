@@ -7,22 +7,39 @@ import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 import { UPLOAD_LIMITS, type ApiMessages } from '@company/contracts';
 import { PlatformError } from '../errors.js';
 
-export type StorageConfig = { endpoint: string; region: string; bucket: string; accessKeyId: string; secretAccessKey: string };
+export type StorageConfig = { endpoint: string; publicEndpoint?: string; region: string; bucket: string; accessKeyId: string; secretAccessKey: string };
 export type UploadPlan = Omit<ApiMessages['createUploadResponse']['files'][number], 'path'>;
 const httpStatus = (error: unknown) => (error as { $metadata?: { httpStatusCode?: number } })?.$metadata?.httpStatusCode;
 const errorName = (error: unknown) => error instanceof Error ? error.name : '';
 
+function allowedStorageHttpHost(hostname: string): boolean {
+  if (['127.0.0.1', 'localhost', '[::1]'].includes(hostname)) return true;
+  if (process.env.PLATFORM_LAN_HTTP_TRIAL !== 'true') return false;
+  return hostname === 'minio' || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(hostname);
+}
+
+function validateStorageEndpoint(raw: string): URL {
+  let endpoint: URL;
+  try { endpoint = new URL(raw); } catch { throw new PlatformError('INFRA_UNAVAILABLE'); }
+  if (!['https:', 'http:'].includes(endpoint.protocol) || endpoint.username || endpoint.password || endpoint.search || endpoint.hash || endpoint.pathname !== '/' ||
+    (endpoint.protocol !== 'https:' && !allowedStorageHttpHost(endpoint.hostname))) throw new PlatformError('INFRA_UNAVAILABLE');
+  return endpoint;
+}
+
 export class ArtifactStore {
   readonly client: S3Client;
+  private readonly signer: S3Client;
   constructor(readonly config: StorageConfig) {
-    let endpoint: URL;
-    try { endpoint = new URL(config.endpoint); } catch { throw new PlatformError('INFRA_UNAVAILABLE'); }
-    if (!['https:', 'http:'].includes(endpoint.protocol) || endpoint.username || endpoint.password || endpoint.search || endpoint.hash || endpoint.pathname !== '/' ||
-      (endpoint.protocol !== 'https:' && !['127.0.0.1', 'localhost', '[::1]'].includes(endpoint.hostname)) ||
-      !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(config.bucket) || !config.accessKeyId || !config.secretAccessKey || !config.region) throw new PlatformError('INFRA_UNAVAILABLE');
-    this.client = new S3Client({ endpoint: config.endpoint, region: config.region, forcePathStyle: true, maxAttempts: 2,
+    validateStorageEndpoint(config.endpoint);
+    if (config.publicEndpoint) validateStorageEndpoint(config.publicEndpoint);
+    if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(config.bucket) || !config.accessKeyId || !config.secretAccessKey || !config.region) throw new PlatformError('INFRA_UNAVAILABLE');
+    const shared = { region: config.region, forcePathStyle: true, maxAttempts: 2,
       credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
-      requestChecksumCalculation: 'WHEN_REQUIRED', responseChecksumValidation: 'WHEN_REQUIRED' });
+      requestChecksumCalculation: 'WHEN_REQUIRED' as const, responseChecksumValidation: 'WHEN_REQUIRED' as const };
+    this.client = new S3Client({ ...shared, endpoint: config.endpoint });
+    this.signer = config.publicEndpoint && config.publicEndpoint !== config.endpoint
+      ? new S3Client({ ...shared, endpoint: config.publicEndpoint })
+      : this.client;
   }
   private async operation<T>(fn: (signal: AbortSignal) => Promise<T>): Promise<T> {
     const controller = new AbortController();
@@ -53,11 +70,11 @@ export class ArtifactStore {
     const expiresAt = new Date(Date.now() + 900_000).toISOString();
     const params = { Bucket: this.config.bucket, Key: key };
     try {
-      if (!uploadId) return { uploadUrl: await getSignedUrl(this.client, new PutObjectCommand({ ...params, ContentLength: bytes }), { expiresIn: 900 }), expiresAt };
+      if (!uploadId) return { uploadUrl: await getSignedUrl(this.signer, new PutObjectCommand({ ...params, ContentLength: bytes }), { expiresIn: 900 }), expiresAt };
       const count = Math.ceil(bytes / UPLOAD_LIMITS.partBytes);
       const parts = [];
       for (let i = 1; i <= count; i++) {
-        parts.push({ partNumber: i, expiresAt, uploadUrl: await getSignedUrl(this.client, new UploadPartCommand({ ...params,
+        parts.push({ partNumber: i, expiresAt, uploadUrl: await getSignedUrl(this.signer, new UploadPartCommand({ ...params,
           UploadId: uploadId, PartNumber: i, ContentLength: Math.min(UPLOAD_LIMITS.partBytes, bytes - (i - 1) * UPLOAD_LIMITS.partBytes),
         }), { expiresIn: 900 }) });
       }

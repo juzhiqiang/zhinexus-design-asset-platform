@@ -11,6 +11,7 @@ import { ComponentQuery } from './ComponentQuery';
 import { DesignIdMatch } from './DesignIdMatch';
 import { ZnIcon } from '../lib/design/icons';
 import { TabList, TabPanel } from '../lib/design/tabs';
+import { getPublicApiOrigin } from '../lib/runtime-config';
 
 const MATCH_MODES = [{ value: 'metadata', label: '元数据检索' }, { value: 'exact', label: '精确发布查询' }, { value: 'design', label: '设计 ID 匹配' }] as const;
 type MatchMode = typeof MATCH_MODES[number]['value'];
@@ -47,7 +48,7 @@ function SearchQuerySync({ onQuery }: { onQuery: (query: string) => void }) {
  * - 沿用控制台既有会话门（`getStoredSession`，仅展示用途），不改 auth。
  */
 
-const DEFAULT_API_ORIGIN = process.env.NEXT_PUBLIC_PLATFORM_API_URL || 'http://127.0.0.1:3000';
+const DEFAULT_API_ORIGIN = getPublicApiOrigin();
 
 type SearchState =
   | { kind: 'idle' }

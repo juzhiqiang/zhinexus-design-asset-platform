@@ -4,6 +4,7 @@ import type {
   ValidationIssue,
 } from '@company/contracts';
 import { canonicalJson, validateComponentMatchQuery, validateComponentMatchResponse } from '@company/contracts';
+import { getPublicApiOrigin } from './runtime-config';
 
 /**
  * 二期 P1：组件标识精确查询 HTTP 客户端（`GET /v1/matching/components`）。
@@ -29,7 +30,7 @@ import { canonicalJson, validateComponentMatchQuery, validateComponentMatchRespo
  * - 不持久化任何查询或响应；不回显服务端原始错误、token 或 schema 原文。
  */
 
-const DEFAULT_API_ORIGIN = process.env.NEXT_PUBLIC_PLATFORM_API_URL || 'http://127.0.0.1:3000';
+const DEFAULT_API_ORIGIN = getPublicApiOrigin();
 
 /** 冻结端点路径。 */
 export const COMPONENT_MATCH_PATH = '/v1/matching/components';

@@ -1,5 +1,5 @@
 import { ZhinexusMark } from '../_home/icons';
-import { companyLoginUrl, platformApiOrigin } from '../lib/auth';
+import { getPublicApiOrigin, isLanHttpTrialMode } from '../lib/runtime-config';
 import { LiquidGlassPanel } from './LiquidGlassPanel';
 import { LoginSessionGuard } from './LoginSessionGuard';
 import './login.css';
@@ -46,12 +46,15 @@ const LOGIN_STREAMS = [
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const field = (name: string) => typeof params[name] === 'string' ? params[name] as string : '';
-  const api = new URL(platformApiOrigin);
+  const apiOrigin = getPublicApiOrigin();
+  const companyLoginUrl = `${apiOrigin}/v1/auth/oidc/start?target=gallery`;
+  const api = new URL(apiOrigin);
   const local = process.env.NODE_ENV !== 'production' && api.protocol === 'http:' && api.hostname === '127.0.0.1';
+  const lanTrial = isLanHttpTrialMode() && api.protocol === 'http:' && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(api.hostname);
   const valid = !Object.values(params).some(Array.isArray)
     && /^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$/.test(field('client_id'))
     && ['state', 'nonce', 'code_challenge'].every(key => /^[A-Za-z0-9_-]{43}$/.test(field(key)))
-    && (api.protocol === 'https:' || local)
+    && (api.protocol === 'https:' || local || lanTrial)
     && field('redirect_uri') === api.origin + '/v1/auth/oidc/callback';
   const reason = field('reason');
   const firstLogin = reason === 'first-login';

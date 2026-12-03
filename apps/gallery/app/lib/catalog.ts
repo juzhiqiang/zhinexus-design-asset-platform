@@ -5,9 +5,10 @@ import {
   type VariantReleaseWithPlayground,
 } from '../playground/playground-contracts';
 import { releaseUsage } from './release-usage';
+import { getServerApiOrigin } from './runtime-config';
 import type { ComponentCatalogItem, ComponentVariantMeta } from './types.js';
 
-const DEFAULT_API_ORIGIN = (process.env.NEXT_PUBLIC_PLATFORM_API_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
+const DEFAULT_API_ORIGIN = getServerApiOrigin();
 
 type DisplayEnhancement = {
   name: string;

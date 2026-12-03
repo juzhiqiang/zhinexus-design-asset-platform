@@ -7,6 +7,7 @@ import type {
   ValidationIssue,
 } from '@company/contracts';
 import { canonicalJson, manifestDigest, validateMatchPlan, validateMatchPlanRequest } from '@company/contracts';
+import { getPublicApiOrigin } from './runtime-config';
 
 /**
  * 二期 ID 规则匹配：装配方案 HTTP 客户端。
@@ -24,7 +25,7 @@ import { canonicalJson, manifestDigest, validateMatchPlan, validateMatchPlanRequ
  *   仅本地输入校验失败才附带契约 issues（安全字段路径，不含用户输入值）。
  */
 
-const DEFAULT_API_ORIGIN = process.env.NEXT_PUBLIC_PLATFORM_API_URL || 'http://127.0.0.1:3000';
+const DEFAULT_API_ORIGIN = getPublicApiOrigin();
 
 /** 冻结端点路径。 */
 export const MATCH_PLAN_PATH = '/v1/matching/plans';

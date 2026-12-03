@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ComponentMatchQueryV1, ComponentMatchResponseV1, ValidationIssue } from '@company/contracts';
 import { getStoredSession, type UserSession } from '../lib/auth';
 import { buildComponentMatchQuery, requestComponentMatchWithOutcome } from '../lib/component-match-client';
+import { getPublicApiOrigin } from '../lib/runtime-config';
 
 /**
  * 二期 P1：`/match` 的组件标识精确查询表单（`GET /v1/matching/components`）。
@@ -19,7 +20,7 @@ import { buildComponentMatchQuery, requestComponentMatchWithOutcome } from '../l
  * - 与原项目上下文本地校验、文本检索、设计 ID 规则匹配表单并存，互不影响。
  */
 
-const DEFAULT_API_ORIGIN = process.env.NEXT_PUBLIC_PLATFORM_API_URL || 'http://127.0.0.1:3000';
+const DEFAULT_API_ORIGIN = getPublicApiOrigin();
 
 type QueryState =
   | { kind: 'idle' }

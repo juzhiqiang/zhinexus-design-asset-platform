@@ -1,5 +1,5 @@
 import { ZnIcon } from '../lib/design/icons';
-import { companyLoginUrl, platformApiOrigin } from '../lib/auth';
+import { getPublicApiOrigin, isLanHttpTrialMode } from '../lib/runtime-config';
 import { TokenLoginForm } from './TokenLoginForm';
 
 /** 与 `apps/api/src/identity/local/service.ts` 的 `request()` 同一套形状；服务端仍是最终裁判。 */
@@ -9,7 +9,7 @@ const STATE = /^[A-Za-z0-9_-]{8,512}$/;
 
 type AuthorizationRequest = { clientId: string; redirectUri: string; state: string; codeChallenge: string; nonce: string };
 
-function authorizationRequest(params: URLSearchParams): AuthorizationRequest | null {
+function authorizationRequest(params: URLSearchParams, apiOrigin: string): AuthorizationRequest | null {
   const clientId = params.get('client_id') ?? '';
   const redirectUri = params.get('redirect_uri') ?? '';
   const state = params.get('state') ?? '';
@@ -18,12 +18,14 @@ function authorizationRequest(params: URLSearchParams): AuthorizationRequest | n
   if (!CLIENT_ID.test(clientId) || !STATE.test(state) || !TOKEN.test(codeChallenge) || (nonce && !TOKEN.test(nonce))) return null;
   let redirect: URL;
   try { redirect = new URL(redirectUri); } catch { return null; }
-  const api = new URL(platformApiOrigin);
+  const api = new URL(apiOrigin);
   const localCallback = process.env.NODE_ENV !== 'production' && api.protocol === 'http:' && api.hostname === '127.0.0.1'
+    && redirect.origin === api.origin && redirectUri === api.origin + '/v1/auth/oidc/callback';
+  const lanTrialCallback = isLanHttpTrialMode() && api.protocol === 'http:' && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(api.hostname)
     && redirect.origin === api.origin && redirectUri === api.origin + '/v1/auth/oidc/callback';
   // CLI requests use PKCE without a web nonce; the identity service checks its exact registered redirect.
   const cliCallback = !nonce && redirect.protocol === 'http:' && redirect.hostname === '127.0.0.1' && Number(redirect.port) >= 1024;
-  if ((redirect.protocol !== 'https:' && !localCallback && !cliCallback) || redirect.username || redirect.password || redirect.search || redirect.hash || redirect.pathname === '/' || redirect.href !== redirectUri) return null;
+  if ((redirect.protocol !== 'https:' && !localCallback && !lanTrialCallback && !cliCallback) || redirect.username || redirect.password || redirect.search || redirect.hash || redirect.pathname === '/' || redirect.href !== redirectUri) return null;
   return { clientId, redirectUri, state, codeChallenge, nonce };
 }
 
@@ -39,9 +41,11 @@ const ENTRY_INVALID_TEXT = '登录入口无效或已过期，请从管理端重�
 export const metadata = { title: '管理员登录' };
 
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const apiOrigin = getPublicApiOrigin();
+  const companyLoginUrl = `${apiOrigin}/v1/auth/oidc/start?target=admin`;
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(await searchParams)) if (typeof value === 'string') query.set(key, value);
-  const request = authorizationRequest(query);
+  const request = authorizationRequest(query, apiOrigin);
   const hasAuthParams = ['client_id', 'redirect_uri', 'state', 'code_challenge', 'nonce', 'reason'].some(key => query.has(key));
   const nextPath = query.get('next') ?? undefined;
   const reason = query.get('reason') ?? '';
@@ -62,7 +66,7 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           <>
             <h2 className="zn-sr-only">账号登录</h2>
             {notice ? <p className="access-error" role="alert">{notice}</p> : null}
-            <form className="zn-login-form" method="post" action={`${platformApiOrigin}/identity/authorize`}>
+            <form className="zn-login-form" method="post" action={`${apiOrigin}/identity/authorize`}>
               <input type="hidden" name="client_id" value={request.clientId} />
               <input type="hidden" name="redirect_uri" value={request.redirectUri} />
               <input type="hidden" name="state" value={request.state} />

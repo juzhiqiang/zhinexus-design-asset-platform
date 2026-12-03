@@ -2,7 +2,7 @@ import { createHash, randomBytes } from 'node:crypto';
 import { Pool, type PoolClient } from 'pg';
 import type { VariantRef } from '@company/contracts';
 import { previewOriginFor, validatePreviewConfig, type PreviewConfig } from '@company/contracts/preview';
-import { isLoopbackDevPreview, type GatewayOptions } from './config.js';
+import { isLanHttpTrialPreview, isLoopbackDevPreview, type GatewayOptions } from './config.js';
 import { PreviewStorage } from './storage.js';
 import { PreviewDenied, resourcePath, resourceMime } from './path-policy.js';
 
@@ -51,7 +51,8 @@ export class PreviewRuntime {
   constructor(options: GatewayOptions, deps: PreviewRuntimeDeps = {}) {
     if (options.preview) {
       const loopbackDev = process.env.NODE_ENV !== 'production' && process.env.PLATFORM_BIND_HOST !== '0.0.0.0' && isLoopbackDevPreview(options.preview);
-      this.config = loopbackDev ? { ...options.preview } : validatePreviewConfig(options.preview);
+      const lanTrial = isLanHttpTrialPreview(options.preview);
+      this.config = (loopbackDev || lanTrial) ? { ...options.preview } : validatePreviewConfig(options.preview);
     }
     this.deploymentId = options.deploymentId;
     if (deps.storage) {

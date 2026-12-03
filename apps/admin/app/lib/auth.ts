@@ -3,13 +3,14 @@ import {
   parseTokenPayload,
   type UserSession,
 } from '@company/contracts/session';
+import { getPublicApiOrigin } from './runtime-config';
 
 export { parseTokenPayload, type UserSession };
 
 export const SESSION_EXPIRED_EVENT = 'zhinexus:session-expired';
 
 const client = createWebSessionClient({
-  apiOrigin: process.env.NEXT_PUBLIC_PLATFORM_API_URL || 'http://127.0.0.1:3000',
+  apiOrigin: getPublicApiOrigin(),
   storageKey: 'zhinexus_console_auth',
   target: 'admin',
   storage: () => (typeof window === 'undefined' || typeof localStorage === 'undefined' ? null : localStorage),

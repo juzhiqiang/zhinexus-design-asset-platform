@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { setTimeout as delay } from 'node:timers/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
@@ -67,8 +68,10 @@ export async function runWorkerLoop(worker: WorkerLoopTarget, options: WorkerLoo
 
 export async function runWorker(once = false, jobId?: string): Promise<void> {
   const options = environmentOptions();
-  if (!options.databaseUrl || !options.storage || !process.env.PLATFORM_REGISTRY_ORIGIN || !process.env.PLATFORM_REGISTRY_TOKEN) throw new Error('Worker configuration is incomplete');
-  const registry = new RegistryClient({ origin: process.env.PLATFORM_REGISTRY_ORIGIN, token: process.env.PLATFORM_REGISTRY_TOKEN });
+  const registryToken = process.env.PLATFORM_REGISTRY_TOKEN
+    || (process.env.PLATFORM_REGISTRY_TOKEN_FILE ? readFileSync(process.env.PLATFORM_REGISTRY_TOKEN_FILE, 'utf8').trim() : '');
+  if (!options.databaseUrl || !options.storage || !process.env.PLATFORM_REGISTRY_ORIGIN || !registryToken) throw new Error('Worker configuration is incomplete');
+  const registry = new RegistryClient({ origin: process.env.PLATFORM_REGISTRY_ORIGIN, token: registryToken });
   const store = new ArtifactStore(options.storage); const db = new Database(options.databaseUrl);
   const worker = new ReleaseWorker(db, store, registry);
   const controller = new AbortController();

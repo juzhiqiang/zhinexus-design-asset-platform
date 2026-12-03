@@ -22,7 +22,7 @@ import { LocalIdentityService, type LocalIdentityOptions } from './identity/loca
 import { LocalIdentityStore } from './identity/local/store.js';
 import { LocalSigningKeys } from './identity/local/keys.js';
 import { LocalIdentityAdapter } from './identity/local/adapter.js';
-import { developmentOptions, bootstrapDevelopment, isLoopbackDevPreview, type DevAdminConfig } from './identity/local/dev-admin.js';
+import { developmentOptions, bootstrapDevelopment, isHttpIpv4Origin, isLanHttpTrial, isLanHttpTrialPreview, isLoopbackDevPreview, type DevAdminConfig } from './identity/local/dev-admin.js';
 import { CategoryService } from './categories/service.js';
 
 export type PlatformOptions = { databaseUrl?: string; storage?: StorageConfig; oidc?: OidcConfig; keyResolver?: JWTVerifyGetKey; preview?: PreviewConfig; galleryOrigin?: string; adminOrigin?: string; events?: PlatformEvents; metricsToken?: string; retention?: RetentionPolicy; access?: AccessOptions;accessLookup?:(hostname:string)=>Promise<{address:string;family:number}[]>;managedAccounts?: ManagedAccountsOptions;identity?: KeycloakOptions;identityAdapter?: IdentityAdapter;localIdentity?: LocalIdentityOptions;devAdmin?: DevAdminConfig;embeddedIdentityWorker?: boolean };
@@ -30,7 +30,8 @@ function validateWebOrigin(value: string): string {
   let url: URL;
   try { url = new URL(value); } catch { throw new PlatformError('INVALID_SCHEMA'); }
   const localHttp = url.protocol === 'http:' && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-  if ((!localHttp && url.protocol !== 'https:') || url.username || url.password || url.hostname.includes('*') || value !== url.origin) throw new PlatformError('INVALID_SCHEMA');
+  const lanTrialHttp = isLanHttpTrial() && isHttpIpv4Origin(value);
+  if ((!localHttp && !lanTrialHttp && url.protocol !== 'https:') || url.username || url.password || url.hostname.includes('*') || value !== url.origin) throw new PlatformError('INVALID_SCHEMA');
   return value;
 }
 function validateLocalRedirectUri(value: string, channel: 'web' | 'cli'): string {
@@ -55,10 +56,21 @@ export function environmentOptions(): PlatformOptions {
     if (flag === 'false' || flag === '0') result.embeddedIdentityWorker = false;
     else if (flag === 'true' || flag === '1') result.embeddedIdentityWorker = true;
   }
-  result.preview = previewConfigFromEnv(env);
+  if (isLanHttpTrial(env) && env.PLATFORM_PREVIEW_ORIGIN) {
+    result.preview = {
+      mode: 'ip-port',
+      platformOrigin: env.PLATFORM_GALLERY_ORIGIN ?? '',
+      apiOrigin: env.PLATFORM_API_ORIGIN ?? '',
+      previewOrigin: env.PLATFORM_PREVIEW_ORIGIN,
+    };
+  } else {
+    result.preview = previewConfigFromEnv(env);
+  }
   if (env.PLATFORM_DATABASE_URL) result.databaseUrl = env.PLATFORM_DATABASE_URL;
   if (env.PLATFORM_S3_ENDPOINT) result.storage = {
-    endpoint: env.PLATFORM_S3_ENDPOINT, bucket: env.PLATFORM_S3_BUCKET ?? '', region: env.PLATFORM_S3_REGION ?? 'us-east-1',
+    endpoint: env.PLATFORM_S3_ENDPOINT,
+    ...(env.PLATFORM_S3_PUBLIC_ENDPOINT ? { publicEndpoint: env.PLATFORM_S3_PUBLIC_ENDPOINT } : {}),
+    bucket: env.PLATFORM_S3_BUCKET ?? '', region: env.PLATFORM_S3_REGION ?? 'us-east-1',
     accessKeyId: env.PLATFORM_S3_ACCESS_KEY ?? '', secretAccessKey: env.PLATFORM_S3_SECRET_KEY ?? '',
   };
   if (env.PLATFORM_OIDC_ISSUER) result.oidc = {
@@ -146,7 +158,11 @@ export class Platform {
     this.events = options.events ?? new PlatformEvents();
     if (options.metricsToken && !/^[A-Za-z0-9_-]{32,256}$/.test(options.metricsToken)) throw new PlatformError('INVALID_SCHEMA');
     this.metricsToken = options.metricsToken;
-    if (options.preview) this.preview = this.development && isLoopbackDevPreview(options.preview) ? { ...options.preview } : validatePreviewConfig(options.preview);
+    if (options.preview) {
+      this.preview = this.development && (isLoopbackDevPreview(options.preview) || isLanHttpTrialPreview(options.preview))
+        ? { ...options.preview }
+        : validatePreviewConfig(options.preview);
+    }
     this.adminOrigin = validateWebOrigin(options.adminOrigin ?? 'http://127.0.0.1:5177');
     const galleryOrigin = options.galleryOrigin ?? this.preview?.platformOrigin;
     if (galleryOrigin !== undefined) {
@@ -189,7 +205,7 @@ export class Platform {
   }
   async initialize(): Promise<void> {
     if (this.developmentAdmin) {
-      await bootstrapDevelopment(this.db!, this.developmentAdmin);
+      await bootstrapDevelopment(this.db!, this.developmentAdmin, this.accounts?.selfManagedIssuer);
     }
     // Discovery is fetched before the first login; production must already publish its public key.
     if (this.localIdentity) await new LocalSigningKeys(this.db!).active();

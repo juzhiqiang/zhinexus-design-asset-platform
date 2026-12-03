@@ -1,7 +1,8 @@
 import { validateApiMessage, type AcceptedCompatibilityRecord, type Framework } from '@company/contracts';
+import { getPublicApiOrigin } from './runtime-config';
 
 export const OFFICIAL_ECHARTS_SOURCE = 'https://registry.npmjs.org/echarts/latest';
-const API_ORIGIN = process.env.NEXT_PUBLIC_PLATFORM_API_URL || 'http://127.0.0.1:3000';
+const API_ORIGIN = getPublicApiOrigin();
 const REQUEST_TIMEOUT_MS = 8000;
 
 type RequestOptions = { fetcher?: typeof fetch; signal?: AbortSignal };

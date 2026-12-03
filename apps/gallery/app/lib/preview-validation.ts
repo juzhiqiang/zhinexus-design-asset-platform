@@ -1,7 +1,8 @@
 import { validateApiMessage } from '@company/contracts';
+import { getPublicApiOrigin, isIpPreviewMode, isLanHttpTrialMode } from './runtime-config';
 
-const DEFAULT_API_ORIGIN = (process.env.NEXT_PUBLIC_PLATFORM_API_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
-export const ipPreviewMode = process.env.NEXT_PUBLIC_PLATFORM_PREVIEW_MODE === 'ip-port';
+const DEFAULT_API_ORIGIN = getPublicApiOrigin();
+export const ipPreviewMode = isIpPreviewMode();
 
 export type PreviewAccessMode = 'public' | 'authenticated';
 export type PreviewGrant = { url: string; variantReleaseId: string; isolation: 'ip-port' | 'domain' };
@@ -50,9 +51,18 @@ export function validateGalleryPreviewGrant(
     && url.hostname === '127.0.0.1'
     && Boolean(url.port)
     && url.port !== galleryLocation.port;
+  const lanTrialHttp =
+    isLanHttpTrialMode()
+    && grant.value.mode === 'ip-port'
+    && galleryLocation.protocol === 'http:'
+    && url.protocol === 'http:'
+    && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(url.hostname)
+    && url.hostname === galleryLocation.hostname
+    && Boolean(url.port)
+    && url.port !== galleryLocation.port;
 
   if (
-    (url.protocol !== 'https:' && !localLoopbackHttp)
+    (url.protocol !== 'https:' && !localLoopbackHttp && !lanTrialHttp)
     || url.username
     || url.password
     || url.hash

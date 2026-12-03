@@ -3,8 +3,9 @@ import {
   parseVariantReleaseWithPlayground,
   type VariantReleaseWithPlayground,
 } from '../playground/playground-contracts';
+import { getPublicApiOrigin } from './runtime-config';
 
-const DEFAULT_API_ORIGIN = (process.env.NEXT_PUBLIC_PLATFORM_API_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
+const DEFAULT_API_ORIGIN = getPublicApiOrigin();
 
 export type AuthTokenHolder = { token: string };
 

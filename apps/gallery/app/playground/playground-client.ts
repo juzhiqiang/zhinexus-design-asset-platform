@@ -7,8 +7,9 @@ import {
   type CodePlaygroundV1,
 } from './playground-contracts';
 import type { Framework } from '@company/contracts';
+import { getPublicApiOrigin } from '../lib/runtime-config';
 
-const DEFAULT_API_ORIGIN = (process.env.NEXT_PUBLIC_PLATFORM_API_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
+const DEFAULT_API_ORIGIN = getPublicApiOrigin();
 
 export type PlaygroundLoadedAsset = {
   variantReleaseId: string;

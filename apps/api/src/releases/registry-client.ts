@@ -43,8 +43,10 @@ export class RegistryClient {
   constructor(private readonly config: RegistryConfig) {
     let url: URL;
     try { url = new URL(config.origin); } catch { throw new PlatformError('INFRA_UNAVAILABLE'); }
+    const lanHttpAllowed = process.env.PLATFORM_LAN_HTTP_TRIAL === 'true'
+      && (url.hostname === 'verdaccio' || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(url.hostname));
     if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || url.search || url.hash || url.pathname !== '/' ||
-      (url.protocol !== 'https:' && !['127.0.0.1','localhost','[::1]'].includes(url.hostname)) || !config.token || /[\r\n]/.test(config.token)) throw new PlatformError('INFRA_UNAVAILABLE');
+      (url.protocol !== 'https:' && !['127.0.0.1','localhost','[::1]'].includes(url.hostname) && !lanHttpAllowed) || !config.token || /[\r\n]/.test(config.token)) throw new PlatformError('INFRA_UNAVAILABLE');
     this.origin = url.origin;
   }
   private url(value: string): URL {

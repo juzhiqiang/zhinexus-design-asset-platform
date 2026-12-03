@@ -2,7 +2,7 @@ import { type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomUUID } from 'node:crypto';
 import type { PreviewConfig } from '@company/contracts/preview';
 import { PreviewRuntime } from './auth.js';
-import { isLoopbackDevPreview } from './config.js';
+import { isLanHttpTrialPreview, isLoopbackDevPreview } from './config.js';
 import { PreviewDenied, previewSessionPrefix, resourcePath, sessionResource, sessionToken } from './path-policy.js';
 
 function previewCsp(platform: string, source: string, sandbox: string, playground = false): string {
@@ -12,6 +12,12 @@ function frameAncestorsFor(config?: PreviewConfig): string {
   if (!config) return "'none'";
   if (isLoopbackDevPreview(config)) {
     return 'http://127.0.0.1:5173 http://localhost:5173 http://127.0.0.1:5177 http://localhost:5177';
+  }
+  if (isLanHttpTrialPreview(config)) {
+    const adminOrigin = process.env.PLATFORM_ADMIN_ORIGIN;
+    if (adminOrigin && /^http:\/\/\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?$/.test(adminOrigin)) {
+      return `${config.platformOrigin} ${adminOrigin}`;
+    }
   }
   return config.platformOrigin;
 }

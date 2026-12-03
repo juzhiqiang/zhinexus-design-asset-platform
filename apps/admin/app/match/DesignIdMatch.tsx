@@ -11,6 +11,7 @@ import type {
 import { getStoredSession, type UserSession } from '../lib/auth';
 import { requestMatchPlan } from '../lib/match-plan-client';
 import { buildDesignForm } from './design-id-input';
+import { getPublicApiOrigin } from '../lib/runtime-config';
 
 /**
  * 二期 ID 规则匹配：`/match` 的设计 ID 配置输入与装配方案展示子组件。
@@ -25,7 +26,7 @@ import { buildDesignForm } from './design-id-input';
  * - 不持久化配置、元素或响应；不回显服务端原始错误或 token。
  */
 
-const DEFAULT_API_ORIGIN = process.env.NEXT_PUBLIC_PLATFORM_API_URL || 'http://127.0.0.1:3000';
+const DEFAULT_API_ORIGIN = getPublicApiOrigin();
 
 type PlanState =
   | { kind: 'idle' }

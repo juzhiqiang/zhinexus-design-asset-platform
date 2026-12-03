@@ -8,9 +8,11 @@ import {
   type PreviewGrant,
 } from './preview-validation';
 
+import { getPublicApiOrigin } from './runtime-config';
+
 export { ipPreviewMode, validateGalleryPreviewGrant, type PreviewAccessMode, type PreviewGrant };
 
-const API_ORIGIN = (process.env.NEXT_PUBLIC_PLATFORM_API_URL || 'http://127.0.0.1:3000').replace(/\/$/, '');
+const API_ORIGIN = getPublicApiOrigin();
 const REQUEST_TIMEOUT_MS = 5000;
 
 async function previewApi(

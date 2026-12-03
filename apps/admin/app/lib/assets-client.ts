@@ -6,6 +6,7 @@ import {
   type ComponentApiV1,
 } from '@company/contracts';
 import { getAuthCredentials, getAuthHeaders, getStoredSession, notifySessionExpired, platformApiOrigin } from './auth';
+import { isLanHttpTrialMode } from './runtime-config';
 
 export class AssetApiError extends Error {
   constructor(message: string, readonly status: number) {
@@ -82,8 +83,17 @@ export function validateAdminPreviewBootstrapUrl(
     && Boolean(url.port)
     && url.port !== adminLocation.port
     && checked.value.mode === 'ip-port';
+  const lanTrialHttp =
+    isLanHttpTrialMode()
+    && checked.value.mode === 'ip-port'
+    && adminLocation.origin.startsWith('http://')
+    && url.protocol === 'http:'
+    && /^\d{1,3}(?:\.\d{1,3}){3}$/.test(url.hostname)
+    && url.hostname === adminLocation.hostname
+    && Boolean(url.port)
+    && url.port !== adminLocation.port;
   if (
-    (url.protocol !== 'https:' && !localLoopbackHttp) ||
+    (url.protocol !== 'https:' && !localLoopbackHttp && !lanTrialHttp) ||
     url.username ||
     url.password ||
     url.hash ||

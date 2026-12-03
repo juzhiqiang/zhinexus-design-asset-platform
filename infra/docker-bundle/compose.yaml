@@ -1,0 +1,208 @@
+# Zhinexus 内网明文 HTTP 离线部署编排（仅限封闭内网试用，不替代生产 HTTPS 验收）
+# 只需在同目录 .env 中填写 SERVER_IP 与凭据密码，即可启动全部服务。
+name: zhinexus-lan
+
+x-app-common: &app-common
+  restart: unless-stopped
+  init: true
+  networks: [backend]
+  logging:
+    driver: json-file
+    options:
+      max-size: '10m'
+      max-file: '5'
+
+services:
+  postgres:
+    image: zhinexus/postgres:18.6
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: zhinexus
+      POSTGRES_DB: zhinexus
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请在 .env 中设置 POSTGRES_PASSWORD}
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    networks: [backend]
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -h 127.0.0.1 -U zhinexus -d zhinexus']
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  verdaccio:
+    image: zhinexus/verdaccio:7.1.0
+    restart: unless-stopped
+    ports:
+      - '${REGISTRY_PORT:-14873}:4873'
+    volumes:
+      - verdaccio_data:/verdaccio/storage
+      - ./config/verdaccio.yaml:/verdaccio/conf/config.yaml:ro
+      - ./config/registry-users:/verdaccio/conf/htpasswd:ro
+    networks: [backend]
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:4873/-/ping').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 3s
+      timeout: 3s
+      retries: 30
+
+  minio:
+    image: zhinexus/minio:2025-10-15-9e49d5e
+    restart: unless-stopped
+    ports:
+      - '${MINIO_PORT:-19000}:9000'
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-zhinexusadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:?请在 .env 中设置 MINIO_ROOT_PASSWORD}
+      MINIO_BROWSER: 'off'
+      MINIO_API_CORS_ALLOW_ORIGIN: '*'
+    volumes:
+      - minio_data:/data
+    networks: [backend]
+
+  bootstrap:
+    image: zhinexus/api:${ZHINEXUS_VERSION:-0.2.52}
+    restart: 'no'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      verdaccio:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    environment:
+      PLATFORM_DATABASE_URL: postgresql://zhinexus:${POSTGRES_PASSWORD:?请在 .env 中设置 POSTGRES_PASSWORD}@postgres:5432/zhinexus
+      PLATFORM_S3_ENDPOINT: http://minio:9000
+      PLATFORM_S3_BUCKET: ${PLATFORM_S3_BUCKET:-zhinexus-artifacts}
+      PLATFORM_S3_REGION: ${PLATFORM_S3_REGION:-us-east-1}
+      PLATFORM_S3_ACCESS_KEY: ${MINIO_ROOT_USER:-zhinexusadmin}
+      PLATFORM_S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?请在 .env 中设置 MINIO_ROOT_PASSWORD}
+      PLATFORM_REGISTRY_ORIGIN: http://verdaccio:4873
+      VERDACCIO_PUBLISHER_PASSWORD: ${VERDACCIO_PUBLISHER_PASSWORD:?请在 .env 中设置 VERDACCIO_PUBLISHER_PASSWORD}
+      PLATFORM_REGISTRY_TOKEN_FILE: /var/run/zhinexus-init/registry-token
+    volumes:
+      - ./config/bootstrap.mjs:/app/bootstrap.mjs:ro
+      - init_state:/var/run/zhinexus-init
+    networks: [backend]
+    command: ['node', '/app/bootstrap.mjs']
+
+  api:
+    <<: *app-common
+    image: zhinexus/api:${ZHINEXUS_VERSION:-0.2.52}
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+    ports:
+      - '${API_PORT:-3000}:3000'
+    environment:
+      PLATFORM_BIND_HOST: '0.0.0.0'
+      PLATFORM_LAN_HTTP_TRIAL: 'true'
+      PLATFORM_DATABASE_URL: postgresql://zhinexus:${POSTGRES_PASSWORD:?请在 .env 中设置 POSTGRES_PASSWORD}@postgres:5432/zhinexus
+      PLATFORM_S3_ENDPOINT: http://minio:9000
+      PLATFORM_S3_PUBLIC_ENDPOINT: http://${SERVER_IP:?请在 .env 中设置 SERVER_IP}:${MINIO_PORT:-19000}
+      PLATFORM_S3_BUCKET: ${PLATFORM_S3_BUCKET:-zhinexus-artifacts}
+      PLATFORM_S3_REGION: ${PLATFORM_S3_REGION:-us-east-1}
+      PLATFORM_S3_ACCESS_KEY: ${MINIO_ROOT_USER:-zhinexusadmin}
+      PLATFORM_S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?请在 .env 中设置 MINIO_ROOT_PASSWORD}
+      PLATFORM_GALLERY_ORIGIN: http://${SERVER_IP:?请在 .env 中设置 SERVER_IP}:${GALLERY_PORT:-5173}
+      PLATFORM_ADMIN_ORIGIN: http://${SERVER_IP:?请在 .env 中设置 SERVER_IP}:${ADMIN_PORT:-5177}
+      PLATFORM_API_ORIGIN: http://${SERVER_IP:?请在 .env 中设置 SERVER_IP}:${API_PORT:-3000}
+      PLATFORM_PREVIEW_ORIGIN: http://${SERVER_IP:?请在 .env 中设置 SERVER_IP}:${PREVIEW_PORT:-3001}
+      PLATFORM_PREVIEW_MODE: ip-port
+      PLATFORM_DEV_ADMIN_USERNAME: ${ADMIN_USERNAME:-admin}
+      PLATFORM_DEV_ADMIN_PASSWORD: ${ADMIN_PASSWORD:?请在 .env 中设置 ADMIN_PASSWORD}
+      PLATFORM_UPLOAD_RETENTION_HOURS: ${PLATFORM_UPLOAD_RETENTION_HOURS:-24}
+      PLATFORM_FAILED_RETENTION_DAYS: ${PLATFORM_FAILED_RETENTION_DAYS:-30}
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3000/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  worker:
+    <<: *app-common
+    image: zhinexus/api:${ZHINEXUS_VERSION:-0.2.52}
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+    command: ['node', 'dist/releases/runner.js']
+    environment:
+      PLATFORM_LAN_HTTP_TRIAL: 'true'
+      PLATFORM_DATABASE_URL: postgresql://zhinexus:${POSTGRES_PASSWORD:?请在 .env 中设置 POSTGRES_PASSWORD}@postgres:5432/zhinexus
+      PLATFORM_S3_ENDPOINT: http://minio:9000
+      PLATFORM_S3_PUBLIC_ENDPOINT: http://${SERVER_IP:?请在 .env 中设置 SERVER_IP}:${MINIO_PORT:-19000}
+      PLATFORM_S3_BUCKET: ${PLATFORM_S3_BUCKET:-zhinexus-artifacts}
+      PLATFORM_S3_REGION: ${PLATFORM_S3_REGION:-us-east-1}
+      PLATFORM_S3_ACCESS_KEY: ${MINIO_ROOT_USER:-zhinexusadmin}
+      PLATFORM_S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?请在 .env 中设置 MINIO_ROOT_PASSWORD}
+      PLATFORM_GALLERY_ORIGIN: http://${SERVER_IP:?请在 .env 中设置 SERVER_IP}:${GALLERY_PORT:-5173}
+      PLATFORM_ADMIN_ORIGIN: http://${SERVER_IP:?请在 .env 中设置 SERVER_IP}:${ADMIN_PORT:-5177}
+      PLATFORM_API_ORIGIN: http://${SERVER_IP:?请在 .env 中设置 SERVER_IP}:${API_PORT:-3000}
+      PLATFORM_PREVIEW_ORIGIN: http://${SERVER_IP:?请在 .env 中设置 SERVER_IP}:${PREVIEW_PORT:-3001}
+      PLATFORM_PREVIEW_MODE: ip-port
+      PLATFORM_REGISTRY_ORIGIN: http://verdaccio:4873
+      PLATFORM_REGISTRY_TOKEN_FILE: /var/run/zhinexus-init/registry-token
+    volumes:
+      - init_state:/var/run/zhinexus-init:ro
+
+  preview-gateway:
+    <<: *app-common
+    image: zhinexus/preview-gateway:${ZHINEXUS_VERSION:-0.2.52}
+    depends_on:
+      bootstrap:
+        condition: service_completed_successfully
+    ports:
+      - '${PREVIEW_PORT:-3001}:3001'
+    environment:
+      PLATFORM_BIND_HOST: '0.0.0.0'
+      PLATFORM_LAN_HTTP_TRIAL: 'true'
+      PLATFORM_DATABASE_URL: postgresql://zhinexus:${POSTGRES_PASSWORD:?请在 .env 中设置 POSTGRES_PASSWORD}@postgres:5432/zhinexus
+      PLATFORM_S3_ENDPOINT: http://minio:9000
+      PLATFORM_S3_BUCKET: ${PLATFORM_S3_BUCKET:-zhinexus-artifacts}
+      PLATFORM_S3_REGION: ${PLATFORM_S3_REGION:-us-east-1}
+      PLATFORM_S3_ACCESS_KEY: ${MINIO_ROOT_USER:-zhinexusadmin}
+      PLATFORM_S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?请在 .env 中设置 MINIO_ROOT_PASSWORD}
+      PLATFORM_GALLERY_ORIGIN: http://${SERVER_IP:?请在 .env 中设置 SERVER_IP}:${GALLERY_PORT:-5173}
+      PLATFORM_ADMIN_ORIGIN: http://${SERVER_IP:?请在 .env 中设置 SERVER_IP}:${ADMIN_PORT:-5177}
+      PLATFORM_API_ORIGIN: http://${SERVER_IP:?请在 .env 中设置 SERVER_IP}:${API_PORT:-3000}
+      PLATFORM_PREVIEW_ORIGIN: http://${SERVER_IP:?请在 .env 中设置 SERVER_IP}:${PREVIEW_PORT:-3001}
+      PLATFORM_PREVIEW_MODE: ip-port
+    healthcheck:
+      test: ['CMD', 'node', '-e', "fetch('http://127.0.0.1:3001/healthz').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  gallery:
+    <<: *app-common
+    image: zhinexus/gallery:${ZHINEXUS_VERSION:-0.2.52}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '${GALLERY_PORT:-5173}:5173'
+    environment:
+      PLATFORM_LAN_HTTP_TRIAL: 'true'
+      PLATFORM_PREVIEW_MODE: ip-port
+      PLATFORM_PUBLIC_API_URL: http://${SERVER_IP:?请在 .env 中设置 SERVER_IP}:${API_PORT:-3000}
+      PLATFORM_INTERNAL_API_URL: http://api:3000
+
+  admin:
+    <<: *app-common
+    image: zhinexus/admin:${ZHINEXUS_VERSION:-0.2.52}
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - '${ADMIN_PORT:-5177}:5177'
+    environment:
+      PLATFORM_LAN_HTTP_TRIAL: 'true'
+      PLATFORM_PUBLIC_API_URL: http://${SERVER_IP:?请在 .env 中设置 SERVER_IP}:${API_PORT:-3000}
+
+networks:
+  backend:
+
+volumes:
+  postgres_data:
+  verdaccio_data:
+  minio_data:
+  init_state:

@@ -23,8 +23,10 @@ export class PreviewStorage {
 
   constructor(private readonly config: StorageConfig, options: PreviewStorageOptions = {}) {
     const endpoint = new URL(config.endpoint);
+    const lanHttpAllowed = process.env.PLATFORM_LAN_HTTP_TRIAL === 'true'
+      && (endpoint.hostname === 'minio' || /^\d{1,3}(?:\.\d{1,3}){3}$/.test(endpoint.hostname));
     if (!['https:', 'http:'].includes(endpoint.protocol) || endpoint.username || endpoint.password || endpoint.search || endpoint.hash || endpoint.pathname !== '/' ||
-      (endpoint.protocol === 'http:' && !['localhost','127.0.0.1','[::1]'].includes(endpoint.hostname)) ||
+      (endpoint.protocol === 'http:' && !['localhost','127.0.0.1','[::1]'].includes(endpoint.hostname) && !lanHttpAllowed) ||
       !/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(config.bucket) || !config.accessKeyId || !config.secretAccessKey || !config.region) throw new Error('Invalid preview storage');
     this.maxInFlightBytes = options.maxInFlightBytes ?? DEFAULT_MAX_INFLIGHT_BYTES;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;

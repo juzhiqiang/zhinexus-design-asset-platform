@@ -16,7 +16,9 @@ import {
  * - 不持久化查询、上下文或响应；不回显服务端原始错误或 token——错误信息只使用固定文案。
  */
 
-const DEFAULT_API_ORIGIN = process.env.NEXT_PUBLIC_PLATFORM_API_URL || 'http://127.0.0.1:3000';
+import { getPublicApiOrigin } from './runtime-config';
+
+const DEFAULT_API_ORIGIN = getPublicApiOrigin();
 
 /** 面向用户的固定错误文案：绝不包含服务端原文、token 或内部细节。 */
 const ERROR_MESSAGES = {

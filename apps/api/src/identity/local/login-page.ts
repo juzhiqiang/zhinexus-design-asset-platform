@@ -1,4 +1,5 @@
 import { PlatformError } from '../../errors.js';
+import { isHttpIpv4Origin, isLanHttpTrial } from './dev-admin.js';
 
 /**
  * Gallery and admin own their login pages, but the round trip that returns a browser
@@ -45,8 +46,9 @@ const redirectUri = (value: unknown, development: boolean, cli: boolean): string
   let url: URL;
   try { url = new URL(value); } catch { return ''; }
   const local = development && process.env.NODE_ENV !== 'production' && value === 'http://127.0.0.1:3000/v1/auth/oidc/callback';
+  const lanTrial = development && isLanHttpTrial() && isHttpIpv4Origin(url.origin) && url.pathname === '/v1/auth/oidc/callback';
   const loopback = cli && url.protocol === 'http:' && url.hostname === '127.0.0.1' && Number(url.port) >= 1024;
-  return (url.protocol === 'https:' || local || loopback) && !url.username && !url.password && !url.search && !url.hash && url.pathname !== '/' && url.href === value ? value : '';
+  return (url.protocol === 'https:' || local || lanTrial || loopback) && !url.username && !url.password && !url.search && !url.hash && url.pathname !== '/' && url.href === value ? value : '';
 };
 
 /**

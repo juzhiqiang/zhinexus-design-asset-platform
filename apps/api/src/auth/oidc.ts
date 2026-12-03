@@ -33,8 +33,11 @@ export class OidcVerifier {
   constructor(config?: OidcConfig, keyResolver?: JWTVerifyGetKey, localDevelopment = false) {
     if (config === undefined) return;
     try {
-      const local = localDevelopment && process.env.NODE_ENV !== 'production' && keyResolver !== undefined
+      const localLoopback = localDevelopment && process.env.NODE_ENV !== 'production' && keyResolver !== undefined
         && config.issuer === 'http://127.0.0.1:3000/identity' && config.jwksUri === config.issuer + '/jwks';
+      const lanTrial = localDevelopment && process.env.PLATFORM_LAN_HTTP_TRIAL === 'true' && keyResolver !== undefined
+        && /^http:\/\/\d{1,3}(?:\.\d{1,3}){3}(?::\d+)?\/identity$/.test(config.issuer) && config.jwksUri === config.issuer + '/jwks';
+      const local = localLoopback || lanTrial;
       if (localDevelopment && !local) throw new AuthFailure('UNAUTHENTICATED');
       if (!local) validateHttpsUrl(config.issuer);
       const jwksUrl = local ? new URL(config.jwksUri) : validateHttpsUrl(config.jwksUri);
