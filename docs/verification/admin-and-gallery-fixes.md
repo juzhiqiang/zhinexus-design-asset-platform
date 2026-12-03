@@ -1231,3 +1231,32 @@ HTTPS Chromium 实际执行返回历史页、重提旧表单、点击重新登�
 独立只读审查核对回调恢复、尝试绑定、JSON 401、拒绝审计与测试，未发现本补丁引入的重要问题。审查者运行 `git diff --check`，未冒充重跑测试。Firefox / WebKit 历史恢复、真实多标签并发、数据库故障和目标生产环境未实测；多尝试隔离由真实 HTTP 测试覆盖。
 
 同一未发布的 0.2.43 周期内追加修复，依据 `rules/testing-release.md` 不重复升版；CHANGELOG 增补对应用户行为。未合并主分支、未 push、未远端部署，当前运行主目录不会因本工作树提交自动更新。
+
+## 2026-12-03 登录错误中文反馈与可见性
+
+用户反馈页面未看到账号密码错误提示。本轮开始时主目录已合入 `2a847d79`，此前工作树不存在，主目录干净；因此在主目录继续本轮小型前端修复，未执行额外合并。
+
+复现：独立 Chromium 上，画廊 `/login?...&reason=credentials` 确实有中文提示，但计算样式为普通灰字、透明背景、无内边距；后台直接密码登录收到 `{code:'UNAUTHENTICATED',message:'UNAUTHENTICATED',details:[]}` 时原样显示英文错误码。前端 401 改成固定通用中文，未知错误提供中文兜底；首登换密、停用与服务不可用仍区分。后台错误摘要接受程序化焦点并通过 `aria-describedby` 关联输入，画廊使用边框、背景与明确文字提示。
+
+验证：
+
+- `pnpm exec playwright test -c tests/browser login-feedback.spec.ts --workers=1 --reporter=line`：先 6 项预期失败，再 6/6 通过（3.2 秒）。使用现有本机页面、测试浏览器上下文和桩 HTTP 错误响应，验证 401（含空 details 与不应原样显示的 details）、403、503、500、错误焦点和按钮恢复、画廊错误与过期区分。本命令不启动全套 `test:browser` 服务，不声称真实后台链路验收。
+- 另用独立浏览器上下文实测运行中本机 API：画廊从顶栏点击登录，再用不存在的测试用户名和错误密码原生提交，返回 `reason=credentials`，中文提示可见，密码框为空，390px 无横向溢出；后台直接提交同类无效凭据，真实 `/identity/login` 返回 401，中文错误可见、焦点位于提示、用户名保留。未读取用户真实密码或改变账号。画廊移动截图 `test-results/login-feedback-gallery.png` 已人工检查。
+- `pnpm exec vitest run tests/admin/login-page.test.ts tests/gallery/login-page.test.ts --reporter=dot --silent`：2 文件、26 项通过。
+- `pnpm --filter @company/admin --filter @company/gallery build`、`pnpm --filter @company/admin --filter @company/gallery typecheck`、`pnpm exec tsc -p tsconfig.json --noEmit`：通过，两端直接构建无 Turbo 命中。
+- `pnpm verify:workspace`、`pnpm verify:docs`、`git diff --check`：通过，既有文档历史链接提示不阻断。
+
+使用 modern-web-guidance 的 forms / accessibility 指引补充错误说明关联与失败焦点，不新增依赖，不修改登录协议或鉴权。不声称全仓测试、Firefox / WebKit、屏幕阅读器或远端发布验收通过。原始架构摘要保持 `E59BB77EDE1497D349FCC5EAE49BF892E1C92572F4777535FF13B89E1A371723`。本机开发页面已读取新代码；生产仍须按常规部署。
+
+### 生产模式回归与测试审查补充
+
+用户随后明确问题入口为画廊登录页。独立审查发现初版浏览器测试伪造 HTTP localhost 回调，只能在开发模式显示凭据表单；默认 `test:browser` 使用生产 Next，会将该输入判为无效。移除该环境假设：通用浏览器用例验证失效提示样式与重新登录入口；凭据错误的可见性、背景、边框、用户名保留与密码清空改由既有真实 HTTPS 登录验收覆盖，并验证过期提示不误称密码错误。没有放宽生产回调规则。
+
+补充实测（系统 Node v24.6.0 / pnpm 12.18.0，本机 Playwright 缓存）：
+
+- 设置 `NEXT_PUBLIC_PLATFORM_API_URL=https://api.platform.test:19443` 后执行 `pnpm --filter @company/gallery build`，真实构建通过；随后 `pnpm exec vitest run --config tests/acceptance/local-login.config.ts --reporter=dot --silent`：1 项完整生产 Next + HTTPS Nginx + API 浏览器验收通过（12.69 秒），包含新增错误可见性断言、首次换密、返回重试、会话与退出。
+- 在独立端口 19573 / 19577 使用两端已有生产构建运行 `next start`，设置 `GALLERY_TEST_ORIGIN` / `ADMIN_TEST_ORIGIN` 指向这两个地址后执行 `pnpm exec playwright test -c tests/browser login-feedback.spec.ts --workers=1 --reporter=line`：6/6 通过（2.3 秒）。这次验证为生产页面；后台错误响应仍为桩，不冒充真实 API 验收，未运行完整默认浏览器套件。
+- `pnpm exec vitest run tests/admin/login-page.test.ts tests/gallery/login-page.test.ts --reporter=dot --silent`：再次 2 文件、26 项通过。
+- 验收后关闭本次创建的 19573 / 19577 进程；在默认环境重新执行 Gallery 构建恢复本机构建配置，两端 typecheck 与根 `tsc --noEmit` 通过，保留原 3000 / 5173 / 5177 开发服务。
+
+独立复审确认生产测试的 P2 问题已关闭，未发现新增重要问题；复审者只读检查补丁及 `git diff HEAD --check`，上述测试由主代理实际运行。最终 workspace / docs 检查与暂存、未暂存差异格式检查通过。该补修在主目录形成独立修复提交，平台按 PATCH 升至 0.2.44，画廊 0.1.24、后台 0.0.18；未推送或部署远端。

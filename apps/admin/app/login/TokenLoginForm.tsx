@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { companyLoginUrl, getStoredSession, loadCompanySession, platformApiOrigin, saveSession } from '../lib/auth';
 import { ZnIcon } from '../lib/design/icons';
@@ -15,8 +15,13 @@ export function TokenLoginForm({ nextPath }: { nextPath?: string }) {
   const [requireNewPassword, setRequireNewPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [passwordError, setPasswordError] = useState('');
+  const passwordErrorRef = useRef<HTMLParagraphElement>(null);
   const [tokenInput, setTokenInput] = useState('');
   const [tokenError, setTokenError] = useState('');
+
+  useEffect(() => {
+    if (passwordError) passwordErrorRef.current?.focus();
+  }, [passwordError]);
 
   useEffect(() => {
     consumeAdminLoginReturn();
@@ -56,7 +61,6 @@ export function TokenLoginForm({ nextPath }: { nextPath?: string }) {
       const payload = (await response.json().catch(() => null)) as {
         access_token?: unknown;
         code?: unknown;
-        message?: unknown;
         details?: Array<{ path?: string; message?: string }>;
       } | null;
       if (!response.ok) {
@@ -74,7 +78,9 @@ export function TokenLoginForm({ nextPath }: { nextPath?: string }) {
           setPasswordError('该账号已停用，请联系平台管理员。');
           return;
         }
-        setPasswordError(payload?.details?.[0]?.message || (typeof payload?.message === 'string' ? payload.message : '') || '用户名或密码不正确。');
+        setPasswordError(response.status === 401 || payload?.code === 'UNAUTHENTICATED'
+          ? '用户名或密码不正确，请重试。'
+          : '登录失败，请稍后重试或联系平台管理员。');
         return;
       }
       if (typeof payload?.access_token !== 'string' || !saveSession(payload.access_token)) {
@@ -103,7 +109,7 @@ export function TokenLoginForm({ nextPath }: { nextPath?: string }) {
 
   return (
     <div className="zn-login-modes">
-      {passwordError ? <p className="access-error" role="alert">{passwordError}</p> : null}
+      {passwordError ? <p id="password-login-error" ref={passwordErrorRef} className="access-error" role="alert" tabIndex={-1}>{passwordError}</p> : null}
 
       <form className="zn-login-form" onSubmit={handlePasswordSubmit}>
         <label className="zn-field" htmlFor="direct-username">
@@ -115,6 +121,7 @@ export function TokenLoginForm({ nextPath }: { nextPath?: string }) {
             value={username}
             placeholder="输入管理员用户名"
             autoComplete="username"
+            aria-describedby={passwordError ? 'password-login-error' : undefined}
             disabled={submitting}
             required
             onChange={(event) => setUsername(event.target.value)}
@@ -131,6 +138,7 @@ export function TokenLoginForm({ nextPath }: { nextPath?: string }) {
             value={password}
             placeholder="输入密码"
             autoComplete="current-password"
+            aria-describedby={passwordError ? 'password-login-error' : undefined}
             disabled={submitting}
             required
             onChange={(event) => setPassword(event.target.value)}
@@ -148,6 +156,7 @@ export function TokenLoginForm({ nextPath }: { nextPath?: string }) {
               value={newPassword}
               placeholder="设置新密码（至少 12 个字符）"
               autoComplete="new-password"
+              aria-describedby={passwordError ? 'password-login-error' : undefined}
               disabled={submitting}
               required
               onChange={(event) => setNewPassword(event.target.value)}

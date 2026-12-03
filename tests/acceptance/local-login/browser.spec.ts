@@ -115,7 +115,13 @@ it('logs into the production Gallery through real HTTPS Nginx, persists the name
     const submitted = page.waitForRequest(request => request.url() === apiOrigin + '/identity/authorize');
     await page.getByRole('button', { name: '登录', exact: true }).click();
     expect(await (await submitted).headerValue('origin')).toBe(galleryOrigin);
-    await browserExpect(page.locator('main').getByRole('alert')).toContainText('用户名或密码不正确');
+    const credentialError = page.locator('main').getByRole('alert');
+    await browserExpect(credentialError).toHaveText('用户名或密码不正确，请重试。');
+    await browserExpect(credentialError).toBeVisible();
+    await browserExpect(credentialError).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+    await browserExpect(credentialError).toHaveCSS('border-top-style', 'solid');
+    await browserExpect(page.getByLabel('用户名', { exact: true })).toHaveValue(username);
+    await browserExpect(page.getByLabel('密码', { exact: true })).toHaveValue('');
     expect(new URL(page.url()).origin).toBe(galleryOrigin);
     await page.getByLabel('密码', { exact: true }).fill(temporaryPassword);
     await page.getByRole('button', { name: '登录', exact: true }).click();
@@ -142,6 +148,7 @@ it('logs into the production Gallery through real HTTPS Nginx, persists the name
     await page.locator('form button[type="submit"]').click();
     await page.waitForURL(galleryOrigin + '/login?reason=invalid-request');
     await browserExpect(page.locator('main').getByRole('alert')).toContainText('已过期');
+    await browserExpect(page.locator('main').getByRole('alert')).not.toContainText('密码不正确');
     await page.getByRole('link', { name: '重新登录', exact: true }).click();
     await page.waitForURL(galleryOrigin + '/login?**');
     expect(new URL(page.url()).searchParams.get('state')).not.toBe(oldState);
