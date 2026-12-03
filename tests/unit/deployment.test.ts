@@ -4,6 +4,29 @@ import { parse } from 'yaml';
 import { validateDeployment } from '../../scripts/verify-deployment.js';
 import { retentionPolicy } from '../../apps/api/dist/operations/retention.js';
 
+it.each(['api', 'worker'])('passes optional identity settings into %s without requiring local mode for external OIDC', async service => {
+  const template = parse(await readFile('infra/compose.production.yaml', 'utf8'), { merge: true });
+  const bindings = {
+    PLATFORM_IDENTITY_MODE: '${PLATFORM_IDENTITY_MODE:-keycloak}',
+    PLATFORM_SELF_MANAGED_ISSUER: '${PLATFORM_SELF_MANAGED_ISSUER:-}',
+    PLATFORM_IDENTITY_AUDIENCE: '${PLATFORM_IDENTITY_AUDIENCE:-}',
+    PLATFORM_IDENTITY_WEB_CLIENT_ID: '${PLATFORM_IDENTITY_WEB_CLIENT_ID:-}',
+    PLATFORM_IDENTITY_CLI_CLIENT_ID: '${PLATFORM_IDENTITY_CLI_CLIENT_ID:-}',
+    PLATFORM_IDENTITY_WEB_REDIRECT_URIS: '${PLATFORM_IDENTITY_WEB_REDIRECT_URIS:-}',
+    PLATFORM_IDENTITY_CLI_REDIRECT_URIS: '${PLATFORM_IDENTITY_CLI_REDIRECT_URIS:-}',
+  };
+  expect(template.services[service].environment).toMatchObject(bindings);
+  expect(template.services['preview-gateway'].environment.PLATFORM_IDENTITY_MODE).toBeUndefined();
+  for (const key of Object.keys(bindings)) {
+    for (const value of [undefined, 'local', '${OTHER_IDENTITY_SETTING:-}']) {
+      const invalid = structuredClone(template);
+      if (value === undefined) delete invalid.services[service].environment[key];
+      else invalid.services[service].environment[key] = value;
+      expect(validateDeployment(invalid)).toContain(`${service}: shared identity configuration required`);
+    }
+  }
+});
+
 it('accepts the reviewed template but rejects floating images, exposed storage and inline secrets', async () => {
   const template = parse(await readFile('infra/compose.production.yaml','utf8'),{merge:true});
   expect(validateDeployment(template)).toEqual([]);

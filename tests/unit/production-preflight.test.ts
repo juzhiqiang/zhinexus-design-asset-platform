@@ -33,6 +33,160 @@ function environment(): Record<string, string> {
   };
 }
 
+function localEnvironment(origins: Record<string, string> = {}): Record<string, string> {
+  const env = { ...environment(), ...origins };
+  const issuer = env.PLATFORM_API_ORIGIN + '/identity';
+  const initial = { ...JSON.parse(env.PLATFORM_ACCESS_INITIAL_OIDC!), issuer,
+    webRedirectUri: env.PLATFORM_API_ORIGIN + '/v1/auth/oidc/callback' };
+  return {
+    ...env,
+    PLATFORM_IDENTITY_MODE: 'local', PLATFORM_SELF_MANAGED_ISSUER: issuer,
+    PLATFORM_IDENTITY_AUDIENCE: initial.audience,
+    PLATFORM_IDENTITY_WEB_CLIENT_ID: initial.webClientId, PLATFORM_IDENTITY_CLI_CLIENT_ID: initial.cliClientId,
+    PLATFORM_IDENTITY_WEB_REDIRECT_URIS: initial.webRedirectUri, PLATFORM_IDENTITY_CLI_REDIRECT_URIS: initial.cliRedirectUri,
+    PLATFORM_OIDC_ISSUER: issuer, PLATFORM_OIDC_JWKS_URI: issuer + '/jwks',
+    PLATFORM_ACCESS_INITIAL_OIDC: JSON.stringify(initial),
+    PLATFORM_ACCESS_ADMINISTRATORS: JSON.stringify([{ issuer, subject: 'deployment-admin' }]),
+    PLATFORM_ACCESS_OUTBOUND: JSON.stringify([{ hostname: new URL(env.PLATFORM_API_ORIGIN!).hostname, port: 443, networks: ['10.20.0.0/24'] }]),
+  };
+}
+
+it('accepts aligned local identity settings and keeps actual local login and HTTPS acceptance pending', () => {
+  const env = localEnvironment();
+  expect(validateDeployment(template, env)).toEqual([]);
+  const report = productionPreflight(template, env);
+  expect(report).toMatchObject({ environment: { status: 'passed' }, exitCode: 0, productionAcceptance: false });
+  expect(report.pendingAcceptance).toContain('local-identity-login-revocation');
+  expect(report.pendingAcceptance).toContain('production-dns-tls-browser-isolation');
+  expect(report.pendingAcceptance).not.toContain('company-oidc-login-revocation');
+});
+
+it.each([undefined, '', 'keycloak'])('preserves external OIDC with identity mode %s and no local settings', mode => {
+  const env = { ...environment(), PLATFORM_IDENTITY_MODE: mode };
+  expect(validateDeployment(template, env)).toEqual([]);
+  const report = productionPreflight(template, env);
+  expect(report.exitCode).toBe(0);
+  expect(report.missingVariables).toEqual([]);
+  expect(report.pendingAcceptance).toContain('company-oidc-login-revocation');
+});
+
+it.each(['LOCAL', 'oidc', ' local ', ' '])('rejects unsupported identity mode %s', mode => {
+  const report = productionPreflight(template, { ...environment(), PLATFORM_IDENTITY_MODE: mode });
+  expect(report.environment.status).toBe('failed');
+  expect(report.environment.errors).toContain('Invalid PLATFORM_IDENTITY_MODE');
+  expect(report.exitCode).toBe(1);
+});
+
+it.each([
+  'PLATFORM_SELF_MANAGED_ISSUER', 'PLATFORM_IDENTITY_AUDIENCE',
+  'PLATFORM_IDENTITY_WEB_CLIENT_ID', 'PLATFORM_IDENTITY_CLI_CLIENT_ID',
+  'PLATFORM_IDENTITY_WEB_REDIRECT_URIS', 'PLATFORM_IDENTITY_CLI_REDIRECT_URIS',
+])('requires %s only when local identity is selected', key => {
+  for (const value of [undefined, '', '   ']) {
+    const env = { ...localEnvironment(), [key]: value };
+    const report = productionPreflight(template, env);
+    expect(report).toMatchObject({ environment: { status: 'unconfigured' }, exitCode: 2, productionAcceptance: false });
+    expect(report.missingVariables).toContain(key);
+    expect(validateDeployment(template, env)).toContain(`Missing ${key}`);
+  }
+});
+
+it.each([
+  ['PLATFORM_SELF_MANAGED_ISSUER', 'https://api.example.com/other-identity'],
+  ['PLATFORM_SELF_MANAGED_ISSUER', 'https://api.example.com/identity/'],
+  ['PLATFORM_OIDC_ISSUER', 'https://external.example.com/identity'],
+  ['PLATFORM_OIDC_JWKS_URI', 'https://api.example.com/other-keys'],
+  ['PLATFORM_OIDC_AUDIENCE', 'other-audience'],
+  ['PLATFORM_IDENTITY_AUDIENCE', 'other-audience'],
+  ['PLATFORM_OIDC_WEB_CLIENT_IDS', 'gallery,other-web'],
+  ['PLATFORM_OIDC_CLI_CLIENT_IDS', 'other-cli'],
+  ['PLATFORM_IDENTITY_WEB_CLIENT_ID', 'other-web'],
+  ['PLATFORM_IDENTITY_CLI_CLIENT_ID', 'other-cli'],
+  ['PLATFORM_IDENTITY_WEB_REDIRECT_URIS', 'https://gallery.example.com/v1/auth/oidc/callback'],
+  ['PLATFORM_IDENTITY_WEB_REDIRECT_URIS', 'https://api.example.com/v1/auth/oidc/callback?return=private'],
+  ['PLATFORM_IDENTITY_WEB_REDIRECT_URIS', 'https://api.example.com/v1/auth/oidc/callback,https://api.example.com/extra'],
+  ['PLATFORM_IDENTITY_CLI_REDIRECT_URIS', 'http://127.0.0.1:43130/callback'],
+  ['PLATFORM_IDENTITY_CLI_REDIRECT_URIS', 'http://localhost:43129/callback'],
+  ['PLATFORM_IDENTITY_CLI_REDIRECT_URIS', 'http://127.0.0.1:*/callback'],
+  ['PLATFORM_IDENTITY_CLI_REDIRECT_URIS', 'http://127.0.0.1:43129/callback,http://127.0.0.1:43130/callback'],
+])('rejects local/bootstrap OIDC mismatch in %s (%s)', (key, value) => {
+  const report = productionPreflight(template, { ...localEnvironment(), [key]: value });
+  expect(report.environment.status).toBe('failed');
+  expect(report.exitCode).toBe(1);
+});
+
+it.each([
+  { issuer: 'https://external.example.com/identity' }, { audience: 'other-audience' },
+  { webClientId: 'other-web' }, { cliClientId: 'other-cli' },
+  { webRedirectUri: 'https://other.example.com/v1/auth/oidc/callback' },
+  { cliRedirectUri: 'http://127.0.0.1:43130/callback' },
+])('rejects a local initial OIDC mismatch: %j', change => {
+  const env = localEnvironment();
+  env.PLATFORM_ACCESS_INITIAL_OIDC = JSON.stringify({ ...JSON.parse(env.PLATFORM_ACCESS_INITIAL_OIDC!), ...change });
+  expect(productionPreflight(template, env).exitCode).toBe(1);
+});
+
+it.each(['bad:client', 'x'.repeat(65)])('rejects consistently configured client IDs the local authorize endpoint cannot accept', client => {
+  const env = localEnvironment();
+  env.PLATFORM_IDENTITY_WEB_CLIENT_ID = env.PLATFORM_OIDC_WEB_CLIENT_IDS = client;
+  env.PLATFORM_ACCESS_INITIAL_OIDC = JSON.stringify({ ...JSON.parse(env.PLATFORM_ACCESS_INITIAL_OIDC!), webClientId: client });
+  expect(productionPreflight(template, env).exitCode).toBe(1);
+});
+
+const invalidLocalOrigins: Record<string, string>[] = [
+  { PLATFORM_GALLERY_ORIGIN: 'http://gallery.example.com' },
+  { PLATFORM_ADMIN_ORIGIN: 'http://admin.example.com' },
+  { PLATFORM_API_ORIGIN: 'http://api.example.com' },
+  { PLATFORM_GALLERY_ORIGIN: 'https://gallery.other.net' },
+  { PLATFORM_ADMIN_ORIGIN: 'https://admin.other.net' },
+  { PLATFORM_ADMIN_ORIGIN: 'https://admin.example.com.evil.net' },
+  { PLATFORM_ADMIN_ORIGIN: 'https://admin.example.com/' },
+  { PLATFORM_ADMIN_ORIGIN: 'https://private:credential@admin.example.com' },
+  { PLATFORM_ADMIN_ORIGIN: 'https://*.example.com' },
+  { PLATFORM_ADMIN_ORIGIN: 'https://api.example.com:8443' },
+  { PLATFORM_GALLERY_ORIGIN: 'https://gallery.github.io', PLATFORM_API_ORIGIN: 'https://api.github.io', PLATFORM_ADMIN_ORIGIN: 'https://admin.github.io' },
+  { PLATFORM_GALLERY_ORIGIN: 'https://a.co.uk', PLATFORM_API_ORIGIN: 'https://b.co.uk', PLATFORM_ADMIN_ORIGIN: 'https://c.co.uk' },
+];
+it.each(invalidLocalOrigins)('requires distinct same-site HTTPS local login hosts: %j', origins => {
+  const report = productionPreflight(template, localEnvironment(origins));
+  expect(report.environment.errors).toContain('Local identity requires distinct same-site HTTPS Gallery, API and admin hosts');
+  expect(report.exitCode).toBe(1);
+});
+
+it('rejects same-IP local login even when the separate HTTPS preview-port configuration is valid', () => {
+  const env = localEnvironment({ PLATFORM_PREVIEW_MODE: 'ip-port',
+    PLATFORM_GALLERY_ORIGIN: 'https://192.0.2.13', PLATFORM_API_ORIGIN: 'https://192.0.2.13:8444',
+    PLATFORM_ADMIN_ORIGIN: 'https://192.0.2.13:8445', PLATFORM_PREVIEW_ORIGIN: 'https://192.0.2.13:8443' });
+  env.PLATFORM_ACCESS_OUTBOUND = JSON.stringify([{ hostname: '192.0.2.13', port: 8444, networks: ['192.0.2.13/32'] }]);
+  const report = productionPreflight(template, env);
+  expect(report.environment.errors).toContain('Local identity requires distinct same-site HTTPS Gallery, API and admin hosts');
+  expect(report.environment.errors).not.toContain('Invalid preview origin or mode configuration');
+  expect(report.exitCode).toBe(1);
+});
+
+it.each([
+  { hostname: 'other.example.com', port: 443, networks: ['10.20.0.0/24'] },
+  { hostname: '*.example.com', port: 443, networks: ['10.20.0.0/24'] },
+  { hostname: 'api.example.com', port: 8443, networks: ['10.20.0.0/24'] },
+  { hostname: 'api.example.com', port: 443, networks: [] },
+  { hostname: 'api.example.com', port: 443, networks: ['10.20.0.0/99'] },
+])('requires an exact outbound HTTPS rule with valid CIDRs for the local issuer: %j', rule => {
+  const report = productionPreflight(template, { ...localEnvironment(), PLATFORM_ACCESS_OUTBOUND: JSON.stringify([rule]) });
+  expect(report.exitCode).toBe(1);
+});
+
+it('does not leak local configuration values in validation errors or preflight output', () => {
+  const secret = 'private-local-identity-value-never-log';
+  for (const key of ['PLATFORM_IDENTITY_MODE', 'PLATFORM_SELF_MANAGED_ISSUER', 'PLATFORM_IDENTITY_AUDIENCE',
+    'PLATFORM_IDENTITY_WEB_CLIENT_ID', 'PLATFORM_IDENTITY_CLI_CLIENT_ID', 'PLATFORM_IDENTITY_WEB_REDIRECT_URIS', 'PLATFORM_IDENTITY_CLI_REDIRECT_URIS']) {
+    const env = { ...localEnvironment(), [key]: secret };
+    const report = productionPreflight(template, env);
+    expect(report.exitCode).toBe(1);
+    expect(JSON.stringify(report)).not.toContain(secret);
+    expect(validateDeployment(template, env).join('\n')).not.toContain(secret);
+  }
+});
+
 it.each(['PLATFORM_ACCESS_ADMINISTRATORS', 'PLATFORM_ACCESS_OUTBOUND', 'PLATFORM_ACCESS_INITIAL_OIDC'])(
   'does not pass preparation when the Web login dependency %s is missing', async key => {
     for (const value of [undefined, '', '   ']) {
