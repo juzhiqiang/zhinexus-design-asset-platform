@@ -16,6 +16,33 @@ const messages: Record<string, string> = {
   unavailable: '登录服务暂时不可用，请稍后重试。',
 };
 
+const LOGIN_PARTICLES = [
+  { left: '7%', top: '18%', size: 3, tone: 'cyan', delay: '-1.2s', duration: '11s' },
+  { left: '14%', top: '62%', size: 2.5, tone: 'mint', delay: '-4.8s', duration: '14s' },
+  { left: '22%', top: '34%', size: 2, tone: 'violet', delay: '-7.4s', duration: '13s' },
+  { left: '29%', top: '82%', size: 3.5, tone: 'cyan', delay: '-2.6s', duration: '15s' },
+  { left: '36%', top: '14%', size: 2, tone: 'mint', delay: '-9.1s', duration: '12s' },
+  { left: '43%', top: '48%', size: 3, tone: 'violet', delay: '-5.5s', duration: '16s' },
+  { left: '49%', top: '76%', size: 2.5, tone: 'cyan', delay: '-0.8s', duration: '13s' },
+  { left: '56%', top: '22%', size: 3.5, tone: 'mint', delay: '-6.3s', duration: '14s' },
+  { left: '63%', top: '68%', size: 2, tone: 'cyan', delay: '-3.1s', duration: '11s' },
+  { left: '71%', top: '15%', size: 3, tone: 'violet', delay: '-8.2s', duration: '15s' },
+  { left: '76%', top: '44%', size: 4, tone: 'mint', delay: '-4.0s', duration: '12s' },
+  { left: '83%', top: '79%', size: 2.5, tone: 'cyan', delay: '-10.4s', duration: '16s' },
+  { left: '89%', top: '28%', size: 3, tone: 'violet', delay: '-2.0s', duration: '13s' },
+  { left: '94%', top: '58%', size: 2, tone: 'mint', delay: '-6.9s', duration: '14s' },
+  { left: '18%', top: '88%', size: 2.5, tone: 'violet', delay: '-5.1s', duration: '15s' },
+  { left: '60%', top: '90%', size: 3, tone: 'mint', delay: '-1.7s', duration: '12s' },
+] as const;
+
+const LOGIN_STREAMS = [
+  { left: '12%', top: '20%', height: 96, tone: 'cyan', delay: '-2.4s', duration: '9s' },
+  { left: '34%', top: '52%', height: 120, tone: 'mint', delay: '-6.1s', duration: '11s' },
+  { left: '54%', top: '16%', height: 108, tone: 'violet', delay: '-1.3s', duration: '10s' },
+  { left: '74%', top: '46%', height: 132, tone: 'cyan', delay: '-4.7s', duration: '12s' },
+  { left: '88%', top: '26%', height: 90, tone: 'mint', delay: '-8.0s', duration: '9.5s' },
+] as const;
+
 export default async function LoginPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams;
   const field = (name: string) => typeof params[name] === 'string' ? params[name] as string : '';
@@ -37,6 +64,23 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
         <span className="gallery-login-orb gallery-login-orb-cobalt" />
         <span className="gallery-login-orb gallery-login-orb-mint" />
         <span className="gallery-login-orb gallery-login-orb-prism" />
+        <span className="gallery-login-orb gallery-login-orb-glacier" />
+      </div>
+      <div className="gallery-login-particles" aria-hidden="true">
+        {LOGIN_PARTICLES.map((p, index) => (
+          <span
+            key={index}
+            className={`gallery-login-particle gallery-login-particle-${p.tone}`}
+            style={{ left: p.left, top: p.top, width: p.size, height: p.size, animationDelay: p.delay, animationDuration: p.duration }}
+          />
+        ))}
+        {LOGIN_STREAMS.map((s, index) => (
+          <span
+            key={index}
+            className={`gallery-login-stream gallery-login-stream-${s.tone}`}
+            style={{ left: s.left, top: s.top, height: s.height, animationDelay: s.delay, animationDuration: s.duration }}
+          />
+        ))}
       </div>
       <svg className="gallery-login-waves" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none" aria-hidden="true" focusable="false">
         <defs>
@@ -58,27 +102,45 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <stop offset="76%" stopColor="#7CEAD0" stopOpacity="0.48" />
             <stop offset="100%" stopColor="#E6FDF9" stopOpacity="0.08" />
           </linearGradient>
+          <linearGradient id="lg-pulse-cyan" x1="0%" y1="50%" x2="100%" y2="50%">
+            <stop offset="0%" stopColor="#84EEE5" stopOpacity="0" />
+            <stop offset="50%" stopColor="#D8FFFF" stopOpacity="0.95" />
+            <stop offset="100%" stopColor="#75B8FF" stopOpacity="0" />
+          </linearGradient>
+          <linearGradient id="lg-pulse-violet" x1="0%" y1="50%" x2="100%" y2="50%">
+            <stop offset="0%" stopColor="#A996FF" stopOpacity="0" />
+            <stop offset="50%" stopColor="#F0E6FF" stopOpacity="0.92" />
+            <stop offset="100%" stopColor="#82D6BB" stopOpacity="0" />
+          </linearGradient>
           <linearGradient id="lg-ribbon-fill" x1="0%" y1="15%" x2="100%" y2="85%">
-            <stop offset="0%" stopColor="#264EA8" stopOpacity="0.16" />
-            <stop offset="45%" stopColor="#398FA6" stopOpacity="0.32" />
-            <stop offset="78%" stopColor="#66D9C8" stopOpacity="0.28" />
-            <stop offset="100%" stopColor="#5D59B8" stopOpacity="0.18" />
+            <stop offset="0%" stopColor="#264EA8" stopOpacity="0.18" />
+            <stop offset="45%" stopColor="#398FA6" stopOpacity="0.34" />
+            <stop offset="78%" stopColor="#66D9C8" stopOpacity="0.3" />
+            <stop offset="100%" stopColor="#5D59B8" stopOpacity="0.2" />
           </linearGradient>
           <radialGradient id="lg-glass-sphere" cx="35%" cy="30%" r="65%">
-            <stop offset="0%" stopColor="#E8FCFF" stopOpacity="0.58" />
-            <stop offset="38%" stopColor="#6EC8DC" stopOpacity="0.34" />
-            <stop offset="74%" stopColor="#3864C8" stopOpacity="0.22" />
+            <stop offset="0%" stopColor="#E8FCFF" stopOpacity="0.62" />
+            <stop offset="38%" stopColor="#6EC8DC" stopOpacity="0.36" />
+            <stop offset="74%" stopColor="#3864C8" stopOpacity="0.24" />
             <stop offset="100%" stopColor="#162244" stopOpacity="0" />
           </radialGradient>
         </defs>
         {/* Organic silk-light ribbon and luminous glass orbs flowing smoothly behind the Liquid Glass panel */}
-        <path d="M-120 710C220 540 500 685 830 435C1065 258 1265 188 1560 245L1560 445C1270 398 1055 478 825 635C540 828 210 785 -120 890Z" fill="url(#lg-ribbon-fill)" filter="url(#lg-silk-soft)" />
-        <circle cx="1155" cy="240" r="168" fill="url(#lg-glass-sphere)" filter="url(#lg-sphere-soft)" />
-        <circle cx="840" cy="665" r="134" fill="url(#lg-glass-sphere)" opacity="0.68" filter="url(#lg-sphere-soft)" />
-        {/* Crisp luminous optical filaments that visibly refract across the glass bevel */}
+        <g className="gallery-login-wave-drift">
+          <path d="M-120 710C220 540 500 685 830 435C1065 258 1265 188 1560 245L1560 445C1270 398 1055 478 825 635C540 828 210 785 -120 890Z" fill="url(#lg-ribbon-fill)" filter="url(#lg-silk-soft)" />
+        </g>
+        <g className="gallery-login-sphere-a">
+          <circle cx="1165" cy="240" r="172" fill="url(#lg-glass-sphere)" filter="url(#lg-sphere-soft)" />
+        </g>
+        <g className="gallery-login-sphere-b">
+          <circle cx="810" cy="665" r="140" fill="url(#lg-glass-sphere)" opacity="0.72" filter="url(#lg-sphere-soft)" />
+        </g>
+        {/* Crisp luminous optical filaments + traveling light pulses that refract across the glass bevel */}
         <path d="M-60 660C250 510 530 676 840 422C1070 232 1270 166 1510 224" stroke="url(#lg-wave-a)" strokeWidth="1.8" />
+        <path className="gallery-login-filament-pulse" d="M-60 660C250 510 530 676 840 422C1070 232 1270 166 1510 224" stroke="url(#lg-pulse-cyan)" strokeWidth="2.8" strokeLinecap="round" pathLength={100} />
         <path d="M-40 730C280 590 570 738 880 486C1105 304 1280 250 1510 314" stroke="url(#lg-wave-a)" strokeWidth="1.1" strokeOpacity="0.62" />
         <path d="M120 120C440 280 690 210 960 460C1150 636 1300 704 1520 650" stroke="url(#lg-wave-b)" strokeWidth="1.6" />
+        <path className="gallery-login-filament-pulse gallery-login-filament-pulse-alt" d="M120 120C440 280 690 210 960 460C1150 636 1300 704 1520 650" stroke="url(#lg-pulse-violet)" strokeWidth="2.4" strokeLinecap="round" pathLength={100} />
         <path d="M180 60C490 230 740 165 1010 420C1190 590 1330 645 1520 595" stroke="url(#lg-wave-b)" strokeWidth="0.95" strokeOpacity="0.5" />
       </svg>
       <header className="gallery-login-bar">
@@ -95,13 +157,41 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
             <div className="gallery-login-artifact">
               <div className="gallery-login-aura" />
               <svg className="gallery-login-orbits" viewBox="0 0 520 420" fill="none" focusable="false">
+                <defs>
+                  <linearGradient id="lg-orbit-cyan-tail" x1="108" x2="0" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#70D7FF" stopOpacity="0" />
+                    <stop offset="1" stopColor="#C8FFFF" />
+                  </linearGradient>
+                  <linearGradient id="lg-orbit-violet-tail" x1="88" x2="0" gradientUnits="userSpaceOnUse">
+                    <stop stopColor="#A18CFF" stopOpacity="0" />
+                    <stop offset="1" stopColor="#F2D8FF" />
+                  </linearGradient>
+                  <radialGradient id="lg-orbit-cyan-core">
+                    <stop stopColor="#84F6FF" />
+                    <stop offset="1" stopColor="#84F6FF" stopOpacity="0" />
+                  </radialGradient>
+                  <radialGradient id="lg-orbit-violet-core">
+                    <stop stopColor="#CFAEFF" />
+                    <stop offset="1" stopColor="#CFAEFF" stopOpacity="0" />
+                  </radialGradient>
+                </defs>
                 <g transform="translate(260 210) rotate(-22) scale(1 .46)">
-                  <circle r="214" stroke="#78CEDE" strokeOpacity=".22" vectorEffect="non-scaling-stroke" />
+                  <circle r="214" stroke="#78CEDE" strokeOpacity=".26" vectorEffect="non-scaling-stroke" />
+                  <g className="gallery-login-comet">
+                    <path d="M107 185A214 214 0 0 1 0 214" stroke="url(#lg-orbit-cyan-tail)" strokeWidth="2.6" vectorEffect="non-scaling-stroke" />
+                    <circle cy="214" r="16" fill="url(#lg-orbit-cyan-core)" />
+                    <circle cy="214" r="4" fill="#F0FFFF" />
+                  </g>
                 </g>
                 <g transform="translate(260 210) rotate(18) scale(1 .55)">
-                  <circle r="176" stroke="#A697F5" strokeOpacity=".2" strokeDasharray="2 6" vectorEffect="non-scaling-stroke" />
+                  <circle r="176" stroke="#A697F5" strokeOpacity=".24" strokeDasharray="2 6" vectorEffect="non-scaling-stroke" />
+                  <g className="gallery-login-comet gallery-login-comet-alt">
+                    <path d="M0-176A176 176 0 0 1 82-156" stroke="url(#lg-orbit-violet-tail)" strokeWidth="2.2" vectorEffect="non-scaling-stroke" />
+                    <circle cy="-176" r="14" fill="url(#lg-orbit-violet-core)" />
+                    <circle cy="-176" r="3.4" fill="#FCF0FF" />
+                  </g>
                 </g>
-                <path d="M44 36h12m-12 0v12m432 336h-12m12 0v-12" stroke="#9CB5DB" strokeOpacity=".4" />
+                <path d="M44 36h12m-12 0v12m432 336h-12m12 0v-12" stroke="#9CB5DB" strokeOpacity=".42" />
                 <circle cx="384" cy="96" r="2.2" fill="#82D6BB" />
                 <circle cx="118" cy="316" r="2" fill="#B7C5FF" />
               </svg>
