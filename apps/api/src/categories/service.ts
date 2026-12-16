@@ -15,23 +15,27 @@ const COMPONENT_ID_RE = /^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$/;
 export class CategoryService {
   constructor(private readonly db: Database, private readonly access?: AccessSettingsService, private readonly managedIssuer?: string) {}
 
-  private async resolveManagedAccount(sql: Sql, context: RequestContext): Promise<{ enabled: boolean; administrator: boolean; roles: Principal['roles'] } | undefined> {
+  private async resolveManagedAccount(sql: Sql, context: RequestContext): Promise<{ enabled: boolean; administrator: boolean; delegated_admin?: boolean; can_manage_categories?: boolean; roles: Principal['roles'] } | undefined> {
     const active = (await sql.query("SELECT generation FROM access_active WHERE section='oidc' FOR SHARE")).rows[0];
     if (!active || active.generation !== (context.principal.generation ?? '0')) throw new PlatformError('UNAUTHENTICATED');
     if ((await sql.query('SELECT 1 FROM disabled_subjects WHERE subject=$1', [context.principal.subject])).rowCount) throw new PlatformError('FORBIDDEN');
     const account = this.managedIssuer && context.principal.issuer === this.managedIssuer
-      ? (await sql.query<{ enabled: boolean; administrator: boolean; roles: Principal['roles'] }>('SELECT enabled,administrator,roles FROM managed_accounts WHERE issuer=$1 AND subject=$2 FOR SHARE', [this.managedIssuer, context.principal.identitySubject ?? context.principal.subject])).rows[0]
+      ? (await sql.query<{ enabled: boolean; administrator: boolean; delegated_admin?: boolean; can_manage_categories?: boolean; roles: Principal['roles'] }>('SELECT enabled,administrator,delegated_admin,can_manage_categories,roles FROM managed_accounts WHERE issuer=$1 AND subject=$2 FOR SHARE', [this.managedIssuer, context.principal.identitySubject ?? context.principal.subject])).rows[0]
       : undefined;
     if (this.managedIssuer && this.managedIssuer === context.principal.issuer && !account) throw new PlatformError('UNAUTHENTICATED');
     if (account && !account.enabled) throw new PlatformError('FORBIDDEN');
     return account;
   }
 
-  private async identity(sql: Sql, context: RequestContext, administrator = false): Promise<void> {
+  private async identity(sql: Sql, context: RequestContext, categoryManager = false): Promise<void> {
     const account = await this.resolveManagedAccount(sql, context);
-    if (administrator) {
-      if (account) { if (!account.administrator) throw new PlatformError('FORBIDDEN'); }
-      else { if (!this.access) throw new PlatformError('FORBIDDEN'); this.access.administrator(context); }
+    if (categoryManager) {
+      if (account) {
+        if (!account.administrator && !account.delegated_admin && !account.can_manage_categories) throw new PlatformError('FORBIDDEN');
+      } else {
+        if (!this.access) throw new PlatformError('FORBIDDEN');
+        this.access.administrator(context);
+      }
     } else {
       await requireCurrentIdentity(sql, account ? { ...context, principal: { ...context.principal, roles: account.roles } } : context, 'upload');
     }

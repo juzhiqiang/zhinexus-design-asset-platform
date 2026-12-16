@@ -93,7 +93,9 @@ export function MemberDirectoryCard({
                   <div className="zn-member-names">
                     <div className="zn-row" style={{ gap: 6 }}>
                       <span className="zn-member-display">{account.displayName}</span>
-                      {account.administrator ? <span className="zn-badge zn-badge-accent">部署管理员</span> : null}
+                      {account.administrator ? <span className="zn-badge zn-badge-accent">超级管理员</span> : null}
+                      {!account.administrator && account.delegatedAdmin ? <span className="zn-badge zn-badge-accent">下级管理员</span> : null}
+                      {!account.administrator && !account.delegatedAdmin && account.canManageCategories ? <span className="zn-badge">分类管理</span> : null}
                     </div>
                     <span className="zn-member-username">@{account.username}</span>
                   </div>

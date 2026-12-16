@@ -3,6 +3,9 @@ export type UserSession = {
   subject: string;
   username?: string;
   displayName?: string;
+  administrator?: boolean;
+  delegatedAdmin?: boolean;
+  canManageCategories?: boolean;
   roles: string[];
   channel: 'cli' | 'web';
 };
@@ -67,7 +70,16 @@ export function parseTokenPayload(token: string): TokenPayload | null {
 
 export function isValidOidcSessionPayload(
   value: unknown,
-): value is { authenticated: true; subject: string; roles: string[]; username?: string; displayName?: string } {
+): value is {
+  authenticated: true;
+  subject: string;
+  roles: string[];
+  username?: string;
+  displayName?: string;
+  administrator?: boolean;
+  delegatedAdmin?: boolean;
+  canManageCategories?: boolean;
+} {
   if (!value || typeof value !== 'object') return false;
   const record = value as Record<string, unknown>;
   return (
@@ -75,6 +87,9 @@ export function isValidOidcSessionPayload(
     typeof record.subject === 'string' &&
     (record.username === undefined || typeof record.username === 'string') &&
     (record.displayName === undefined || typeof record.displayName === 'string') &&
+    (record.administrator === undefined || typeof record.administrator === 'boolean') &&
+    (record.delegatedAdmin === undefined || typeof record.delegatedAdmin === 'boolean') &&
+    (record.canManageCategories === undefined || typeof record.canManageCategories === 'boolean') &&
     Array.isArray(record.roles) &&
     record.roles.every((role) => typeof role === 'string')
   );
@@ -154,6 +169,9 @@ export function createWebSessionClient(options: WebSessionClientOptions): WebSes
       const profile = {
         ...(value.username !== undefined ? { username: value.username } : {}),
         ...(value.displayName !== undefined ? { displayName: value.displayName } : {}),
+        ...(value.administrator !== undefined ? { administrator: value.administrator } : {}),
+        ...(value.delegatedAdmin !== undefined ? { delegatedAdmin: value.delegatedAdmin } : {}),
+        ...(value.canManageCategories !== undefined ? { canManageCategories: value.canManageCategories } : {}),
       };
       if (storedBearer) {
         const refreshed: UserSession = {

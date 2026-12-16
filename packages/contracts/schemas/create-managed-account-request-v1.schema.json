@@ -27,6 +27,12 @@
       },
       "minItems": 1
     },
+    "delegatedAdmin": {
+      "type": "boolean"
+    },
+    "canManageCategories": {
+      "type": "boolean"
+    },
     "componentGrants": {
       "type": "array",
       "items": {

@@ -26,10 +26,13 @@ export function MemberInspectorCard({
   selectedId,
   selectedDetail,
   detailLoading,
+  isSuperAdmin,
   inspectorTab,
   onInspectorTabChange,
   editDisplayName,
   editRoles,
+  editDelegatedAdmin,
+  editCanManageCategories,
   editComponents,
   editPackages,
   knownComponents,
@@ -42,6 +45,8 @@ export function MemberInspectorCard({
   changeSummary,
   onEditDisplayNameChange,
   onEditRolesChange,
+  onEditDelegatedAdminChange,
+  onEditCanManageCategoriesChange,
   onEditComponentsChange,
   onEditPackagesChange,
   onPasswordChange,
@@ -54,10 +59,13 @@ export function MemberInspectorCard({
   selectedId: string | null;
   selectedDetail: ManagedAccountDetail | null;
   detailLoading: boolean;
+  isSuperAdmin: boolean;
   inspectorTab: 'profile' | 'permissions' | 'security';
   onInspectorTabChange: (tab: 'profile' | 'permissions' | 'security') => void;
   editDisplayName: string;
   editRoles: ManagedAccountRole[];
+  editDelegatedAdmin: boolean;
+  editCanManageCategories: boolean;
   editComponents: ManagedAccountComponentGrant[];
   editPackages: string[];
   knownComponents: string[];
@@ -70,6 +78,8 @@ export function MemberInspectorCard({
   changeSummary: string[];
   onEditDisplayNameChange: (value: string) => void;
   onEditRolesChange: (updater: (prev: ManagedAccountRole[]) => ManagedAccountRole[]) => void;
+  onEditDelegatedAdminChange: (value: boolean) => void;
+  onEditCanManageCategoriesChange: (value: boolean) => void;
   onEditComponentsChange: (next: ManagedAccountComponentGrant[]) => void;
   onEditPackagesChange: (next: string[]) => void;
   onPasswordChange: (value: string) => void;
@@ -79,6 +89,7 @@ export function MemberInspectorCard({
   onSavePermissions: () => Promise<ManagedAccountDetail | null>;
   onRunMutation: (operation: () => Promise<ManagedAccountDetail>, message: string) => Promise<ManagedAccountDetail | null>;
 }) {
+  const targetLocked = Boolean(selectedDetail?.administrator) || (Boolean(selectedDetail?.delegatedAdmin) && !isSuperAdmin);
   return (
     <section className="zn-card zn-inspector" aria-label="成员详情">
       {!selectedId ? (
@@ -132,14 +143,14 @@ export function MemberInspectorCard({
                 {inspectorTab === 'profile' ? (
                   <>
                     <p className="zn-hint">
-                      用户名：@{selectedDetail.username} · {selectedDetail.administrator ? '部署管理员（独立于业务角色）' : '普通成员'}
+                      用户名：@{selectedDetail.username} · {selectedDetail.administrator ? '超级管理员（部署级，独占系统接入配置）' : selectedDetail.delegatedAdmin ? '下级管理员（可管理普通成员与组件分类）' : '普通成员'}
                     </p>
                     <label className="zn-field">
                       <span className="zn-field-label">显示名</span>
                       <input
                         className="zn-input"
                         value={editDisplayName}
-                        disabled={mutating}
+                        disabled={mutating || targetLocked}
                         onChange={(e) => onEditDisplayNameChange(e.target.value)}
                       />
                     </label>
@@ -158,7 +169,7 @@ export function MemberInspectorCard({
                               type="button"
                               className="zn-role-card"
                               aria-pressed={active}
-                              disabled={mutating}
+                              disabled={mutating || targetLocked}
                               onClick={() => onEditRolesChange((prev) => toggleRoleSelection(prev, role))}
                             >
                               <div className="zn-role-card-head">
@@ -174,12 +185,52 @@ export function MemberInspectorCard({
                       </div>
                     </div>
 
+                    <div className="zn-field">
+                      <span className="zn-field-label">管理与分类授权（独立开关）</span>
+                      <div className="zn-role-cards">
+                        <button
+                          type="button"
+                          className="zn-role-card"
+                          aria-pressed={editCanManageCategories || editDelegatedAdmin || selectedDetail.administrator}
+                          disabled={mutating || targetLocked}
+                          onClick={() => onEditCanManageCategoriesChange(!editCanManageCategories)}
+                        >
+                          <div className="zn-role-card-head">
+                            <span className="zn-role-card-title">组件分类管理</span>
+                            <span className="zn-role-card-check" aria-hidden="true">
+                              {editCanManageCategories || editDelegatedAdmin || selectedDetail.administrator ? <ZnIcon name="check" size={12} color="#FFFFFF" /> : null}
+                            </span>
+                          </div>
+                          <span className="zn-role-card-desc">允许进入「分类管理」新增、编辑与启停组件分类</span>
+                        </button>
+                        <button
+                          type="button"
+                          className="zn-role-card"
+                          aria-pressed={editDelegatedAdmin}
+                          disabled={mutating || !isSuperAdmin || selectedDetail.administrator}
+                          onClick={() => onEditDelegatedAdminChange(!editDelegatedAdmin)}
+                        >
+                          <div className="zn-role-card-head">
+                            <span className="zn-role-card-title">下级管理员</span>
+                            <span className="zn-role-card-check" aria-hidden="true">
+                              {editDelegatedAdmin ? <ZnIcon name="check" size={12} color="#FFFFFF" /> : null}
+                            </span>
+                          </div>
+                          <span className="zn-role-card-desc">
+                            {isSuperAdmin
+                              ? '可管理普通成员与组件分类；不可修改系统接入配置及管理员账号'
+                              : '仅超级管理员可授予或收回下级管理员权限'}
+                          </span>
+                        </button>
+                      </div>
+                    </div>
+
                     <GrantsEditor
                       componentGrants={editComponents}
                       packageGrants={editPackages}
                       knownComponents={knownComponents}
                       knownPackages={knownPackages}
-                      disabled={mutating}
+                      disabled={mutating || targetLocked}
                       onChangeComponents={onEditComponentsChange}
                       onChangePackages={onEditPackagesChange}
                     />
@@ -191,7 +242,12 @@ export function MemberInspectorCard({
                 {selectedDetail.administrator ? (
                   <p className="zn-notice" role="note">
                     <ZnIcon name="shield" size={16} color="currentColor" />
-                    部署管理员账号的停用与口令重置受部署清单保护，无法在此停用。
+                    超级管理员账号受部署清单保护，无法在此修改、停用或重置口令。
+                  </p>
+                ) : targetLocked ? (
+                  <p className="zn-notice" role="note">
+                    <ZnIcon name="shield" size={16} color="currentColor" />
+                    下级管理员账号仅可由超级管理员修改、停用或重置口令。
                   </p>
                 ) : null}
 
@@ -221,7 +277,7 @@ export function MemberInspectorCard({
                     <button
                       type="button"
                       className="zn-link-btn"
-                      disabled={mutating || selectedDetail.administrator || selectedDetail.credentialState === 'uncertain'}
+                      disabled={mutating || targetLocked || selectedDetail.credentialState === 'uncertain'}
                       onClick={() => {
                         onPasswordChange(generateStrongPassword());
                         onShowPasswordChange(true);
@@ -238,7 +294,7 @@ export function MemberInspectorCard({
                       autoComplete="new-password"
                       placeholder="至少 14 个字符"
                       value={password}
-                      disabled={mutating || selectedDetail.administrator || selectedDetail.credentialState === 'uncertain'}
+                      disabled={mutating || targetLocked || selectedDetail.credentialState === 'uncertain'}
                       onChange={(e) => onPasswordChange(e.target.value)}
                     />
                     <button
@@ -256,7 +312,7 @@ export function MemberInspectorCard({
                     <button
                       type="submit"
                       className="zn-btn zn-btn-primary"
-                      disabled={mutating || selectedDetail.administrator || selectedDetail.credentialState === 'uncertain' || password.length < 14}
+                      disabled={mutating || targetLocked || selectedDetail.credentialState === 'uncertain' || password.length < 14}
                     >
                       设置临时密码
                     </button>
@@ -273,7 +329,7 @@ export function MemberInspectorCard({
                     <button
                       type="button"
                       className="zn-btn"
-                      disabled={mutating || selectedDetail.administrator}
+                      disabled={mutating || targetLocked}
                       onClick={() =>
                         void onRunMutation(
                           () => mutateManagedAccount(selectedDetail.id, 'force-logout', { expectedRevision: selectedDetail.desiredRevision }),
@@ -301,7 +357,7 @@ export function MemberInspectorCard({
                           <button
                             type="button"
                             className="zn-btn zn-btn-danger"
-                            disabled={mutating || selectedDetail.administrator}
+                            disabled={mutating || targetLocked}
                             onClick={() =>
                               void onRunMutation(
                                 () => mutateManagedAccount(selectedDetail.id, 'disable', { expectedRevision: selectedDetail.desiredRevision }),
@@ -316,7 +372,7 @@ export function MemberInspectorCard({
                         <button
                           type="button"
                           className="zn-btn zn-btn-danger"
-                          disabled={mutating || selectedDetail.administrator}
+                          disabled={mutating || targetLocked}
                           onClick={() => onConfirmDisableChange(true)}
                         >
                           停用账号
@@ -326,7 +382,7 @@ export function MemberInspectorCard({
                       <button
                         type="button"
                         className="zn-btn zn-btn-primary"
-                        disabled={mutating || selectedDetail.administrator}
+                        disabled={mutating || targetLocked}
                         onClick={() =>
                           void onRunMutation(
                             () => mutateManagedAccount(selectedDetail.id, 'enable', { expectedRevision: selectedDetail.desiredRevision }),
@@ -370,7 +426,7 @@ export function MemberInspectorCard({
               <button
                 type="button"
                 className="zn-btn zn-btn-primary"
-                disabled={mutating || !isDirty || !editDisplayName.trim()}
+                disabled={mutating || targetLocked || !isDirty || !editDisplayName.trim()}
                 onClick={() => void onSavePermissions()}
               >
                 {mutating ? '正在保存…' : '保存更改'}

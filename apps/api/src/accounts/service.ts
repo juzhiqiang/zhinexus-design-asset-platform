@@ -30,7 +30,7 @@ export type ManagedAccountsOptions = { issuer: string; realm: string };
 export type AccountRow = {
   id: string; issuer: string; subject: string; platform_subject: string;
   username: string; display_name: string; roles: ManagedAccountRole[];
-  administrator: boolean; enabled: boolean; awaiting_activation: boolean;
+  administrator: boolean; delegated_admin?: boolean; can_manage_categories?: boolean; enabled: boolean; awaiting_activation: boolean;
   credentials_set: boolean; credential_uncertain: boolean;
   sync_state: ManagedAccountSyncState; remote_user_id: string | null;
   desired_revision: string; access_epoch: string; auth_time_floor: string;
@@ -73,11 +73,31 @@ export class ManagedAccountsService {
     return account;
   }
 
+  /** Allows either deployment super-administrators or delegated sub-administrators to manage accounts. */
+  async requireMemberManager(context: { principal: Principal; requestId: string }): Promise<{ actor: AccountRow | undefined; superAdmin: boolean }> {
+    const principal = context.principal;
+    const account = await this.resolveSelfManaged(principal);
+    const registered = this.access.options.administrators.some(a => a.issuer === principal.issuer && a.subject === (principal.identitySubject ?? principal.subject));
+    const superAdmin = account ? account.administrator : registered;
+    const delegated = account ? Boolean(account.delegated_admin) : false;
+    if (!superAdmin && !delegated) throw new PlatformError('FORBIDDEN');
+    if (account && !account.enabled) throw new AuthFailure('FORBIDDEN');
+    if ((await this.access.current('oidc')).generation !== principal.generation) throw new AuthFailure('UNAUTHENTICATED');
+    return { actor: account, superAdmin };
+  }
+
+  private assertCanMutateTarget(target: AccountRow, superAdmin: boolean): void {
+    if (target.administrator) throw new PlatformError('FORBIDDEN');
+    if (Boolean(target.delegated_admin) && !superAdmin) throw new PlatformError('FORBIDDEN');
+  }
+
   private summary(row: AccountRow): ManagedAccountSummary {
     const credentialState: ManagedAccountCredentialState = row.credential_uncertain ? 'uncertain' : row.credentials_set ? 'set' : 'unset';
     return {
       id: row.id, username: row.username, displayName: row.display_name, roles: row.roles,
       enabled: row.enabled, credentialState, syncState: row.sync_state, administrator: row.administrator,
+      delegatedAdmin: Boolean(row.delegated_admin),
+      canManageCategories: Boolean(row.can_manage_categories),
       accountVersion: row.version, desiredRevision: row.desired_revision, accessEpoch: row.access_epoch,
       createdAt: row.created_at.toISOString(), updatedAt: row.updated_at.toISOString(),
     };
@@ -181,7 +201,7 @@ export class ManagedAccountsService {
   }
 
   async list(query: ManagedAccountListQuery, context: { principal: Principal; requestId: string }): Promise<ManagedAccountListResponse> {
-    await this.requireAdministrator(context);
+    await this.requireMemberManager(context);
     const parsed = validateManagedAccountListQuery(query);
     if (!parsed.ok) throw new PlatformError('INVALID_SCHEMA', parsed.issues);
     const value = parsed.value;
@@ -196,12 +216,12 @@ export class ManagedAccountsService {
   }
 
   async detail(id: string, context: { principal: Principal; requestId: string }): Promise<ManagedAccountDetail> {
-    await this.requireAdministrator(context);
+    await this.requireMemberManager(context);
     return this.db.transaction(async sql => this.detailOf(sql, await this.load(sql, id)));
   }
 
   async auditTrail(context: { principal: Principal; requestId: string }): Promise<{ items: ManagedAuditEntry[] }> {
-    await this.requireAdministrator(context);
+    await this.requireMemberManager(context);
     // Older deployment bootstraps stored a username as the target. Resolve only unique matches,
     // without changing immutable history or reassigning a current account id. Unresolved
     // usernames stay in audit_events rather than violating the member UUID contract.
@@ -227,16 +247,20 @@ export class ManagedAccountsService {
   }
 
   async create(input: unknown, context: { principal: Principal; requestId: string }): Promise<ManagedAccountDetail> {
-    await this.requireAdministrator(context);
+    const { superAdmin } = await this.requireMemberManager(context);
     const parsed = validateCreateManagedAccount(input);
     if (!parsed.ok) throw new PlatformError('INVALID_SCHEMA', parsed.issues);
     const value = parsed.value;
+    if (value.delegatedAdmin && !superAdmin) throw new PlatformError('FORBIDDEN');
     const id = randomUUID(), subject = randomUUID();
     const row = await this.db.transaction(async sql => {
       await this.generation(context, sql);
       try {
-        await sql.query(`INSERT INTO managed_accounts(id,issuer,subject,platform_subject,username,display_name,roles,awaiting_activation)
-          VALUES ($1,$2,$3,$4,$5,$6,$7,true)`, [id, this.options.issuer, subject, managedPlatformSubject(this.options.issuer, subject), value.username, value.displayName, value.roles]);
+        await sql.query(`INSERT INTO managed_accounts(id,issuer,subject,platform_subject,username,display_name,roles,delegated_admin,can_manage_categories,awaiting_activation)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,true)`, [
+          id, this.options.issuer, subject, managedPlatformSubject(this.options.issuer, subject),
+          value.username, value.displayName, value.roles, Boolean(value.delegatedAdmin), Boolean(value.canManageCategories),
+        ]);
       } catch (error) { if ((error as { code?: string }).code === '23505') throw new PlatformError('CONFLICT'); throw error; }
       const created = (await sql.query<AccountRow>('SELECT * FROM managed_accounts WHERE id=$1', [id])).rows[0]!;
       await this.record(sql, created, 'create', 'passed', context);
@@ -247,23 +271,27 @@ export class ManagedAccountsService {
   }
 
   async update(id: string, input: unknown, context: { principal: Principal; requestId: string }): Promise<ManagedAccountDetail> {
-    await this.requireAdministrator(context);
+    const { superAdmin } = await this.requireMemberManager(context);
     const parsed = validateUpdateManagedAccount(input);
     if (!parsed.ok) throw new PlatformError('INVALID_SCHEMA', parsed.issues);
     const value = parsed.value;
+    if (value.delegatedAdmin !== undefined && !superAdmin) throw new PlatformError('FORBIDDEN');
     const row = await this.db.transaction(async sql => {
       await this.generation(context, sql);
       const current = await this.load(sql, id);
-      if (current.administrator) throw new PlatformError('FORBIDDEN');
+      this.assertCanMutateTarget(current, superAdmin);
       if (current.desired_revision !== value.expectedRevision) throw new PlatformError('CONFLICT');
       // Removals and reductions are revoked locally before anything reaches the identity service.
       const tightened = await this.tighten(sql, current, {
         ...(value.displayName !== undefined ? { display_name: value.displayName } : {}),
         ...(value.roles !== undefined ? { roles: value.roles } : {}),
+        ...(value.delegatedAdmin !== undefined ? { delegated_admin: value.delegatedAdmin } : {}),
+        ...(value.canManageCategories !== undefined ? { can_manage_categories: value.canManageCategories } : {}),
       });
       await this.reduceGrants(sql, tightened, value.componentGrants, value.packageGrants);
-      await this.record(sql, tightened, 'update', 'passed', context, { revoked: true });
-      return tightened;
+      const updated = (await sql.query<AccountRow>('SELECT * FROM managed_accounts WHERE id=$1', [id])).rows[0] ?? tightened;
+      await this.record(sql, updated, 'update', 'passed', context, { revoked: true });
+      return updated;
     });
     await this.enqueue('update', row.desired_revision, row.version, row.id, {
       ...(value.displayName !== undefined ? { displayName: value.displayName } : {}),
@@ -275,13 +303,13 @@ export class ManagedAccountsService {
   }
 
   async disable(id: string, input: unknown, context: { principal: Principal; requestId: string }): Promise<ManagedAccountDetail> {
-    await this.requireAdministrator(context);
+    const { superAdmin } = await this.requireMemberManager(context);
     const parsed = validateManagedAccountMutation(input);
     if (!parsed.ok) throw new PlatformError('INVALID_SCHEMA', parsed.issues);
     const row = await this.db.transaction(async sql => {
       await this.generation(context, sql);
       const current = await this.load(sql, id);
-      if (current.administrator) throw new PlatformError('FORBIDDEN');
+      this.assertCanMutateTarget(current, superAdmin);
       if (current.desired_revision !== parsed.value.expectedRevision) throw new PlatformError('CONFLICT');
       const tightened = await this.tighten(sql, current, { enabled: false, awaiting_activation: false });
       await this.record(sql, tightened, 'disable', 'passed', context);
@@ -292,13 +320,13 @@ export class ManagedAccountsService {
   }
 
   async enable(id: string, input: unknown, context: { principal: Principal; requestId: string }): Promise<ManagedAccountDetail> {
-    await this.requireAdministrator(context);
+    const { superAdmin } = await this.requireMemberManager(context);
     const parsed = validateManagedAccountMutation(input);
     if (!parsed.ok) throw new PlatformError('INVALID_SCHEMA', parsed.issues);
     const row = await this.db.transaction(async sql => {
       await this.generation(context, sql);
       const current = await this.load(sql, id);
-      if (current.administrator) throw new PlatformError('FORBIDDEN');
+      this.assertCanMutateTarget(current, superAdmin);
       if (current.desired_revision !== parsed.value.expectedRevision) throw new PlatformError('CONFLICT');
       // A queued request must never open access by itself.
       if (!current.credentials_set || current.credential_uncertain || current.sync_state !== 'synced') throw new PlatformError('CONFLICT');
@@ -311,13 +339,13 @@ export class ManagedAccountsService {
   }
 
   async forceLogout(id: string, input: unknown, context: { principal: Principal; requestId: string }): Promise<ManagedAccountDetail> {
-    await this.requireAdministrator(context);
+    const { superAdmin } = await this.requireMemberManager(context);
     const parsed = validateManagedAccountMutation(input);
     if (!parsed.ok) throw new PlatformError('INVALID_SCHEMA', parsed.issues);
     const row = await this.db.transaction(async sql => {
       await this.generation(context, sql);
       const current = await this.load(sql, id);
-      if (current.administrator) throw new PlatformError('FORBIDDEN');
+      this.assertCanMutateTarget(current, superAdmin);
       if (current.desired_revision !== parsed.value.expectedRevision) throw new PlatformError('CONFLICT');
       const tightened = await this.tighten(sql, current, {});
       await this.record(sql, tightened, 'force-logout', 'passed', context);
@@ -333,13 +361,13 @@ export class ManagedAccountsService {
    * the account denied and is resolved by controlled operations, never by an automatic retry.
    */
   async setPassword(id: string, input: unknown, password: string, context: { principal: Principal; requestId: string }): Promise<ManagedAccountDetail> {
-    await this.requireAdministrator(context);
+    const { superAdmin } = await this.requireMemberManager(context);
     const parsed = validateSetManagedAccountPassword({ ...(input as Record<string, unknown>), password });
     if (!parsed.ok) throw new PlatformError('INVALID_SCHEMA', parsed.issues);
     const row = await this.db.transaction(async sql => {
       await this.generation(context, sql);
       const current = await this.load(sql, id);
-      if (current.administrator) throw new PlatformError('FORBIDDEN');
+      this.assertCanMutateTarget(current, superAdmin);
       if (current.credential_uncertain) throw new PlatformError('CONFLICT');
       if (current.desired_revision !== parsed.value.expectedRevision) throw new PlatformError('CONFLICT');
       const tightened = await this.tighten(sql, current, { credential_uncertain: true, credentials_set: false });

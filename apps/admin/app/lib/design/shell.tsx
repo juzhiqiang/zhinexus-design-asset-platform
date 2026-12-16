@@ -85,6 +85,7 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
   const isLoginPage = pathname === '/login';
   const activeKey = resolveActiveNavKey(pathname);
   const [subject, setSubject] = useState('');
+  const [sessionUsername, setSessionUsername] = useState('');
   const [navigationOpen, setNavigationOpen] = useState(false);
   const [accountOpen, setAccountOpen] = useState(false);
   const accountRef = useRef<HTMLDivElement | null>(null);
@@ -139,7 +140,8 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
 
   const openPasswordDialog = () => {
     setAccountOpen(false);
-    setPwdUsername(subject.startsWith('oidc:') ? '' : subject);
+    const fallbackUsername = subject.startsWith('oidc:') || UUID_RE.test(subject) ? '' : subject;
+    setPwdUsername(sessionUsername || fallbackUsername);
     setCurrentPassword('');
     setNewPassword('');
     setPwdError(null);
@@ -198,6 +200,7 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
     const stored = getStoredSession();
     if (stored) {
       setSubject(stored.subject);
+      setSessionUsername(stored.username ?? '');
       setAuthStatus('authenticated');
     } else {
       setAuthStatus('checking');
@@ -214,10 +217,12 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
           }
         }
         setSubject(session.subject);
+        setSessionUsername(session.username ?? '');
         setAuthStatus('authenticated');
         return;
       }
       setSubject('');
+      setSessionUsername('');
       setAuthStatus('redirecting');
       const next = pathname && pathname.startsWith('/') && !pathname.startsWith('//') && pathname !== '/login'
         ? `?next=${encodeURIComponent(pathname === '/' ? '/assets' : pathname + window.location.search)}`
@@ -364,8 +369,8 @@ export function ZnShell({ children }: Readonly<{ children: React.ReactNode }>) {
               <span className="zn-avatar" title={subject || '未登录'} aria-hidden="true">
                 {subject ? initialsOf(subject) : 'ZN'}
               </span>
-              <span className="zn-account-label" title={subject || '账户'}>
-                {subject ? subject.replace(/^oidc:/i, '') : '账户'}
+              <span className="zn-account-label" title={sessionUsername || subject || '账户'}>
+                {sessionUsername || (subject ? subject.replace(/^oidc:/i, '') : '账户')}
               </span>
               </button>
               <div id="admin-account-options" className="zn-account-options" hidden={!accountOpen}>

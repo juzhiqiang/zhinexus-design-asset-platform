@@ -39,35 +39,48 @@ const componentGrant = object({
   canPublish: { type: 'boolean' },
   canMaintain: { type: 'boolean' },
 }, ['canRead']);
-const summary = object({
+const summaryProperties = {
   id: uuid,
   username: { ...text, maxLength: 64, pattern: MANAGED_ACCOUNT_USERNAME_PATTERN },
   displayName: { ...text, maxLength: MANAGED_ACCOUNT_DISPLAY_NAME_MAX_LENGTH },
   roles,
-  enabled: { type: 'boolean' },
+  enabled: { type: 'boolean' as const },
   credentialState: choice(...MANAGED_ACCOUNT_CREDENTIAL_STATES),
   syncState: choice(...MANAGED_ACCOUNT_SYNC_STATES),
-  administrator: { type: 'boolean' },
+  administrator: { type: 'boolean' as const },
+  delegatedAdmin: { type: 'boolean' as const },
+  canManageCategories: { type: 'boolean' as const },
   accountVersion: bigint,
   desiredRevision: bigint,
   accessEpoch: bigint,
   createdAt: timestamp,
   updatedAt: timestamp,
-});
+};
+const summaryOptional = ['delegatedAdmin', 'canManageCategories'];
+const summary = object(summaryProperties, summaryOptional);
+const detailSchema = object({
+  ...summaryProperties,
+  componentGrants: array(componentGrant),
+  packageGrants: array(packageName),
+}, summaryOptional);
 const createRequest = object({
   username: { ...text, maxLength: 64 },
   displayName: { ...text, maxLength: MANAGED_ACCOUNT_DISPLAY_NAME_MAX_LENGTH },
   roles,
+  delegatedAdmin: { type: 'boolean' },
+  canManageCategories: { type: 'boolean' },
   componentGrants: array(componentGrant),
   packageGrants: array(packageName),
-}, ['componentGrants', 'packageGrants']);
+}, ['delegatedAdmin', 'canManageCategories', 'componentGrants', 'packageGrants']);
 const updateRequest = object({
   expectedRevision: bigint,
   displayName: { ...text, maxLength: MANAGED_ACCOUNT_DISPLAY_NAME_MAX_LENGTH },
   roles,
+  delegatedAdmin: { type: 'boolean' },
+  canManageCategories: { type: 'boolean' },
   componentGrants: array(componentGrant),
   packageGrants: array(packageName),
-}, ['displayName', 'roles', 'componentGrants', 'packageGrants']);
+}, ['displayName', 'roles', 'delegatedAdmin', 'canManageCategories', 'componentGrants', 'packageGrants']);
 const mutationRequest = object({ expectedRevision: bigint });
 const passwordRequest = object({ expectedRevision: bigint, password: { ...text, maxLength: MANAGED_ACCOUNT_PASSWORD_MAX_LENGTH } });
 const listQuery = object({
@@ -90,14 +103,15 @@ export type ManagedAccountComponentGrant = { componentId: string; canRead?: bool
 export type ManagedAccountSummary = {
   id: string; username: string; displayName: string; roles: ManagedAccountRole[];
   enabled: boolean; credentialState: ManagedAccountCredentialState; syncState: ManagedAccountSyncState;
-  administrator: boolean; accountVersion: string; desiredRevision: string; accessEpoch: string;
+  administrator: boolean; delegatedAdmin?: boolean; canManageCategories?: boolean;
+  accountVersion: string; desiredRevision: string; accessEpoch: string;
   createdAt: string; updatedAt: string;
 };
 export type ManagedAccountDetail = ManagedAccountSummary & { componentGrants: ManagedAccountComponentGrant[]; packageGrants: string[] };
 export type ManagedAccountListQuery = { query?: string; enabled?: boolean; page?: number; pageSize?: number };
 export type ManagedAccountListResponse = { items: ManagedAccountSummary[]; page: number; pageSize: number; total: number };
-export type CreateManagedAccountRequest = { username: string; displayName: string; roles: ManagedAccountRole[]; componentGrants?: ManagedAccountComponentGrant[]; packageGrants?: string[] };
-export type UpdateManagedAccountRequest = { expectedRevision: string; displayName?: string; roles?: ManagedAccountRole[]; componentGrants?: ManagedAccountComponentGrant[]; packageGrants?: string[] };
+export type CreateManagedAccountRequest = { username: string; displayName: string; roles: ManagedAccountRole[]; delegatedAdmin?: boolean; canManageCategories?: boolean; componentGrants?: ManagedAccountComponentGrant[]; packageGrants?: string[] };
+export type UpdateManagedAccountRequest = { expectedRevision: string; displayName?: string; roles?: ManagedAccountRole[]; delegatedAdmin?: boolean; canManageCategories?: boolean; componentGrants?: ManagedAccountComponentGrant[]; packageGrants?: string[] };
 export type ManagedAccountMutation = { expectedRevision: string };
 export type SetManagedAccountPasswordRequest = { expectedRevision: string; password: string };
 export type ManagedAccountMutationResponse = { account: ManagedAccountDetail };
@@ -145,7 +159,7 @@ export function validateUpdateManagedAccount(input: unknown): ValidationResult<U
   const parsed = validateSchema<UpdateManagedAccountRequest>(updateRequest, input);
   if (!parsed.ok) return parsed;
   const value = parsed.value;
-  const provided = ['displayName', 'roles', 'componentGrants', 'packageGrants'].filter(key => Object.hasOwn(value, key));
+  const provided = ['displayName', 'roles', 'delegatedAdmin', 'canManageCategories', 'componentGrants', 'packageGrants'].filter(key => Object.hasOwn(value, key));
   const issues: ValidationIssue[] = [];
   if (!provided.length) issues.push({ code: 'INVALID_SCHEMA', path: '', message: 'At least one mutable field is required' });
   issues.push(...duplicates((value.componentGrants ?? []).map(grant => grant.componentId), '/componentGrants'));
@@ -182,7 +196,7 @@ export function validateManagedAccountSummary(input: unknown): ValidationResult<
   return validateSchema<ManagedAccountSummary>(summary, input);
 }
 export function validateManagedAccountDetail(input: unknown): ValidationResult<ManagedAccountDetail> {
-  const parsed = validateSchema<ManagedAccountDetail>(object({ ...summary.properties!, componentGrants: array(componentGrant), packageGrants: array(packageName) }), input);
+  const parsed = validateSchema<ManagedAccountDetail>(detailSchema, input);
   if (!parsed.ok) return parsed;
   const issues = duplicates(parsed.value.componentGrants.map(grant => grant.componentId), '/componentGrants');
   issues.push(...duplicates(parsed.value.packageGrants, '/packageGrants'));
@@ -203,7 +217,7 @@ export function validateManagedAccountAuditResponse(input: unknown): ValidationR
 /** Raw schemas; `schemas.ts` applies the shared $schema/title wrapping for generated JSON Schema. */
 export const managedAccountSchemas = {
   'managed-account-summary-v1': summary,
-  'managed-account-detail-v1': object({ ...summary.properties!, componentGrants: array(componentGrant), packageGrants: array(packageName) }),
+  'managed-account-detail-v1': detailSchema,
   'managed-account-list-response-v1': object({
     items: array(summary, 1),
     page: { type: 'integer', minimum: 1, maximum: 100000 },

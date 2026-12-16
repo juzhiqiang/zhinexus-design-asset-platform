@@ -109,6 +109,7 @@ export function UnsavedChangesDialog({
 export function CreateMemberDialog({
   dialogRef,
   draft,
+  isSuperAdmin,
   createError,
   knownComponents,
   knownPackages,
@@ -119,6 +120,7 @@ export function CreateMemberDialog({
 }: {
   dialogRef: RefObject<HTMLDialogElement | null>;
   draft: ManagedAccountDraft;
+  isSuperAdmin: boolean;
   createError: string | null;
   knownComponents: string[];
   knownPackages: string[];
@@ -200,6 +202,52 @@ export function CreateMemberDialog({
                 </button>
               );
             })}
+          </div>
+        </div>
+
+        <div className="zn-field">
+          <span className="zn-field-label">管理与分类授权</span>
+          <div className="zn-role-cards">
+            <button
+              type="button"
+              className="zn-role-card"
+              aria-pressed={Boolean(draft.canManageCategories || draft.delegatedAdmin)}
+              onClick={() =>
+                onDraftChange((prev) => ({
+                  ...prev,
+                  canManageCategories: !prev.canManageCategories,
+                }))
+              }
+            >
+              <div className="zn-role-card-head">
+                <span className="zn-role-card-title">组件分类管理</span>
+                <span className="zn-role-card-check" aria-hidden="true">
+                  {draft.canManageCategories || draft.delegatedAdmin ? <ZnIcon name="check" size={12} color="#FFFFFF" /> : null}
+                </span>
+              </div>
+              <span className="zn-role-card-desc">允许新增、编辑与启停组件分类</span>
+            </button>
+            {isSuperAdmin ? (
+              <button
+                type="button"
+                className="zn-role-card"
+                aria-pressed={Boolean(draft.delegatedAdmin)}
+                onClick={() =>
+                  onDraftChange((prev) => ({
+                    ...prev,
+                    delegatedAdmin: !prev.delegatedAdmin,
+                  }))
+                }
+              >
+                <div className="zn-role-card-head">
+                  <span className="zn-role-card-title">下级管理员</span>
+                  <span className="zn-role-card-check" aria-hidden="true">
+                    {draft.delegatedAdmin ? <ZnIcon name="check" size={12} color="#FFFFFF" /> : null}
+                  </span>
+                </div>
+                <span className="zn-role-card-desc">可管理普通成员与组件分类（不可动系统接入配置与管理员）</span>
+              </button>
+            ) : null}
           </div>
         </div>
 

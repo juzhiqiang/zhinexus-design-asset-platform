@@ -1,6 +1,5 @@
 # Zhinexus 内网明文 HTTP 离线部署编排（对接服务器现成 Verdaccio；仅限封闭内网试用，不替代生产 HTTPS 验收）
 # 只需在同目录 .env 中填写 SERVER_IP、现成 Verdaccio 地址/凭据与存储密码，即可启动全部服务。
-name: zhinexus-lan
 
 x-app-common: &app-common
   restart: unless-stopped

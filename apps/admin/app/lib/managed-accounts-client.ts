@@ -21,6 +21,8 @@ export type ManagedAccountDraft = {
   username: string;
   displayName: string;
   roles: ManagedAccountRole[];
+  delegatedAdmin?: boolean;
+  canManageCategories?: boolean;
   componentGrants: ManagedAccountComponentGrant[];
   packageGrants: string[];
 };
@@ -42,7 +44,7 @@ async function send(path: string, method: 'GET' | 'POST', body?: unknown): Promi
   if (!response.ok) {
     if (response.status === 401) notifySessionExpired();
     const message = response.status === 403
-      ? '仅平台管理员可以管理成员账号。'
+      ? '仅平台管理员或下级管理员可以管理成员账号；下级管理员仅可管理普通成员且不可授予下级管理员权限。'
       : response.status === 401
         ? '请使用平台账号登录。'
         : response.status === 409

@@ -134,11 +134,15 @@ describe('修改自管账号', () => {
     expect(validateUpdateManagedAccount({ expectedRevision: '-1', displayName: '林伟' }).ok).toBe(false);
     expect(validateUpdateManagedAccount({ expectedRevision: '01', displayName: '林伟' }).ok).toBe(false);
   });
-  it('接受单独修改显示名、角色或授权', () => {
+  it('接受单独修改显示名、角色、分级管理或分类授权', () => {
     expect(validateUpdateManagedAccount({ expectedRevision: '1', displayName: '林伟' }).ok).toBe(true);
     expect(validateUpdateManagedAccount({ expectedRevision: '1', roles: ['publisher', 'maintainer'] }).ok).toBe(true);
     expect(validateUpdateManagedAccount({ expectedRevision: '1', componentGrants: [] }).ok).toBe(true);
     expect(validateUpdateManagedAccount({ expectedRevision: '1', packageGrants: [] }).ok).toBe(true);
+    expect(validateUpdateManagedAccount({ expectedRevision: '1', delegatedAdmin: true }).ok).toBe(true);
+    expect(validateUpdateManagedAccount({ expectedRevision: '1', canManageCategories: true }).ok).toBe(true);
+    expect(validateCreateManagedAccount({ username: 'Lin.Wei', displayName: '林伟', roles: ['reader'], delegatedAdmin: true, canManageCategories: true }).ok).toBe(true);
+    expect(validateManagedAccountDetail(detail({ delegatedAdmin: true, canManageCategories: true })).ok).toBe(true);
   });
   it('拒绝清空角色与额外字段', () => {
     expect(validateUpdateManagedAccount({ expectedRevision: '1', roles: [] }).ok).toBe(false);

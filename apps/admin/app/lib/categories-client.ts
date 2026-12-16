@@ -27,7 +27,7 @@ async function send(connection: CategoryConnection, path: string, body?: unknown
   });
   if (!response.ok) {
     const message = response.status === 401 ? '登录已失效，请重新登录。'
-      : response.status === 403 ? '当前身份没有权限；分类管理仅允许平台管理员，发布选项需要发布权限。'
+      : response.status === 403 ? '当前身份没有权限；分类管理需要管理员或「组件分类管理」授权，发布选项需要发布权限。'
         : response.status === 409 ? '分类已存在或修订已变化，请刷新列表后重试。'
           : response.status === 400 ? '分类填写内容不符合规则，请检查 ID、名称与修订。'
             : '分类服务暂时不可用，请稍后重试。';

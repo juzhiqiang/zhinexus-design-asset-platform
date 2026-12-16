@@ -78,8 +78,8 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
                 <input className="zn-input" name="username" defaultValue={username} autoComplete="username" placeholder="输入管理员账号" required />
               </label>
               <label className="zn-field">
-                <span className="zn-field-label">密码</span>
-                <input className="zn-input" name="password" type="password" autoComplete="current-password" placeholder="输入密码" required />
+                <span className="zn-field-label">{firstLogin ? '临时密码' : '密码'}</span>
+                <input className="zn-input" name="password" type="password" autoComplete="current-password" placeholder={firstLogin ? '输入管理员发放的临时密码' : '输入密码'} required />
               </label>
               {firstLogin ? (
                 <label className="zn-field">

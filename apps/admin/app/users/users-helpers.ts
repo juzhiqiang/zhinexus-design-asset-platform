@@ -17,6 +17,8 @@ export const emptyDraft: ManagedAccountDraft = {
   username: '',
   displayName: '',
   roles: ['reader'],
+  delegatedAdmin: false,
+  canManageCategories: false,
   componentGrants: [],
   packageGrants: [],
 };
@@ -70,6 +72,8 @@ export function buildChangeSummary(
   editRoles: ManagedAccountRole[],
   editComponents: ManagedAccountComponentGrant[],
   editPackages: string[],
+  editDelegatedAdmin = Boolean(detail?.delegatedAdmin),
+  editCanManageCategories = Boolean(detail?.canManageCategories),
 ): string[] {
   if (!detail) return [];
   const changes: string[] = [];
@@ -80,6 +84,12 @@ export function buildChangeSummary(
     if (editRoles.includes(role) !== detail.roles.includes(role)) {
       changes.push((editRoles.includes(role) ? '新增角色：' : '收回角色：') + ROLE_META[role].label);
     }
+  }
+  if (editDelegatedAdmin !== Boolean(detail.delegatedAdmin)) {
+    changes.push(editDelegatedAdmin ? '授予管理权限：下级管理员' : '收回管理权限：下级管理员');
+  }
+  if (editCanManageCategories !== Boolean(detail.canManageCategories)) {
+    changes.push(editCanManageCategories ? '授予权限：组件分类管理' : '收回权限：组件分类管理');
   }
   const grantText = (grant: ManagedAccountComponentGrant) =>
     [grant.canRead && '读取', grant.canPublish && '发布', grant.canMaintain && '维护'].filter(Boolean).join('、');

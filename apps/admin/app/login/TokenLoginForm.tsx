@@ -129,14 +129,14 @@ export function TokenLoginForm({ nextPath }: { nextPath?: string }) {
         </label>
 
         <label className="zn-field" htmlFor="direct-password">
-          <span className="zn-field-label">密码</span>
+          <span className="zn-field-label">{requireNewPassword ? '当前临时密码' : '密码'}</span>
           <input
             id="direct-password"
             className="zn-input"
             name="password"
             type="password"
             value={password}
-            placeholder="输入密码"
+            placeholder={requireNewPassword ? '保留或输入管理员发放的临时密码' : '输入密码'}
             autoComplete="current-password"
             aria-describedby={passwordError ? 'password-login-error' : undefined}
             disabled={submitting}

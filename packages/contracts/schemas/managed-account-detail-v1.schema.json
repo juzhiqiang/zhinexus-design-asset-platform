@@ -56,6 +56,12 @@
     "administrator": {
       "type": "boolean"
     },
+    "delegatedAdmin": {
+      "type": "boolean"
+    },
+    "canManageCategories": {
+      "type": "boolean"
+    },
     "accountVersion": {
       "type": "string",
       "minLength": 1,

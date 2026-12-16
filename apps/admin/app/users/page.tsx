@@ -13,7 +13,7 @@ import {
 import { TabList, TabPanel } from '../lib/design/tabs';
 import { ZnIcon } from '../lib/design/icons';
 import { ServiceUnavailableState } from '../lib/design/ServiceUnavailableState';
-import { getStoredSession, platformApiOrigin } from '../lib/auth';
+import { getStoredSession, loadCompanySession, platformApiOrigin } from '../lib/auth';
 import { readPublishingOptions } from '../lib/categories-client';
 import type {
   ManagedAccountComponentGrant,
@@ -75,6 +75,9 @@ export default function ManagedAccountsConsole() {
   const leavingRef = useRef(false);
   const accessDeniedRef = useRef(false);
   const accessEpochRef = useRef(0);
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false);
+  const [editDelegatedAdmin, setEditDelegatedAdmin] = useState(false);
+  const [editCanManageCategories, setEditCanManageCategories] = useState(false);
 
   const handleFailure = useCallback((failure: unknown, fallback: string) => {
     const status = failure instanceof ManagedAccountApiError ? failure.status : undefined;
@@ -87,6 +90,8 @@ export default function ManagedAccountsConsole() {
       setSelectedDetail(null);
       setEditDisplayName('');
       setEditRoles([]);
+      setEditDelegatedAdmin(false);
+      setEditCanManageCategories(false);
       setEditComponents([]);
       setEditPackages([]);
       setPassword('');
@@ -111,8 +116,14 @@ export default function ManagedAccountsConsole() {
   }, []);
 
   useEffect(() => {
-    const session = getStoredSession();
-    if (!session) return;
+    let active = true;
+    const stored = getStoredSession();
+    if (stored?.administrator !== undefined) setIsSuperAdmin(Boolean(stored.administrator));
+    void loadCompanySession().then((session) => {
+      if (active && session) setIsSuperAdmin(Boolean(session.administrator));
+    });
+    const session = stored;
+    if (!session) return () => { active = false; };
     const controller = new AbortController();
     const epoch = accessEpochRef.current;
     void readPublishingOptions({ apiUrl: platformApiOrigin, token: session.token, signal: controller.signal })
@@ -122,7 +133,7 @@ export default function ManagedAccountsConsole() {
         setKnownPackages(opts.packages);
       })
       .catch(() => { });
-    return () => controller.abort();
+    return () => { active = false; controller.abort(); };
   }, []);
 
   useEffect(() => {
@@ -137,6 +148,8 @@ export default function ManagedAccountsConsole() {
     setSelectedDetail(detail);
     setEditDisplayName(detail.displayName);
     setEditRoles([...detail.roles]);
+    setEditDelegatedAdmin(Boolean(detail.delegatedAdmin));
+    setEditCanManageCategories(Boolean(detail.canManageCategories));
     setEditComponents(detail.componentGrants.map((g) => ({ ...g })));
     setEditPackages([...detail.packageGrants]);
     setConfirmDisable(false);
@@ -232,10 +245,12 @@ export default function ManagedAccountsConsole() {
     if (!selectedDetail) return false;
     if (editDisplayName.trim() !== selectedDetail.displayName) return true;
     if (editRoles.length !== selectedDetail.roles.length || !editRoles.every((r) => selectedDetail.roles.includes(r))) return true;
+    if (editDelegatedAdmin !== Boolean(selectedDetail.delegatedAdmin)) return true;
+    if (editCanManageCategories !== Boolean(selectedDetail.canManageCategories)) return true;
     if (!sameGrants(editComponents, selectedDetail.componentGrants)) return true;
     if (editPackages.length !== selectedDetail.packageGrants.length || !editPackages.every((p, i) => p === selectedDetail.packageGrants[i])) return true;
     return false;
-  }, [selectedDetail, editDisplayName, editRoles, editComponents, editPackages]);
+  }, [selectedDetail, editDisplayName, editRoles, editDelegatedAdmin, editCanManageCategories, editComponents, editPackages]);
 
   const runMutation = async (operation: () => Promise<ManagedAccountDetail>, message: string) => {
     if (accessDeniedRef.current) return null;
@@ -270,6 +285,8 @@ export default function ManagedAccountsConsole() {
           expectedRevision: selectedDetail.desiredRevision,
           displayName: editDisplayName.trim(),
           roles: editRoles,
+          ...(isSuperAdmin ? { delegatedAdmin: editDelegatedAdmin } : {}),
+          canManageCategories: editCanManageCategories,
           componentGrants: editComponents,
           packageGrants: editPackages,
         }),
@@ -284,8 +301,8 @@ export default function ManagedAccountsConsole() {
   };
 
   const changeSummary = useMemo(
-    () => buildChangeSummary(selectedDetail, editDisplayName, editRoles, editComponents, editPackages),
-    [selectedDetail, editDisplayName, editRoles, editComponents, editPackages],
+    () => buildChangeSummary(selectedDetail, editDisplayName, editRoles, editComponents, editPackages, editDelegatedAdmin, editCanManageCategories),
+    [selectedDetail, editDisplayName, editRoles, editComponents, editPackages, editDelegatedAdmin, editCanManageCategories],
   );
 
   const requestChange = (run: () => void | Promise<void>) => {
@@ -358,6 +375,7 @@ export default function ManagedAccountsConsole() {
         ...draft,
         username: draft.username.trim(),
         displayName: draft.displayName.trim(),
+        ...(isSuperAdmin ? {} : { delegatedAdmin: false }),
       });
       if (accessDeniedRef.current || epoch !== accessEpochRef.current) return;
       closeCreateDialog();
@@ -467,10 +485,13 @@ export default function ManagedAccountsConsole() {
                   selectedId={selectedId}
                   selectedDetail={selectedDetail}
                   detailLoading={detailLoading}
+                  isSuperAdmin={isSuperAdmin}
                   inspectorTab={inspectorTab}
                   onInspectorTabChange={(value) => (value === 'security' ? requestChange(() => setInspectorTab(value)) : setInspectorTab(value))}
                   editDisplayName={editDisplayName}
                   editRoles={editRoles}
+                  editDelegatedAdmin={editDelegatedAdmin}
+                  editCanManageCategories={editCanManageCategories}
                   editComponents={editComponents}
                   editPackages={editPackages}
                   knownComponents={knownComponents}
@@ -483,6 +504,8 @@ export default function ManagedAccountsConsole() {
                   changeSummary={changeSummary}
                   onEditDisplayNameChange={setEditDisplayName}
                   onEditRolesChange={setEditRoles}
+                  onEditDelegatedAdminChange={setEditDelegatedAdmin}
+                  onEditCanManageCategoriesChange={setEditCanManageCategories}
                   onEditComponentsChange={setEditComponents}
                   onEditPackagesChange={setEditPackages}
                   onPasswordChange={setPassword}
@@ -515,6 +538,7 @@ export default function ManagedAccountsConsole() {
       <CreateMemberDialog
         dialogRef={createDialogRef}
         draft={draft}
+        isSuperAdmin={isSuperAdmin}
         createError={createError}
         knownComponents={knownComponents}
         knownPackages={knownPackages}
