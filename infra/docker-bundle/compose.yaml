@@ -44,7 +44,7 @@ services:
     networks: [backend]
 
   bootstrap:
-    image: zhinexus/api:${ZHINEXUS_VERSION:-0.2.52}
+    image: zhinexus/api:${ZHINEXUS_VERSION:-0.2.53}
     restart: 'no'
     depends_on:
       postgres:
@@ -71,7 +71,7 @@ services:
 
   api:
     <<: *app-common
-    image: zhinexus/api:${ZHINEXUS_VERSION:-0.2.52}
+    image: zhinexus/api:${ZHINEXUS_VERSION:-0.2.53}
     depends_on:
       bootstrap:
         condition: service_completed_successfully
@@ -104,7 +104,7 @@ services:
 
   worker:
     <<: *app-common
-    image: zhinexus/api:${ZHINEXUS_VERSION:-0.2.52}
+    image: zhinexus/api:${ZHINEXUS_VERSION:-0.2.53}
     depends_on:
       bootstrap:
         condition: service_completed_successfully
@@ -131,7 +131,7 @@ services:
 
   preview-gateway:
     <<: *app-common
-    image: zhinexus/preview-gateway:${ZHINEXUS_VERSION:-0.2.52}
+    image: zhinexus/preview-gateway:${ZHINEXUS_VERSION:-0.2.53}
     depends_on:
       bootstrap:
         condition: service_completed_successfully
@@ -159,7 +159,7 @@ services:
 
   gallery:
     <<: *app-common
-    image: zhinexus/gallery:${ZHINEXUS_VERSION:-0.2.52}
+    image: zhinexus/gallery:${ZHINEXUS_VERSION:-0.2.53}
     depends_on:
       api:
         condition: service_healthy
@@ -173,7 +173,7 @@ services:
 
   admin:
     <<: *app-common
-    image: zhinexus/admin:${ZHINEXUS_VERSION:-0.2.52}
+    image: zhinexus/admin:${ZHINEXUS_VERSION:-0.2.53}
     depends_on:
       api:
         condition: service_healthy

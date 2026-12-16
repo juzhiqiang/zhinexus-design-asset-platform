@@ -1,5 +1,11 @@
 # 更新日志
 
+## [0.2.53] - 2026-12-16
+
+### 变更
+
+- 离线 Docker 部署包（`infra/docker-bundle/`）移除内置 `verdaccio` 容器与配置，改为直接对接服务器现成 Verdaccio（通过 `.env` 的 `REGISTRY_ORIGIN` 配置地址，支持优先直填 `REGISTRY_TOKEN` 或填写 `REGISTRY_USERNAME` / `REGISTRY_PASSWORD` 启动时自动换取发布令牌），并在 `deploy.sh` 与 `bootstrap.mjs` 中新增外部源连通性、地址格式与令牌有效性校验，离线镜像包精简为 6 个镜像 / 8 个服务。
+
 ## [0.2.52] - 2026-12-04
 
 ### 新增
