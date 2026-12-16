@@ -69,6 +69,8 @@ describe('LAN HTTP trial opt-in mode', () => {
     store.close();
 
     expect(() => new RegistryClient({ origin: 'http://verdaccio:4873', token: 'token' })).not.toThrow();
+    expect(() => new RegistryClient({ origin: 'http://192.168.10.20:4873', token: 'token' })).not.toThrow();
+    expect(() => new RegistryClient({ origin: 'http://host.docker.internal:4873', token: 'token' })).toThrow();
 
     const runtime = new PreviewRuntime({
       preview: {
