@@ -86,7 +86,7 @@ if [ -z "${POSTGRES_PASSWORD:-}" ] || [ -z "${MINIO_ROOT_PASSWORD:-}" ] || [ -z 
   exit 1
 fi
 
-if [ "${1:-}" = "--reload" ] || ! docker image inspect "zhinexus/api:${ZHINEXUS_VERSION:-0.2.53}" >/dev/null 2>&1; then
+if [ "${1:-}" = "--reload" ] || ! docker image inspect "zhinexus/api:${ZHINEXUS_VERSION:-0.2.54}" >/dev/null 2>&1; then
   if [ -f images/zhinexus-images.tar.gz ]; then
     echo "正在导入离线 Docker 镜像（可能需要 1-2 分钟）..."
     gzip -dc images/zhinexus-images.tar.gz | docker load

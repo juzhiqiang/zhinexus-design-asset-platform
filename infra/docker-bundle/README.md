@@ -48,7 +48,7 @@
 
 1. 上传压缩包并解压：
    ```bash
-   tar -xzf zhinexus-docker-offline-linux-amd64-v0.2.53.tar.gz
+   tar -xzf zhinexus-docker-offline-linux-amd64-v0.2.54.tar.gz
    cd zhinexus-deploy
    ```
 2. 复制并修改环境变量（**修改 `SERVER_IP`、`REGISTRY_ORIGIN`、Verdaccio 凭据与各密码**）：
