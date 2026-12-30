@@ -57,7 +57,8 @@ describe('frozen bundle ZIP', () => {
     await writeFile(join(dir, '.env'), 'SECRET=do-not-export');
     const archive = await createBundleZip(dir);
     const target = join(root, 'extracted');
-    await execute('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', 'Expand-Archive -LiteralPath $env:JUZ_TEST_ARCHIVE -DestinationPath $env:JUZ_TEST_TARGET'], { env: { ...process.env, JUZ_TEST_ARCHIVE: archive, JUZ_TEST_TARGET: target } });
+    await mkdir(target);
+    await execute(join(process.env.SystemRoot ?? 'C:/Windows', 'System32', 'tar.exe'), ['-xf', archive, '-C', target]);
     for (const [name, bytes] of fixture.files) expect(await readFile(join(target, name))).toEqual(Buffer.from(bytes));
     await expect(readFile(join(target, '.release-session.json'))).rejects.toThrow();
     await expect(readFile(join(target, '.env'))).rejects.toThrow();

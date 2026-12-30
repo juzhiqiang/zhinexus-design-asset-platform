@@ -55,21 +55,22 @@ it('connects the real built admin UI to category HTTP and persists exact selecte
     });
     await admin.goto(built.origin + '/categories?apiUrl=' + encodeURIComponent(h.origin()));
     await browserExpect(admin.getByText('暂无分类')).toBeVisible();
+    await admin.getByRole('button', { name: '新建分类', exact: true }).click();
     await admin.getByLabel('分类 ID').fill('charts'); await admin.getByLabel('分类名称', { exact: true }).fill('图表');
-    await admin.getByRole('button', { name: '创建分类', exact: true }).click();
+    await admin.getByRole('button', { name: '保存分类', exact: true }).click();
     await browserExpect(categoryRow(admin)).toContainText('图表');
     await categoryRow(admin).getByRole('button', { name: '编辑' }).click();
-    await admin.getByLabel('编辑分类名称').fill('统计图表'); await admin.getByRole('button', { name: '保存分类' }).click();
+    await admin.getByLabel('分类名称', { exact: true }).fill('统计图表'); await admin.getByRole('button', { name: '保存分类' }).click();
     await browserExpect(categoryRow(admin)).toContainText('统计图表');
     await secondAdmin.goto(built.origin + '/categories?apiUrl=' + encodeURIComponent(h.origin()));
     await categoryRow(secondAdmin).getByRole('button', { name: '编辑' }).click();
-    await secondAdmin.getByLabel('编辑分类名称').fill('过期编辑');
+    await secondAdmin.getByLabel('分类名称', { exact: true }).fill('过期编辑');
     await categoryRow(admin).getByRole('button', { name: '停用' }).click(); await browserExpect(categoryRow(admin)).toContainText('已停用');
     await secondAdmin.getByRole('button', { name: '保存分类' }).click();
-    await browserExpect(secondAdmin.locator('main [role="alert"]')).toContainText('刷新');
-    await browserExpect(secondAdmin.getByLabel('编辑分类名称')).toHaveValue('过期编辑');
-    await secondAdmin.getByRole('button', { name: '刷新列表' }).click();
-    await browserExpect(secondAdmin.getByLabel('编辑分类名称')).toHaveValue('统计图表');
+    await browserExpect(secondAdmin.getByRole('dialog').getByRole('alert')).toContainText('刷新');
+    await browserExpect(secondAdmin.getByLabel('分类名称', { exact: true })).toHaveValue('过期编辑');
+    await secondAdmin.getByRole('button', { name: '取消并刷新列表' }).click();
+    await browserExpect(categoryRow(secondAdmin)).toContainText('统计图表');
     await categoryRow(admin).getByRole('button', { name: '启用' }).click(); await browserExpect(categoryRow(admin)).toContainText('已启用');
     expect((await h.db.query('SELECT id,name,enabled,revision::text FROM component_categories')).rows).toEqual([{ id: 'charts', name: '统计图表', enabled: true, revision: '3' }]);
     expect(responses.filter(response => response.method === 'POST').map(response => response.status)).toEqual([201, 200, 200, 409, 200]);
@@ -79,7 +80,7 @@ it('connects the real built admin UI to category HTTP and persists exact selecte
     const forbidden = await authenticatedPage(browser, h, 'alice', ['publisher']);
     await forbidden.goto(built.origin + '/categories?apiUrl=' + encodeURIComponent(h.origin()));
     await browserExpect(forbidden.locator('main [role="alert"]')).toContainText('管理员');
-    await browserExpect(forbidden.getByRole('button', { name: '创建分类', exact: true })).toBeDisabled();
+    await browserExpect(forbidden.getByRole('button', { name: '新建分类', exact: true })).toBeDisabled();
 
     const fixture = await createValidBundle();
     for (const [path, bytes] of fixture.files) { await mkdir(join(directory, path, '..'), { recursive: true }); await writeFile(join(directory, path), bytes); }
@@ -130,7 +131,7 @@ it('connects the real built admin UI to category HTTP and persists exact selecte
     expect((await h.db.query('SELECT count(*) FROM upload_sessions')).rows[0]!.count).toBe('0');
     await categoryRow(admin).getByRole('button', { name: '启用' }).click(); await browserExpect(categoryRow(admin)).toContainText('已启用');
     await publisher.getByRole('button', { name: '刷新发布选项' }).click(); await browserExpect(submit).toBeEnabled();
-    await submit.click(); await browserExpect(publisher.locator('#upload-status-message')).toContainText('作业已成功创建');
+    await submit.click(); await browserExpect(publisher.locator('#upload-status-message')).toContainText('任务已成功创建');
     const job = (await h.db.query('SELECT manifest,manifest_digest,state FROM release_jobs')).rows[0]!;
     expect(job.state).toBe('PENDING');
     expect(job.manifest.channel).toBe('web');
