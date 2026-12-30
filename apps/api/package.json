@@ -1,6 +1,6 @@
 {
   "name": "@company/platform-api",
-  "version": "0.1.21",
+  "version": "0.1.22",
   "private": true,
   "type": "module",
   "files": [
