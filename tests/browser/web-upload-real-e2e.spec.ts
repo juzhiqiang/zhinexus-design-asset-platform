@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
@@ -34,19 +34,6 @@ test.describe('T08: 真实三存储浏览器端到端发布流水线', () => {
     return dir;
   }
 
-  function getAllFiles(dir: string, fileList: string[] = []): string[] {
-    const entries = readdirSync(dir, { withFileTypes: true });
-    for (const entry of entries) {
-      const full = join(dir, entry.name);
-      if (entry.isDirectory()) {
-        getAllFiles(full, fileList);
-      } else {
-        fileList.push(full);
-      }
-    }
-    return fileList;
-  }
-
   async function loginToUploadConsole(page: Page, authToken: string, targetApi: string) {
     // 遵守安全规范：使用 page.addInitScript 注入会话，避免在 URL Query 中传递 JWT
     // 关键修正：严禁在 addInitScript 中执行 localStorage.clear()，否则 page.reload() 也会清空待恢复记录
@@ -75,7 +62,7 @@ test.describe('T08: 真实三存储浏览器端到端发布流水线', () => {
 
     // 2. 真实目录导入本地预构建产物（借助 webkitdirectory 选择实际文件夹，获取真实的 File.webkitRelativePath）
     await page.locator('#import-files-input').setInputFiles(sdkBundleDir);
-    await expect(page.locator('#upload-status-message')).toContainText('成功导入');
+    await expect(page.locator('#upload-status-message')).toHaveText(/^成功导入 [0-9]+ 个本地预构建产物文件并完成路径映射$/);
 
     // 3. 真实目录导入 14 张有效展示截图（来源固定为 manual-upload）
     await page.locator('#import-screenshots-input').setInputFiles(join(sdkBundleDir, 'screenshots'));
@@ -213,7 +200,7 @@ test.describe('T08: 真实三存储浏览器端到端发布流水线', () => {
   let sdkBundleDir = '';
   let rawSdkManifest: any;
   let webManifestPath = '';
-  let webManifestFileCount = 0;
+  let webArtifactPaths: string[];
 
   test.beforeAll(async () => {
     sdkBundleDir = resolveSdkBundleDir();
@@ -224,7 +211,7 @@ test.describe('T08: 真实三存储浏览器端到端发布流水线', () => {
 
     // 预备网页合规 Manifest（清洗 CLI 自动报告与签名）
     const webManifest = sanitizeWebManifest(rawSdkManifest);
-    webManifestFileCount = webManifest.files.length;
+    webArtifactPaths = webManifest.files.map(({ path }) => path).sort();
     webManifestPath = join(tempArtifactsDir, 'web-manifest.json');
     await writeFile(webManifestPath, JSON.stringify(webManifest));
   });
@@ -250,12 +237,12 @@ test.describe('T08: 真实三存储浏览器端到端发布流水线', () => {
     // 2. 访问网页控制台（不带 URL query token，通过 localStorage 注入）
     await loginToUploadConsole(page, mainEnv!.token, mainEnv!.apiOrigin);
 
-    await expect(page.getByRole('heading', { name: '资产发布工作区 (Manual Release)' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: '上传发布', exact: true })).toBeVisible();
     await expect(page.locator('body')).toContainText('当前登录身份：alice');
     await expect(page.locator('#active-api-url')).toContainText(mainEnv!.apiOrigin);
 
-    // 3. 导入全部真实产物与截图，确认达到可提交状态
-    const submitBtn = await importCompleteRealMaterials(page, webManifestPath);
+    // 3. 直接导入原始 CLI 清单及完整冻结目录，验证页面本身执行网页渠道清洗。
+    const submitBtn = await importCompleteRealMaterials(page, join(sdkBundleDir, 'manifest.json'));
 
     // 4. 监听 MinIO PUT 请求与响应头（真实核验 OPTIONS 预检 204 与 ETag 头）
     const minioUploadRecords: Array<{ url: string; status: number; etag: string | null }> = [];
@@ -270,6 +257,7 @@ test.describe('T08: 真实三存储浏览器端到端发布流水线', () => {
     });
 
     let capturedJobId = '';
+    const uploadPlanPromise = page.waitForRequest(req => req.url() === mainEnv!.apiOrigin + '/v1/uploads' && req.method() === 'POST');
     const releasePromise = page.waitForResponse(
       (res) => res.url().includes('/v1/releases') && res.request().method() === 'POST' && res.status() === 202,
     );
@@ -282,8 +270,21 @@ test.describe('T08: 真实三存储浏览器端到端发布流水线', () => {
     capturedJobId = releaseBody.jobId;
     expect(capturedJobId).toBeTruthy();
 
-    // 验证 MinIO 真实直传记录：精确等于 webManifest.files.length (185 个产物文件)，且均以 HTTP 200 写入带有效 ETag
-    expect(minioUploadRecords.length).toBe(webManifestFileCount);
+    const uploadPlan = (await uploadPlanPromise).postDataJSON();
+    expect(uploadPlan.files.map((file: { path: string }) => file.path).sort()).toEqual(webArtifactPaths);
+    const cliOnlyDirs = ['sources', 'playground', 'runner', 'reports'];
+    expect(uploadPlan.files.filter(({ path }: { path: string }) => cliOnlyDirs.includes(path.split('/')[0]!))).toEqual([]);
+    const submittedManifest = releaseRes.request().postDataJSON().manifest;
+    expect(submittedManifest.channel).toBe('web');
+    for (const variant of submittedManifest.variants) {
+      expect(variant).not.toHaveProperty('sourceBundle');
+      expect(variant).not.toHaveProperty('codePlayground');
+      expect(variant.screenshots.length).toBeGreaterThan(0);
+      for (const shot of variant.screenshots) expect(shot.source).toBe('manual-upload');
+    }
+
+    // 验证 MinIO 真实直传记录精确等于网页清单，且均以 HTTP 200 写入带有效 ETag。
+    expect(minioUploadRecords.length).toBe(webArtifactPaths.length);
     for (const record of minioUploadRecords) {
       expect(record.status).toBe(200);
       expect(record.etag).toBeTruthy();
@@ -301,7 +302,7 @@ test.describe('T08: 真实三存储浏览器端到端发布流水线', () => {
     expect(jobRow.stage).toBe('READY');
 
     // 6. 验证浏览器端轮询自动感应 READY 状态
-    await expect(page.locator('.status-card .value.ready')).toContainText('READY');
+    await expect(page.getByText('任务编号：')).toContainText('状态：READY');
     await expect(page.locator('body')).toContainText('发布成功！ 版本状态已原子写入 Ready。');
 
     // 7. 验证 Verdaccio 真实存在清单内三个包的候选发布
@@ -509,7 +510,7 @@ test.describe('T08: 真实三存储浏览器端到端发布流水线', () => {
       expect(ran).toBe(true);
 
       // 验证浏览器自动感知 READY
-      await expect(page.locator('.status-card .value.ready')).toContainText('READY');
+      await expect(page.getByText('任务编号：')).toContainText('状态：READY');
     } finally {
       await recoveryEnv.cleanup();
     }
@@ -540,7 +541,7 @@ test.describe('T08: 真实三存储浏览器端到端发布流水线', () => {
 
       // 3. 真实目录选择器导入被篡改的产物目录
       await page.locator('#import-files-input').setInputFiles(corruptedDir);
-      await expect(page.locator('#upload-status-message')).toContainText('成功导入');
+      await expect(page.locator('#upload-status-message')).toHaveText(/^成功导入 [0-9]+ 个本地预构建产物文件并完成路径映射$/);
 
       // 4. 关联真实截图
       await page.locator('#import-screenshots-input').setInputFiles(join(corruptedDir, 'screenshots'));

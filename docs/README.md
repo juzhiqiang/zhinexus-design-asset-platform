@@ -1,6 +1,6 @@
 # Zhinexus 设计资产平台 — 文档索引
 
-本文件是 `docs/` 的总索引与唯一阅读入口。2026-12-30 补充组件源码接入实施及验证记录后，`docs/` 保留 **59 篇现行与归档文档**（含本索引共 60 篇）：操作指南、工程基线、有效契约、分期用法、核心计划与提案、设计说明、验收材料、在线调试专题以及 15 篇验证汇编。被清理的短期过程计划（2026-11-26～29 共 12 篇）与被替代的过程设计预览目录（`2026-11-30-gemini` 与 `2026-11-30-gemini-glass`）均可通过 Git 历史完整恢复；21 篇 2026-11-26～30 独立验证记录已一字不改归并入两篇新汇编。
+本文件是 `docs/` 的总索引与唯一阅读入口。2026-12-30 补充组件源码接入实施及验证记录后，`docs/` 保留 **60 篇现行与归档文档**（含本索引共 61 篇）：操作指南、工程基线、有效契约、分期用法、核心计划与提案、设计说明、验收材料、在线调试专题以及 16 篇验证汇编。被清理的短期过程计划（2026-11-26～29 共 12 篇）与被替代的过程设计预览目录（`2026-11-30-gemini` 与 `2026-11-30-gemini-glass`）均可通过 Git 历史完整恢复；21 篇 2026-11-26～30 独立验证记录已一字不改归并入两篇新汇编。
 
 ## 目录结构
 
@@ -19,7 +19,7 @@ docs/
 ├── acceptance/                   验收材料（2 篇）
 ├── superpowers/                  专项功能设计与实施计划（2 篇）
 └── verification/
-    ├── *.md                      15 篇：8 篇阶段主题汇编 + 7 篇专项修复/交付汇编
+    ├── *.md                      16 篇：8 篇阶段主题汇编 + 8 篇专项修复/交付汇编
     └── evidence/                 历史日志、JSON 证据与视觉验收截图素材（勿修改）
 ```
 
@@ -85,7 +85,7 @@ docs/
 - [2026-11-22-self-managed-accounts-design.md](specs/2026-11-22-self-managed-accounts-design.md)：自管账号与成员权限后台设计。
 - [2026-11-22-g2-access-settings-design.md](specs/2026-11-22-g2-access-settings-design.md)：公司 OIDC 与预览入口动态配置设计。
 
-### 核心计划与提案 `docs/plans/`（7 篇）
+### 核心计划与提案 `docs/plans/`（8 篇）
 
 - [2026-11-11-component-platform-implementation.md](plans/2026-11-11-component-platform-implementation.md)：总实现计划 T01–T17（`AGENTS.md` 指定为准）。
 - [2026-11-11-three-person-allocation.md](plans/2026-11-11-three-person-allocation.md)：三人分工与并行依赖（`AGENTS.md` 指定为准）。
@@ -94,6 +94,7 @@ docs/
 - [2026-11-30-gallery-information-architecture.md](plans/2026-11-30-gallery-information-architecture.md)：画廊公司/公开目录范围与整站视觉重规划提案（待确认，未改产品代码）。
 - [2026-12-02-online-code-playground-platform.md](plans/2026-12-02-online-code-playground-platform.md)：在线调试平台交付、首次运行及发布记录。
 - [2026-12-03-local-login-deployment.md](plans/2026-12-03-local-login-deployment.md)：账号密码登录上线适配、任务与验收边界。
+- [2026-12-29-source-install.md](plans/2026-12-29-source-install.md)：源码分发、批量接入与发布方配置。
 
 ### 二期与三期用法 `docs/phases/`（10 篇）
 
@@ -111,7 +112,7 @@ docs/
 - [superpowers/specs/2026-12-02-online-code-playground-design.md](superpowers/specs/2026-12-02-online-code-playground-design.md)：在线示例代码调试 P1 设计（浏览器 Worker 编译、CodeMirror 6、沙箱 iframe 与隔离协议）。
 - [superpowers/plans/2026-12-02-online-code-playground.md](superpowers/plans/2026-12-02-online-code-playground.md)：在线示例代码调试 P1 实施计划与双人任务边界（T1–T10）。
 
-### 验证汇编 `docs/verification/`（15 篇）
+### 验证汇编 `docs/verification/`（16 篇）
 
 | 汇编 | 合并篇数 | 内容与终态要点 |
 |---|---|---|
@@ -129,7 +130,8 @@ docs/
 | [cli-and-workbench-fixes.md](verification/cli-and-workbench-fixes.md) | 5 | 2026-11-26～27 juz 工作台缺陷修正、CLI 登录方式、两小时续签、私有 CA 与冻结分发 |
 | [admin-and-gallery-fixes.md](verification/admin-and-gallery-fixes.md) | 16 | 2026-11-26～30 后台功能/排版整改、上线阻断修复、画廊预览/韧性修复与设计稿验证 |
 | [source-install.md](verification/source-install.md) | — | 源码接入契约、实现范围与主要验证结果 |
-| [source-install-final-browser-rerun.md](verification/source-install-final-browser-rerun.md) | — | 最新完整浏览器复验结果、失败分布与源码专项复跑 |
+| [source-install-final-browser-rerun.md](verification/source-install-final-browser-rerun.md) | — | 首轮完整浏览器复验结果、失败分布与源码专项复跑 |
+| [source-install-merge-acceptance.md](verification/source-install-merge-acceptance.md) | — | 源码冻结包网页发布复验与 `main` 基线对照 |
 
 原始日志与 JSON 证据位于 `docs/verification/evidence/`，保持只读不改。按原文件名检索所属汇编：
 
