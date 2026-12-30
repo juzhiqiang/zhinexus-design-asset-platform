@@ -38,6 +38,7 @@ export type ComponentVariantMeta = {
   baselineStatus?: 'unconfirmed' | 'accepted' | 'incompatible';
   indexStatus?: 'pending' | 'indexed' | 'failed';
   codePlayground?: CodePlaygroundV1;
+  sourceAvailable?: boolean;
   props: ComponentPropSpec[];
   events: ComponentEventSpec[];
 };

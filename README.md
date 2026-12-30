@@ -163,6 +163,12 @@ pnpm dev
 | `juz package` | 本地构建、检查并冻结产物，生成本地 ZIP |
 | `juz login` | 账号密码、浏览器授权或 Token 登录 |
 | `juz publish` | 构建验证并发布；失败重试复用既有冻结产物 |
+| `juz add <组件 ID...> --framework vue\|react` | 预检选中的源码接入；加 `--apply` 安装到项目 |
+| `juz add --all --framework vue\|react` | 预检有权访问、最新版本附源码的全部组件；加 `--apply` 安装 |
+| `juz add --list --framework vue\|react` | 查看当前账号可访问的组件与源码可用状态 |
+| `juz add --release <发布 ID> --framework vue\|react` | 预检详情页中指定发布版本；加 `--apply` 安装 |
+
+源码安装沿用发布版本和目录授权，默认写入 `src/components/zhinexus/<组件 ID>/<框架>/`。不会覆盖用户改动、自动安装依赖或改全局样式。发布方可在每个变体配置 `sourceFiles` 与 `sourceEntry` 明确选出可分发的文件。详细说明见[组件源码接入](docs/plans/2026-12-29-source-install.md)。
 | `component integrate inspect\|plan\|apply\|verify\|repair\|rollback` | 本地工程识别、接入计划、受控写入、验证与回滚 |
 | `component mcp serve --config <文件>` | 以 stdio 启动受控本地接入 MCP 服务 |
 

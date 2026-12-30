@@ -19,11 +19,11 @@ export async function computeBrowserSha256(bytes: Uint8Array): Promise<string> {
  * 将用户导入的 Manifest 强制转换为合规的网页手动提交格式 (channel: 'web')
  * 1. channel 强制为 'web'；
  * 2. 所有关联截图强制转换为 source: 'manual-upload' 与 environmentKey: 'unknown-manual'；
- * 3. 移除伪造的 local-automatic 报告或将兼容性结果置为 candidate；
+ * 3. 移除自动报告及仅限 CLI 的源码、调试材料，将兼容性结果置为 candidate；
  * 4. 汇总所有必须上传的文件清单 files。
  */
 export function sanitizeWebManifest(input: ReleaseManifestV1): ReleaseManifestV1 {
-  const sanitizedVariants: VariantRef[] = input.variants.map((variant) => {
+  const sanitizedVariants: VariantRef[] = input.variants.map(({ sourceBundle: _source, codePlayground: _playground, ...variant }) => {
     const manualScreenshots = variant.screenshots.map((shot) => {
       const copy = {
         ...shot,

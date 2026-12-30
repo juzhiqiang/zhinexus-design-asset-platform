@@ -6,6 +6,8 @@ import { manifestSchema } from './schemas.js';
 import { environmentKey, sha256 } from './digests.js';
 import { validateCheckReport, validateManifest } from './validation.js';
 
+import { readSourceBundle } from './source-bundle.js';
+
 /** Bytes must be read from a bounded, safe upload store. Does not unpack, install or execute anything. */
 export async function validateReleaseBundle(input: unknown, files: ReadonlyMap<string, Uint8Array>): Promise<ValidationResult<ReleaseManifestV1>> {
   const shape = validateSchema<ReleaseManifestV1>(manifestSchema, input);
@@ -20,6 +22,15 @@ export async function validateReleaseBundle(input: unknown, files: ReadonlyMap<s
   }
   if (issues.length) return { ok: false, issues: issues.slice(0, 100) };
   for (const [i, variant] of manifest.variants.entries()) {
+    if (variant.sourceBundle) {
+      try {
+        const pkg = manifest.packages.find(item => item.name === variant.packageName && item.version === variant.packageVersion);
+        if (!pkg) throw new Error('PACKAGE_MISSING');
+        readSourceBundle(files.get(variant.sourceBundle.path)!, { variantId: variant.variantId, packageSha256: pkg.tarball.sha256 });
+      } catch {
+        return { ok: false, issues: [{ code: 'ARTIFACT_MISMATCH', path: '/variants/' + i + '/sourceBundle', message: 'Source bundle does not match the frozen release' }] };
+      }
+    }
     const descriptor = variant.codePlayground;
     if (!descriptor) continue;
     const path = descriptor.runnerEntry.replace(/index\.html$/, 'closure.json');

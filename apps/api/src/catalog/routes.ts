@@ -32,6 +32,8 @@ export class CatalogController {
   private async sendArtifact(target: CatalogTarget, path: unknown, auth: string | undefined, req: Request, res: Response) {
     const result = await this.run(auth, req, res, (service, subject) => service.artifact(target, path, subject));
     res.setHeader('Content-Type', result.mime);
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    if (typeof path === 'string' && path.startsWith('sources/')) res.setHeader('Content-Disposition', 'attachment; filename="source-bundle.json"');
     res.setHeader('Content-Security-Policy', "default-src 'none'; sandbox");
     res.setHeader('Referrer-Policy', 'no-referrer');
     res.send(Buffer.from(result.bytes));

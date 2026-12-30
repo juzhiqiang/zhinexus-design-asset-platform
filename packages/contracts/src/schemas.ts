@@ -44,8 +44,8 @@ export const packageSchema = object({
 export const variantSchema = object({
   componentId: id, variantId: id, framework, category: categoryIdSchema, packageName: packageSchema.properties!.name!, packageVersion: exactVersion,
   exportPath: { ...text, pattern: '^\\.(?:/[a-zA-Z0-9_-]+(?:/[a-zA-Z0-9_-]+)*)?$' }, exportName: { ...text, pattern: '^[A-Za-z_$][A-Za-z0-9_$]*$' },
-  api: artifactSchema, docs: artifactSchema, examples: array(exampleSchema, 1), screenshots: array(screenshotSchema), compatibility: array(compatibilitySchema), codePlayground: codePlaygroundSchema,
-}, ['category', 'codePlayground']);
+  sourceBundle: artifactSchema, api: artifactSchema, docs: artifactSchema, examples: array(exampleSchema, 1), screenshots: array(screenshotSchema), compatibility: array(compatibilitySchema), codePlayground: codePlaygroundSchema,
+}, ['category', 'codePlayground', 'sourceBundle']);
 export const manifestSchema = object({ schemaVersion: { type: 'integer', const: 1 }, channel: choice('cli', 'web'), packages: array(packageSchema, 1), variants: array(variantSchema), files: array(artifactSchema, 1), reports: array(artifactSchema) });
 
 /** Cross-reference and evidence rules are enforced by validateManifest, not JSON Schema alone. */

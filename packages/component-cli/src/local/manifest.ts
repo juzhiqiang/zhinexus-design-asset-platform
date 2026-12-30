@@ -1,3 +1,4 @@
+import { makeSourceBundle, sdkSourceFiles } from './source-bundle.js';
 import { buildCodePlaygroundMaterial } from './code-playground.js';
 import * as crypto from 'node:crypto';
 import * as fs from 'node:fs';
@@ -626,7 +627,11 @@ export async function prepareReleaseBundle(
         },
       ];
 
+      const source = sdkSourceFiles(component, exportName, framework);
+      const sourceBundle = await makeSourceBundle(frameworkPkgDirs[framework], bundleDir, variantId, pkg.tarball.sha256, source.entry, source.files);
+      extraArtifacts.push(sourceBundle);
       variants.push({
+        sourceBundle,
         componentId: component,
         variantId,
         framework,
@@ -641,6 +646,13 @@ export async function prepareReleaseBundle(
         screenshots,
         compatibility,
       });
+    }
+  }
+
+  for (const framework of frameworks) {
+    const pkg = packagesMap.get('@company/charts-' + framework)!;
+    if (await computeSourceDigest(frameworkPkgDirs[framework]) !== pkg.sourceDigest) {
+      throw new Error('INPUTS_CHANGED_DURING_PREPARE: ' + pkg.name);
     }
   }
 

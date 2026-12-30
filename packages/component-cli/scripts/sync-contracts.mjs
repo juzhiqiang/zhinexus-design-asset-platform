@@ -15,6 +15,7 @@ const filesToSync = [
   'managed-accounts.ts',
   'playground.ts',
   'code-playground.ts',
+  'source-bundle.ts',
   'access-settings.ts',
   'schema.ts',
   'schemas.ts',

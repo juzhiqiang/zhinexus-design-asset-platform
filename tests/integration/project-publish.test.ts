@@ -71,6 +71,9 @@ export default {
 describe('project frozen consumer publication', () => {
   it.runIf(process.platform === 'win32')('installs juz-cli globally outside the workspace, packages locally and publishes with the saved account', async () => {
     const f = await fixture();
+    const react = f.config.variants.find(variant => variant.framework === 'react')!;
+    Object.assign(react, { sourceEntry: 'component/src/react.mjs', sourceFiles: ['src/react.mjs'] });
+    await fs.writeFile(path.join(f.root, 'component.config.json'), JSON.stringify(f.config));
     const temporary = await fs.mkdtemp(path.join(os.tmpdir(), 'juz-installed-')); roots.push(temporary);
     const packedOutput = await execute(process.execPath, [path.resolve('packages/component-cli/scripts/pack-juz.mjs'), '--out', temporary], { timeout: 120_000, windowsHide: true });
     const packed = JSON.parse(packedOutput.stdout);
@@ -88,6 +91,13 @@ describe('project frozen consumer publication', () => {
     const bin = path.join(installed, 'dist/bin.js');
     const cli = (args: string[], cwd = f.root) => execute(process.execPath, [bin, ...args], { ...options, cwd });
     const material = JSON.parse((await cli(['package'])).stdout);
+    const reactSource = material.manifest.variants.find((variant: { framework: string }) => variant.framework === 'react').sourceBundle;
+    expect(reactSource.path).toBe('sources/badge-react/bundle.json');
+    expect(material.manifest.variants.find((variant: { framework: string }) => variant.framework === 'vue')).not.toHaveProperty('sourceBundle');
+    expect(JSON.parse(await fs.readFile(path.join(material.bundleDir, reactSource.path), 'utf8'))).toEqual({
+      schemaVersion: 1, variantId: 'badge-react', packageSha256: material.manifest.packages[0].tarball.sha256,
+      entry: 'src/react.mjs', files: [{ path: 'src/react.mjs', content: await fs.readFile(path.join(f.root, 'component/src/react.mjs'), 'utf8') }],
+    });
     expect(await fs.stat(material.archivePath).then(s => s.size)).toBeGreaterThan(0);
     expect(f.uploadCreates()).toBe(0);
     await cli(['login', '--api-url', f.origin, '--token', 'test-token']);

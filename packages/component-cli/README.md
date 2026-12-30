@@ -31,6 +31,22 @@ juz login --api-url http://127.0.0.1:3000 --token <token>
 
 自托管 JWT 有效期为 2 小时。发布前置检查、上传、状态查询和轮询等平台请求会检查剩余时间，不足 5 分钟且仍有效时自动续签，已保存登录仅在原凭证仍匹配时更新；完全过期后重新 `juz login`。更新 API 和 CLI 后，旧的 5 分钟令牌需重新登录一次。外部 OIDC 的有效期与续签由其身份源控制。
 
+## 源码接入
+
+登录后，在目标项目目录运行：
+
+```sh
+juz add --list --framework vue
+juz add line bar --framework vue
+juz add --all --framework react
+```
+
+列表只显示当前账号有权读取的组件。指定组件和 `--all` 按框架选择最新可用版本；全选会跳过未开放源码的组件。若要接入详情页当前显示的版本，复制页面给出的 `juz add --release <发布 ID> --framework vue|react` 命令。
+
+先预检，再加 `--apply` 写入 `src/components/zhinexus/<组件 ID>/<框架>/`。可用 `--project` 选择应用目录，用 `--dir` 改安装位置。CLI 跳过内容相同的文件，不覆盖改过的文件，不写依赖或全局样式。根据输出的 `missingDependencies` 手动安装依赖，再按 `entry` 导入组件。
+
+发布方可在 `component.config.json` 的具体实现配置 `sourceFiles` 和 `sourceEntry`，选择随新版本公开给组件读者的文件。源码不会自动补发到现有版本。详见仓库的组件源码接入说明。
+
 `integrate plan/apply` 的 API 与 registry 地址同样支持 HTTP/HTTPS，建议使用 HTTPS；仍拒绝重定向并分离两类凭证。
 
 日常像普通组件一样编辑 `src/Demo.tsx` 或 `src/Demo.vue`，使用 Props、回调 / Emits 与框架生命周期。`juz dev` 热更新源码；在对应包中运行 `pnpm typecheck` / `pnpm build`。模板的 `pnpm dev` 是构建导出监听。默认消费者桥接与 Vue 声明整理工具放在 `.juz/`，通常无需编辑，应纳入版本管理；它们不会进入组件 npm 包。`playground.json` 是唯一示例输入，可通过工作台保存。

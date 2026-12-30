@@ -119,13 +119,17 @@ test('homepage leads to the public catalog, guide and authorized library', async
   await expect(page).toHaveURL(`${galleryOrigin}/guide`);
   await expect(page.getByRole('heading', { name: '使用指南', exact: true })).toBeVisible();
   const toc = page.getByRole('navigation', { name: '本页内容' });
-  for (const [name, id] of [['精确接入', 'install'], ['提交组件', 'submit'], ['查找与预览', 'discover']]) {
+  for (const [name, id] of [['精确接入', 'install'], ['源码接入', 'source'], ['提交组件', 'submit'], ['查找与预览', 'discover']]) {
     await toc.getByRole('link', { name }).click();
     await expect(page).toHaveURL(`${galleryOrigin}/guide#${id}`);
     await expect(page.getByRole('heading', { name, exact: true })).toBeInViewport();
   }
   await expect(page.getByText('pnpm add @company/charts-vue@0.0.12')).toBeVisible();
   await expect(page.getByText('pnpm add @company/charts-react@0.0.12')).toBeVisible();
+  const source = page.locator('#source');
+  await expect(source).toContainText('juz add --list --framework vue');
+  await expect(source).toContainText('juz add line bar --framework vue --apply');
+  await expect(source).toContainText('juz add --all --framework react --apply');
 
   await page.getByRole('navigation', { name: '主导航' }).getByRole('link', { name: '首页' }).click();
   await page.getByRole('link', { name: '进入公司组件' }).click();
@@ -150,7 +154,7 @@ test('both original homepage charts fit on desktop and stack on mobile', async (
   const narrowStructure = (await structure.boundingBox())!;
   expect(narrowTrend.y + narrowTrend.height).toBeLessThan(narrowStructure.y);
   expect(narrowTrend.x).toBe(narrowStructure.x);
-  for (const url of ['/', '/guide']) {
+  for (const url of ['/', '/guide#source']) {
     await page.setViewportSize({ width: 320, height: 760 });
     await page.goto(`${galleryOrigin}${url}`);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);

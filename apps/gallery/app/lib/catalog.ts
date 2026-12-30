@@ -302,6 +302,7 @@ export async function getComponentDetail(
       baselineStatus: detail.baselineStatus,
       indexStatus: detail.indexStatus,
       ...(codePlayground ? { codePlayground } : {}),
+      ...(detail.availability === 'Ready' && detail.channel === 'cli' && detail.variant.sourceBundle ? { sourceAvailable: true } : {}),
       ...result.usage,
     });
   }

@@ -96,6 +96,8 @@ export class CatalogService {
       { ref: variant.docs, mime: 'text/plain; charset=utf-8' }, { ref: variant.api, mime: 'application/json; charset=utf-8' },
       ...variant.screenshots.map(s => ({ ref: s.image, mime: s.image.path.toLowerCase().endsWith('.png') ? 'image/png' : 'image/jpeg' })),
     ];
+    const sourceRequested = path === variant.sourceBundle?.path;
+    if (sourceRequested && row.availability === 'Ready' && row.channel === 'cli') refs.push({ ref: variant.sourceBundle!, mime: 'application/json; charset=utf-8' });
     if (row.playground_registered && validateCodePlayground(variant.codePlayground).ok && variant.codePlayground?.source.path === path) refs.push({ ref: variant.codePlayground.source, mime: 'text/plain; charset=utf-8' });
     const found = refs.find(item => item.ref.path === path);
     if (!found) throw new PlatformError('NOT_FOUND');
@@ -105,6 +107,7 @@ export class CatalogService {
     const bytes = await this.store.read(saved.object_key, found.ref.bytes);
     if (createHash('sha256').update(bytes).digest('hex') !== found.ref.sha256) throw new PlatformError('DIGEST_MISMATCH');
     const current = await this.find({ releaseId: row.id }, subject);
+    if (sourceRequested && (current.availability !== 'Ready' || current.channel !== 'cli' || current.metadata.sourceBundle?.sha256 !== found.ref.sha256)) throw new PlatformError('NOT_FOUND');
     if (path === variant.codePlayground?.source.path && !current.playground_registered) throw new PlatformError('NOT_FOUND');
     return { bytes, mime: found.mime };
   }

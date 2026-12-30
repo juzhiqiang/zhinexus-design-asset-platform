@@ -24,6 +24,7 @@ export type VariantRef = {
   api: ArtifactRef; docs: ArtifactRef; examples: ExampleRef[];
   screenshots: ScreenshotRef[]; compatibility: CompatibilityRecord[];
   codePlayground?: CodePlaygroundV1;
+  sourceBundle?: ArtifactRef;
 };
 export type ReleaseManifestV1 = {
   schemaVersion: 1; channel: ReleaseChannel;

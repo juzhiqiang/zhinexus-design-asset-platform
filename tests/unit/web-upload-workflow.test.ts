@@ -454,13 +454,18 @@ describe('T08: 外部 Manifest 与本地文件导入、大小限制与分片契�
         ],
       })),
     };
+    const sourceBundle = { path: `sources/${cliManifest.variants[0]!.variantId}/bundle.json`, sha256: 'a'.repeat(64), bytes: 100 };
+    cliManifest.variants[0]!.sourceBundle = sourceBundle;
+    cliManifest.files = [...cliManifest.files, sourceBundle];
     const jsonStr = JSON.stringify(cliManifest);
 
     const parsed = parseAndValidateImportedManifest(jsonStr);
-    expect(parsed.ok).toBe(true);
+    expect(parsed.ok, parsed.error).toBe(true);
     expect(parsed.manifest).toBeDefined();
     expect(parsed.manifest!.channel).toBe('web');
     expect(parsed.manifest!.reports).toEqual([]);
+    expect(parsed.manifest!.variants[0]!.sourceBundle).toBeUndefined();
+    expect(parsed.manifest!.files).not.toContainEqual(sourceBundle);
     // 验证清洗效果：自动报告与 passed 状态被清洗
     expect(parsed.manifest!.variants[0]!.screenshots[0]!.source).toBe('manual-upload');
     expect(parsed.manifest!.variants[0]!.screenshots[0]!.environmentKey).toBe('unknown-manual');

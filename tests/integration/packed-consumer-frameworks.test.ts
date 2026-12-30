@@ -9,7 +9,10 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { readSourceBundle } from '@company/contracts';
 import type { ChartEvent } from '../../packages/charts-core/src/index.js';
+import { makeSourceBundle, sdkSourceFiles } from '../../packages/component-cli/src/local/source-bundle.js';
+import { installSources } from '../../packages/component-cli/src/local/source-install.js';
 
 const repoRoot = fileURLToPath(new URL('../../', import.meta.url));
 const LONG_TIMEOUT = 900_000;
@@ -144,6 +147,78 @@ afterAll(async () => {
   if (workDir) {
     await rm(workDir, { recursive: true, force: true });
   }
+}, LONG_TIMEOUT);
+
+it('builds and renders all fourteen source installs without installing the framework component packages', async () => {
+  const charts = [
+    ['line', 'LineChart', 'index'], ['bar', 'BarChart', 'bar'], ['pie', 'PieChart', 'pie'],
+    ['scatter', 'ScatterChart', 'scatter'], ['trend-card', 'TrendCard', 'trend-card'],
+    ['ranking', 'Ranking', 'ranking'], ['proportion', 'Proportion', 'proportion'],
+  ] as const;
+  const core = tarballs.get('charts-core')!;
+  const { chromium } = await import('@playwright/test');
+  const browser = await chromium.launch();
+  try {
+    for (const framework of ['vue', 'react'] as const) {
+      const dir = path.join(workDir, framework + '-source');
+      await cp(path.join(repoRoot, 'tests/consumers', framework), dir, { recursive: true });
+      const packageName = '@company/charts-' + framework;
+      const frameworkTarball = tarballs.get('charts-' + framework)!;
+      const packed = JSON.parse(execFileSync('tar', ['xzf', frameworkTarball.file, '-O', 'package/package.json'], { encoding: 'utf8' }));
+      const dependencies = { ...packed.dependencies, ...packed.peerDependencies } as Record<string, string>;
+      const packagePath = path.join(dir, 'package.json');
+      const manifest = JSON.parse(await readFile(packagePath, 'utf8'));
+      delete manifest.dependencies[packageName];
+      delete manifest.overrides;
+      await writeFile(packagePath, JSON.stringify(manifest));
+      const bundleDir = path.join(workDir, 'source-artifacts');
+      const selections = await Promise.all(charts.map(async ([componentId, exportName]) => {
+        const source = sdkSourceFiles(componentId, exportName, framework);
+        const identity = { variantId: componentId + '-' + framework, packageSha256: frameworkTarball.sha256 };
+        const ref = await makeSourceBundle(path.join(repoRoot, 'packages', 'charts-' + framework), bundleDir, identity.variantId, identity.packageSha256, source.entry, source.files);
+        return { componentId, framework, version: frameworkTarball.version, dependencies, bundle: readSourceBundle(await readFile(path.join(bundleDir, ref.path)), identity) };
+      }));
+      const install = await installSources(dir, 'src/components/zhinexus', selections, true);
+      expect(install.missingDependencies).toEqual({ '@company/charts-core': core.version });
+      manifest.dependencies['@company/charts-core'] = 'file:../freeze/' + path.basename(core.file);
+      await writeFile(packagePath, JSON.stringify(manifest));
+      for (const file of await readdir(path.join(dir, 'src'))) {
+        if (!/\.(?:ts|tsx|vue)$/.test(file)) continue;
+        const filename = path.join(dir, 'src', file);
+        let code = await readFile(filename, 'utf8');
+        for (const [id, symbol] of charts) {
+          const component = install.components.find(item => item.componentId === id)!;
+          const entry = './' + component.entry.slice('src/'.length);
+          const named = 'import { ' + symbol + " } from '";
+          const local = framework === 'vue' ? 'import ' + symbol + " from '" + entry : named + entry.replace(/\.tsx$/, '');
+          code = code.replace(named + packageName + '/' + id + "';", local + "';");
+        }
+        const styleComponent = charts.find(([, , page]) => page !== 'index' && file.startsWith(page + '-main.'))?.[0] ?? 'line';
+        code = code.replace(packageName + '/style.css', './components/zhinexus/' + styleComponent + '/' + framework + '/src/style.css');
+        await writeFile(filename, code.replaceAll("from '" + packageName + "';", "from '@company/charts-core';"));
+      }
+      mustSucceed(run('npm', ['install', '--ignore-scripts', '--no-audit', '--no-fund', '--loglevel=error'], dir), framework + ' source consumer install');
+      expect(existsSync(path.join(dir, 'node_modules', packageName))).toBe(false);
+      mustSucceed(run('npm', ['run', 'typecheck'], dir, true), framework + ' source consumer typecheck');
+      mustSucceed(run('npm', ['run', 'build'], dir, true), framework + ' source consumer build');
+      const server = staticFileServer(path.join(dir, 'dist'));
+      await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+      const port = (server.address() as AddressInfo).port;
+      const page = await browser.newPage();
+      const errors: string[] = [];
+      page.on('pageerror', error => errors.push(error.message));
+      try {
+        for (const [id, , html] of charts) {
+          await page.goto('http://127.0.0.1:' + port + '/' + html + '.html');
+          await page.locator('.charts-' + id + ' canvas').waitFor({ state: 'visible', timeout: 15_000 });
+        }
+        expect(errors).toEqual([]);
+      } finally {
+        await page.close();
+        await new Promise<void>(resolve => server.close(() => resolve()));
+      }
+    }
+  } finally { await browser.close(); }
 }, LONG_TIMEOUT);
 
 describe('冻结产物', () => {

@@ -7,6 +7,21 @@ async function setApiState(request: APIRequestContext, catalog: 'ready' | 'empty
   expect(response.ok()).toBe(true);
 }
 
+test('source command selects the viewed release and is hidden for implementations without source', async ({ page, request, context }) => {
+  await setApiState(request, 'ready', 'success');
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/components/line');
+  const copy = page.getByRole('button', { name: '复制源码接入命令' });
+  await expect(copy).toBeVisible();
+  await copy.click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('juz add --release af1dbc72-4927-43b2-a243-4676bd99c309 --framework vue');
+  await page.getByRole('tab', { name: /React/ }).click();
+  await expect(copy).toHaveCount(0);
+  await page.getByRole('tab', { name: /Vue/ }).click();
+  await page.getByRole('link', { name: '源码接入指南' }).click();
+  await expect(page).toHaveURL(/\/guide#source$/);
+});
+
 for (const width of [390, 1440]) {
   test(`public cards open details from padding, description, and thumbnail at ${width}px`, async ({ page, request }) => {
     await setApiState(request, 'ready', 'success');
@@ -203,7 +218,7 @@ test('failed thumbnails retry until recovery and framework changes reset image s
   await page.locator('.card-thumbnail-frame').scrollIntoViewIfNeeded();
   await expect.poll(async () => {
     const attempts = await (await request.get(apiOrigin + '/__test/artifact-attempts')).json() as Record<string, number>;
-    return attempts['release-vue'] ?? 0;
+    return attempts['af1dbc72-4927-43b2-a243-4676bd99c309'] ?? 0;
   }).toBeGreaterThanOrEqual(1);
   await expect(page.getByRole('status').filter({ hasText: '预览图暂时无法加载' })).toBeVisible();
   const reservedHeight = await page.locator('.card-thumbnail-frame').evaluate((frame) => frame.getBoundingClientRect().height);
@@ -212,13 +227,13 @@ test('failed thumbnails retry until recovery and framework changes reset image s
   await expect(page).toHaveURL(/\/components$/);
   await expect.poll(async () => {
     const attempts = await (await request.get(apiOrigin + '/__test/artifact-attempts')).json() as Record<string, number>;
-    return attempts['release-vue'] ?? 0;
+    return attempts['af1dbc72-4927-43b2-a243-4676bd99c309'] ?? 0;
   }).toBeGreaterThanOrEqual(2);
   await expect(page.getByRole('status').filter({ hasText: '预览图暂时无法加载' })).toBeVisible();
 
   await setApiState(request, 'ready', 'success');
   await page.getByRole('button', { name: '重试预览图' }).click();
-  await expect(page.locator('.card-thumbnail')).toHaveAttribute('src', /release-vue/);
+  await expect(page.locator('.card-thumbnail')).toHaveAttribute('src', /af1dbc72-4927-43b2-a243-4676bd99c309/);
   await expect.poll(() => page.locator('.card-thumbnail').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await expect(page.locator('.card-thumbnail-fallback')).toHaveCount(0);
   const recoveredHeight = await page.locator('.card-thumbnail-frame').evaluate((frame) => frame.getBoundingClientRect().height);
@@ -235,7 +250,7 @@ test('failed thumbnails retry until recovery and framework changes reset image s
   await expect.poll(() => page.locator('.card-thumbnail').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
   await expect(page.locator('.card-thumbnail-fallback')).toHaveCount(0);
   await page.getByRole('tab', { name: 'Vue 3' }).click();
-  await expect(page.locator('.card-thumbnail')).toHaveAttribute('src', /release-vue/);
+  await expect(page.locator('.card-thumbnail')).toHaveAttribute('src', /af1dbc72-4927-43b2-a243-4676bd99c309/);
   await expect.poll(() => page.locator('.card-thumbnail').evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
 });
 

@@ -7,6 +7,8 @@ import { environmentSchema, exampleSchema, manifestSchema, reportSchema, screens
 import { canonicalJson } from './digests.js';
 import { validateCodePlayground, type CodePlaygroundV1 } from './code-playground.js';
 
+import { SOURCE_BUNDLE_LIMIT, sourceBundlePath } from './source-bundle.js';
+
 export const validateEnvironment = (input: unknown) => validateSchema<EnvironmentV1>(environmentSchema, input);
 export const validateExample = (input: unknown) => validateSchema<ExampleRef>(exampleSchema, input);
 export const validateScreenshot = (input: unknown) => validateSchema<ScreenshotRef>(screenshotSchema, input);
@@ -49,7 +51,10 @@ export function validateManifest(input: unknown, context: ManifestValidationCont
     normalizedPaths.add(normalized);
     inventory.set(file.path, file);
   });
-  const artifact = (ref: ArtifactRef, path: string) => {
+  const sourcePaths = new Set(manifest.variants.flatMap(v => v.sourceBundle ? [v.sourceBundle.path] : []));
+  for (const path of inventory.keys()) if (/^sources\//i.test(path) && !sourcePaths.has(path)) add('SOURCE_FORBIDDEN', '/files', 'Source inventory must belong to an explicit variant');
+  const artifact = (ref: ArtifactRef, path: string, source = false) => {
+    if (!source && /^sources\//i.test(ref.path)) add('SOURCE_FORBIDDEN', path, 'Source artifacts cannot be used for other purposes');
     const found = inventory.get(ref.path);
     if (!found) add('REFERENCE_NOT_FOUND', path, 'Artifact is missing from manifest.files');
     else if (!equalArtifact(ref, found)) add('ARTIFACT_MISMATCH', path, 'Artifact metadata differs from manifest.files');
@@ -105,6 +110,12 @@ export function validateManifest(input: unknown, context: ManifestValidationCont
     const base = `/variants/${i}`; const pkg = packages.get(`${variant.packageName}@${variant.packageVersion}`);
     if (!pkg) add('REFERENCE_NOT_FOUND', `${base}/packageName`, 'Variant package/version is not in packages');
     artifact(variant.api, `${base}/api`); artifact(variant.docs, `${base}/docs`);
+    if (variant.sourceBundle) {
+      const path = base + '/sourceBundle';
+      if (manifest.channel !== 'cli') add('SOURCE_FORBIDDEN', path, 'CLI release required');
+      if (variant.sourceBundle.path !== sourceBundlePath(variant.variantId) || variant.sourceBundle.bytes < 1 || variant.sourceBundle.bytes > SOURCE_BUNDLE_LIMIT) add('ARTIFACT_MISMATCH', path, 'Invalid source bundle path or size');
+      artifact(variant.sourceBundle, path, true);
+    }
     if (variant.codePlayground) {
       if (manifest.channel !== 'cli') add('SOURCE_FORBIDDEN', `${base}/codePlayground`, 'CLI release required');
       const playground = validateCodePlayground(variant.codePlayground);

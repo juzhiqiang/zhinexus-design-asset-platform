@@ -6,6 +6,10 @@ let artifactMode: 'success' | 'error' = 'error';
 let componentId = 'line';
 const artifactAttempts = new Map<string, number>();
 const releases = [releaseFixture('vue'), releaseFixture('react')];
+const sourceRelease = releases[0]!;
+sourceRelease.variantReleaseId = 'af1dbc72-4927-43b2-a243-4676bd99c309';
+sourceRelease.channel = 'cli';
+sourceRelease.variant.sourceBundle = { path: 'sources/line-vue/bundle.json', bytes: 10, sha256: packageSha256 };
 
 for (const release of releases) {
   release.variant.screenshots.push({

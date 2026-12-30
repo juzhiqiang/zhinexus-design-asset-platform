@@ -110,6 +110,10 @@ export function ComponentDetailViewer({
             </button>
           )}
 
+          {activeVariant.sourceAvailable && <>
+            <CopyButton text={`juz add --release ${activeVariant.variantReleaseId} --framework ${activeVariant.framework}`} label="复制源码接入命令" variant="subtle" />
+            <p><a href="/guide#source">源码接入指南 ↗</a></p>
+          </>}
           <DependencySidebar variant={activeVariant} />
         </aside>
       </div>

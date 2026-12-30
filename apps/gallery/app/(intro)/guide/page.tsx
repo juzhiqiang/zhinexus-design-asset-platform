@@ -10,7 +10,8 @@ export const metadata: Metadata = {
 const sections = [
   { id: 'discover', number: '01', title: '查找与预览' },
   { id: 'install', number: '02', title: '精确接入' },
-  { id: 'submit', number: '03', title: '提交组件' },
+  { id: 'source', number: '03', title: '源码接入' },
+  { id: 'submit', number: '04', title: '提交组件' },
 ] as const;
 
 const examples = [
@@ -69,6 +70,27 @@ export default function GuidePage() {
               </section>
               <section className="guide-section" id={sections[2].id}>
                 <h2><span aria-hidden="true">03</span>{sections[2].title}</h2>
+                <p>先用 <code>npm install -g juz-cli</code> 安装 CLI，再在目标项目目录运行以下命令。把示例地址换成公司提供的 API 地址。组件详情页也可复制当前版本的源码接入命令；复制的命令默认只预检。</p>
+                <div className="guide-code">
+                  <h3>登录并查看可接入的组件</h3>
+                  <pre><code>{'juz login --api-url https://api.example.com\njuz add --list --framework vue'}</code></pre>
+                </div>
+                <div className="guide-pair">
+                  <div className="guide-code">
+                    <h3>选一个或多个组件</h3>
+                    <pre><code>{'juz add line bar --framework vue\njuz add line bar --framework vue --apply'}</code></pre>
+                  </div>
+                  <div className="guide-code">
+                    <h3>接入有权访问的全部组件</h3>
+                    <pre><code>{'juz add --all --framework react\njuz add --all --framework react --apply'}</code></pre>
+                  </div>
+                </div>
+                <p>先运行第一条命令，查看文件清单、每个组件的入口和缺少的依赖，确认后加 <code>--apply</code>。默认写到 <code>src/components/zhinexus/&lt;组件 ID&gt;/&lt;框架&gt;/</code>，可用 <code>--dir</code> 指定项目内的其他目录，或用 <code>--project</code> 选择 monorepo 内的应用目录。</p>
+                <p>相同文件直接跳过。遇到不同内容的同名文件或依赖版本冲突，整批停止。CLI 不改 <code>package.json</code>、不安装依赖，也不修改全局样式。请按 <code>missingDependencies</code> 安装依赖，按 <code>entry</code> 导入组件。内置图表需要时另行导入安装目录下的 <code>src/style.css</code>。</p>
+                <p className="story-note">按组件 ID 接入和批量接入都选所选框架的最新可用版本。批量接入只看当前账号有权读取的组件，未提供源码的会列在 <code>skipped</code> 里。源码可直接在项目中修改；后续上游更新需要手动合并。</p>
+              </section>
+              <section className="guide-section" id={sections[3].id}>
+                <h2><span aria-hidden="true">04</span>{sections[3].title}</h2>
                 <p>向团队提交组件需要发布权限。可以用本地 CLI，也可以通过公司内网后台提交。</p>
                 <div className="guide-pair">
                   <div className="story-rule">

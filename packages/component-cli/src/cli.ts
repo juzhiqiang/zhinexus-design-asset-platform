@@ -21,6 +21,7 @@ export async function runCli(
   juz dev       启动本地工作台（127.0.0.1:1111）；旧开发脚本用 --script
   juz preview --bundle-dir <目录>  只读预览冻结材料
   juz package   本地构建、验证冻结产物，生成本地 ZIP（后台需解压导入）
+  juz add       预检或安装组件源码（juz add --help）
   juz publish   构建并验证后发布；重试时复用已有冻结材料
 
 在已有组件项目目录运行；子包可通过 juz init --package <相对路径> 选择。
@@ -47,6 +48,7 @@ export async function runCli(
   component check [--framework vue|react|all] [--staging-dir <dir>]
   component init --package <relative-dir> --component <id> --export <name> --framework vue|react|all --category <id> [--project <root>]
   juz create <目录> --framework react|vue|all
+  juz add <组件 ID...> | --all | --list | --release <发布 ID> --framework vue|react [--apply]
   juz dev [--project <root>] [--package <name>] [--framework vue|react] [--port <port>] [--no-open]
   juz dev --script [--framework vue|react] [--project <root>]
   juz preview --bundle-dir <目录> [--port <port>] [--no-open]
@@ -100,6 +102,10 @@ plan.commands 只是展示数据，不执行项目 build/typecheck）；stdout �
   }
 
   const [requestedCommand, ...rest] = args;
+  if (requestedCommand === 'add') {
+    const { runSourceCommand } = await import('./commands/source.js');
+    return runSourceCommand(rest, context.cwd ?? process.cwd());
+  }
   if (requestedCommand === 'preview' || (requestedCommand === 'dev' && !rest.includes('--script'))) {
     const { runWorkbenchCommand } = await import('./workbench/command.js');
     return runWorkbenchCommand(requestedCommand, rest, version, context);

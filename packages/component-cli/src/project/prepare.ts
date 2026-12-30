@@ -1,3 +1,4 @@
+import { makeSourceBundle } from '../local/source-bundle.js';
 import { buildCodePlaygroundMaterial } from '../local/code-playground.js';
 import * as fs from 'node:fs/promises';
 import * as os from 'node:os';
@@ -131,7 +132,13 @@ export async function prepareProject(project: LoadedProject, variants: ProjectVa
           exportPath: variant.exportPath, props: {...example.props, ...(example.dataProp && example.data !== undefined ? {[example.dataProp]: example.data} : {})}})
         : undefined;
       if (material) artifacts.push(...material.files);
-      manifest.variants.push({ ...(material ? {codePlayground: material.descriptor} : {}), componentId: variant.componentId, variantId, framework: variant.framework, category: variant.category, packageName: frozen.packageName, packageVersion: frozen.version, exportPath: variant.exportPath, exportName: variant.exportName, api, docs, examples: [{ id: exampleId, previewEntry, previewFiles: previewArtifacts, fixtureDigest: await computeSourceDigest(consumer, { ignore: ['.verify-export.mjs', '.installed-export.json'] }), renderer: variant.readiness.renderer, theme: variant.readiness.theme, width: variant.readiness.width, height: variant.readiness.height, requiredStates: variant.readiness.states }], screenshots, compatibility });
+      const sourceBundle = variant.sourceFiles && await makeSourceBundle(
+        project.packageDir, bundleDir, variantId, frozen.sha256,
+        variant.sourceEntry ? path.relative(project.packageDir, path.resolve(project.root, variant.sourceEntry)).replaceAll(path.sep, '/') : '',
+        variant.sourceFiles,
+      );
+      if (sourceBundle) artifacts.push(sourceBundle);
+      manifest.variants.push({ ...(sourceBundle ? { sourceBundle } : {}), ...(material ? {codePlayground: material.descriptor} : {}), componentId: variant.componentId, variantId, framework: variant.framework, category: variant.category, packageName: frozen.packageName, packageVersion: frozen.version, exportPath: variant.exportPath, exportName: variant.exportName, api, docs, examples: [{ id: exampleId, previewEntry, previewFiles: previewArtifacts, fixtureDigest: await computeSourceDigest(consumer, { ignore: ['.verify-export.mjs', '.installed-export.json'] }), renderer: variant.readiness.renderer, theme: variant.readiness.theme, width: variant.readiness.width, height: variant.readiness.height, requiredStates: variant.readiness.states }], screenshots, compatibility });
       log('静态预览与截图完成: ' + variantId);
     }
     await verify(frozen);

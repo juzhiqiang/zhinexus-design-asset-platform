@@ -420,6 +420,10 @@ export default function LibraryReleaseDetailPage({
             </button>
           )}
 
+          {release.availability === 'Ready' && release.channel === 'cli' && release.variant.sourceBundle && <>
+            <CopyButton text={`juz add --release ${release.variantReleaseId} --framework ${release.variant.framework}`} label="复制源码接入命令" variant="subtle" />
+            <p><a href="/guide#source">源码接入指南 ↗</a></p>
+          </>}
           <DependencySidebar variant={variantMeta} />
         </aside>
       </div>
